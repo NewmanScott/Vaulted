@@ -1,0 +1,39 @@
+import { CollectionStats, GAME_STATUSES } from "../types";
+
+export function isCollectionStats(value: unknown): value is CollectionStats {
+  if (!value || typeof value !== "object") return false;
+  const stats = value as Record<string, unknown>;
+  if (typeof stats.totalGames !== "number") return false;
+  if (typeof stats.ratedCount !== "number") return false;
+  if (typeof stats.unratedCount !== "number") return false;
+  if (typeof stats.withNotesCount !== "number") return false;
+  if (stats.averageRating !== null && typeof stats.averageRating !== "number") return false;
+  if (!stats.byStatus || typeof stats.byStatus !== "object") return false;
+
+  for (const status of GAME_STATUSES) {
+    if (typeof (stats.byStatus as Record<string, unknown>)[status] !== "number") {
+      return false;
+    }
+  }
+
+  if (!("topRated" in stats)) return false;
+  if (!("bottomRated" in stats)) return false;
+
+  if (stats.topRated !== null) {
+    if (!stats.topRated || typeof stats.topRated !== "object") return false;
+    const topRated = stats.topRated as Record<string, unknown>;
+    if (typeof topRated.title !== "string" || typeof topRated.rating !== "number") {
+      return false;
+    }
+  }
+
+  if (stats.bottomRated !== null) {
+    if (!stats.bottomRated || typeof stats.bottomRated !== "object") return false;
+    const bottomRated = stats.bottomRated as Record<string, unknown>;
+    if (typeof bottomRated.title !== "string" || typeof bottomRated.rating !== "number") {
+      return false;
+    }
+  }
+
+  return true;
+}

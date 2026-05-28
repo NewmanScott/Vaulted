@@ -1,0 +1,60 @@
+import { test, expect } from "@playwright/test";
+import {
+  loginAccount,
+  openAuthModal,
+  openUserMenu,
+  registerAccount,
+  TEST_PASSWORD,
+  uniqueUsername,
+} from "./helpers";
+
+test.describe("Authentication", () => {
+  test("shows login prompt when logged out", async ({ page }) => {
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
+    await expect(page.getByText("No data in vault")).toBeVisible();
+  });
+
+  test("creates a new account", async ({ page }) => {
+    const username = uniqueUsername("register");
+
+    await page.goto("/");
+    await registerAccount(page, username);
+
+    await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+  });
+
+  test("logs in with an existing account", async ({ page }) => {
+    const username = uniqueUsername("login");
+
+    await page.goto("/");
+    await registerAccount(page, username);
+    await page.evaluate(() => localStorage.clear());
+    await page.reload();
+
+    await loginAccount(page, username, TEST_PASSWORD);
+    await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+  });
+
+  test("logs out from the user menu", async ({ page }) => {
+    const username = uniqueUsername("logout");
+
+    await page.goto("/");
+    await registerAccount(page, username);
+
+    await openUserMenu(page, username);
+    await page.getByRole("menuitem", { name: "Logout" }).click();
+
+    await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
+  });
+
+  test("shows an error for invalid login credentials", async ({ page }) => {
+    await page.goto("/");
+    await openAuthModal(page);
+    await page.locator('input[autocomplete="username"]').fill("nonexistent_user_12345");
+    await page.locator('input[autocomplete="current-password"]').fill("wrongpassword");
+    await page.locator("form").getByRole("button", { name: "Login" }).click();
+
+    await expect(page.getByText(/invalid username or password/i)).toBeVisible();
+  });
+});

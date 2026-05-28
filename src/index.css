@@ -1,0 +1,26 @@
+@import "tailwindcss";
+
+html,
+body,
+#root {
+  min-width: 375px;
+}
+
+html,
+body {
+  overflow-x: auto;
+}
+
+select option {
+  background-color: #0f0f0f;
+  color: #f3f4f6;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
