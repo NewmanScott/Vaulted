@@ -34,7 +34,7 @@ export async function loginAccount(page: Page, username: string, password = TEST
 }
 
 export async function openUserMenu(page: Page, username: string) {
-  await page.getByRole("button", { name: username }).hover();
+  await page.getByRole("button", { name: username }).click();
   await expect(page.getByRole("menuitem", { name: "Logout" })).toBeVisible();
 }
 
@@ -47,7 +47,7 @@ export async function retrieveGameFromSearch(page: Page, query: string, title: s
   await page.getByPlaceholder("Search...").fill(query);
   await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
 
-  const retrieve = page.getByRole("button", { name: "Retrieve" });
+  const retrieve = page.getByRole("button", { name: `Add ${title} to collection` });
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes("/api/games") && res.request().method() === "POST"
@@ -147,7 +147,7 @@ export async function addGameWithStatus(
     await page.getByRole("button", { name: STATUS_LABELS[status], exact: true }).last().click();
   }
 
-  const retrieve = page.getByRole("button", { name: "Retrieve" });
+  const retrieve = page.getByRole("button", { name: `Add ${game.title} to collection` });
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes("/api/games") && res.request().method() === "POST"

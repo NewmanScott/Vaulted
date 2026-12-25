@@ -45,23 +45,24 @@ export function SubNavigation({
   setStatusFilter,
 }: SubNavigationProps) {
   return (
-    <div className="sticky top-[7.25rem] z-40 border-b border-white/5 bg-[#0a0a0a] md:top-16">
+    <div className="border-b border-white/5 bg-canvas">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="flex flex-col gap-3 py-3 md:h-14 md:flex-row md:items-center md:justify-between md:gap-4 md:py-0">
-          <div className="no-scrollbar flex min-w-0 flex-1 items-center gap-4 overflow-x-auto text-[10px] font-semibold uppercase tracking-widest text-gray-400 sm:gap-6 md:gap-8">
+          <div className="no-scrollbar -mx-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-[10px] font-semibold uppercase tracking-widest text-muted sm:gap-3 md:gap-4" role="group" aria-label="Filter by status">
             {STATUS_FILTERS.map((tab) => (
               <button
                 key={tab.value}
                 type="button"
+                aria-pressed={statusFilter === tab.value}
                 onClick={() => {
                   setStatusFilter(tab.value);
                   setPage(1);
                 }}
                 className={cn(
-                  "shrink-0 whitespace-nowrap pb-1 transition-colors",
+                  "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-2 transition-colors",
                   statusFilter === tab.value
-                    ? "border-b-2 border-white text-white"
-                    : "hover:text-white"
+                    ? "border-white text-white"
+                    : "border-transparent hover:text-white"
                 )}
               >
                 {tab.label}
@@ -70,28 +71,30 @@ export function SubNavigation({
           </div>
 
           <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto sm:gap-3">
-            <div className="flex shrink-0 rounded-lg border border-white/10 bg-white/5 p-1">
+            <div className="flex shrink-0 rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Layout">
               <button
                 type="button"
+                aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
                 className={cn(
-                  "rounded-md px-2.5 py-1 transition-all sm:px-3",
-                  viewMode === "grid" ? "bg-white/10 text-white" : "text-gray-500 hover:text-white"
+                  "inline-flex size-9 items-center justify-center rounded-md transition-colors",
+                  viewMode === "grid" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
                 )}
                 aria-label="Grid view"
               >
-                <Grid2X2 className="h-4 w-4" />
+                <Grid2X2 className="size-4" aria-hidden />
               </button>
               <button
                 type="button"
+                aria-pressed={viewMode === "list"}
                 onClick={() => setViewMode("list")}
                 className={cn(
-                  "rounded-md px-2.5 py-1 transition-all sm:px-3",
-                  viewMode === "list" ? "bg-white/10 text-white" : "text-gray-500 hover:text-white"
+                  "inline-flex size-9 items-center justify-center rounded-md transition-colors",
+                  viewMode === "list" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
                 )}
                 aria-label="List view"
               >
-                <List className="h-4 w-4" />
+                <List className="size-4" aria-hidden />
               </button>
             </div>
 
@@ -114,6 +117,7 @@ export function SubNavigation({
                 const [newSort, newOrder] = value.split("-");
                 setSort(newSort as SortOption);
                 setOrder(newOrder as SortOrder);
+                setPage(1);
               }}
               className="min-w-[5rem] sm:min-w-[6rem]"
             />

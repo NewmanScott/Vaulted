@@ -1,5 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
+import { MotionConfig } from "motion/react";
 import { api } from "./lib/api";
+import { describeApiError } from "./lib/apiError";
 import { isCollectionStats } from "./lib/collectionStats";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import {
@@ -23,7 +25,9 @@ import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
+import { RemoveGameModal } from "./components/RemoveGameModal";
 
+/** Turns an API failure into a sentence a person can act on. */
 type FetchGamesOptions = {
   page?: number;
   status?: StatusFilter;
@@ -50,6 +54,7 @@ export default function App() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
+  const [gamePendingRemoval, setGamePendingRemoval] = useState<Game | null>(null);
 
   const fetchGames = useCallback(
     async (overrides?: FetchGamesOptions) => {
@@ -74,7 +79,7 @@ export default function App() {
       } catch (err: any) {
         console.error("Failed to fetch games:", err);
         if (err.response?.status !== 401) {
-          setError(err.response?.data?.error || "An unexpected error occurred while fetching games.");
+          setError(describeApiError(err, "Your games couldn't be loaded. Try again."));
         }
       } finally {
         setLoading(false);
@@ -163,7 +168,7 @@ export default function App() {
   const loadStats = useCallback(async (): Promise<CollectionStats> => {
     const { data } = await api.get("/api/games/stats");
     if (!isCollectionStats(data)) {
-      throw new Error("Stats API unavailable. Restart the dev server and try again.");
+      throw new Error("The stats service isn't reachable. Restart the server and try again.");
     }
     return data;
   }, []);
@@ -178,6 +183,7 @@ export default function App() {
     setIsStatsModalOpen(false);
     setIsEditModalOpen(false);
     setSelectedGame(null);
+    setGamePendingRemoval(null);
   };
 
   const handleAddGame = async (gameData: IGDBGame) => {
@@ -196,51 +202,46 @@ export default function App() {
       await fetchGames({ page: 1, status });
     } catch (err: any) {
       console.error("Failed to add game:", err);
-      const message = err.response?.data?.error;
-      if (err.response?.status === 503) {
-        alert("Database not connected. Check MONGODB_URI and restart the server.");
-      } else {
-        alert(message || "Failed to add game to the database.");
-      }
-      throw err;
+      throw new Error(describeApiError(err, `${gameData.title} wasn't added. Try again.`));
     }
   };
 
   const handleUpdateGame = async (id: string, updates: Partial<Game>) => {
     try {
       await api.patch(`/api/games/${id}`, updates);
-      setIsEditModalOpen(false);
-      setSelectedGame(null);
-      await fetchGames();
     } catch (err: any) {
       console.error("Failed to update game:", err);
-      alert(err.response?.data?.error || "Failed to save changes to the database.");
+      throw new Error(describeApiError(err, "Your changes weren't saved. Try again."));
     }
+    setIsEditModalOpen(false);
+    setSelectedGame(null);
+    await fetchGames();
   };
 
-  const handleDeleteGame = async (id: string) => {
-    if (!confirm("Are you sure you want to remove this game?")) return;
+  const handleRemoveGame = async (game: Game) => {
     try {
-      await api.delete(`/api/games/${id}`);
-      await fetchGames();
+      await api.delete(`/api/games/${game._id}`);
     } catch (err: any) {
       console.error("Failed to delete game:", err);
-      alert(err.response?.data?.error || "Failed to remove game.");
+      throw new Error(describeApiError(err, `${game.title} wasn't removed. Try again.`));
     }
+    await fetchGames();
   };
 
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
   if (authLoading) {
     return (
-      <div className="min-h-screen bg-[#0a0a0a] flex items-center justify-center text-gray-500 text-[10px] uppercase font-bold tracking-widest">
-        Loading...
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-xs text-subtle" role="status">
+        Opening your vault…
       </div>
     );
   }
 
   return (
-    <div className="flex min-h-screen min-w-[375px] flex-col bg-[#0a0a0a] text-gray-100 font-sans selection:bg-white selection:text-black">
+    <MotionConfig reducedMotion="user">
+    <div className="flex min-h-screen min-w-[375px] flex-col bg-canvas font-sans text-ink selection:bg-white selection:text-black">
+      <div className="sticky top-0 z-50">
       <Header
         search={search}
         setSearch={setSearch}
@@ -266,13 +267,21 @@ export default function App() {
         statusFilter={statusFilter}
         setStatusFilter={setStatusFilter}
       />
+      </div>
 
-      <main className="flex-1 overflow-auto p-4 sm:p-6 lg:p-10">
-        <div className="max-w-7xl mx-auto">
+      <main className="flex-1 overflow-auto py-4 sm:py-6 lg:py-10">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           {error && (
-            <div className="mb-8 p-4 bg-red-500/10 border border-red-500/20 rounded-xl text-red-500 text-xs font-bold uppercase tracking-widest flex items-center justify-between">
-              <span>Error: {error}</span>
-              <button type="button" onClick={() => setError(null)} className="hover:text-white transition-colors">
+            <div
+              role="alert"
+              className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger"
+            >
+              <span>{error}</span>
+              <button
+                type="button"
+                onClick={() => setError(null)}
+                className="inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-[10px] font-bold uppercase tracking-widest transition-colors hover:bg-danger/10 hover:text-white"
+              >
                 Dismiss
               </button>
             </div>
@@ -281,11 +290,14 @@ export default function App() {
             loading={loading}
             games={games}
             viewMode={viewMode}
+            isLoggedIn={user !== null}
+            search={search}
+            statusFilter={statusFilter}
             onEdit={(game) => {
               setSelectedGame(game);
               setIsEditModalOpen(true);
             }}
-            onDelete={handleDeleteGame}
+            onDelete={setGamePendingRemoval}
           />
         </div>
       </main>
@@ -334,6 +346,15 @@ export default function App() {
           onUpdate={handleUpdateGame}
         />
       )}
+
+      {user && (
+        <RemoveGameModal
+          game={gamePendingRemoval}
+          onClose={() => setGamePendingRemoval(null)}
+          onConfirm={handleRemoveGame}
+        />
+      )}
     </div>
+    </MotionConfig>
   );
 }

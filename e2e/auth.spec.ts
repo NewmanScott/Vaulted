@@ -12,7 +12,7 @@ test.describe("Authentication", () => {
   test("shows login prompt when logged out", async ({ page }) => {
     await page.goto("/");
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
-    await expect(page.getByText("No data in vault")).toBeVisible();
+    await expect(page.getByText("Log in to see your collection")).toBeVisible();
   });
 
   test("creates a new account", async ({ page }) => {
