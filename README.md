@@ -177,7 +177,7 @@ npm run test:e2e
 
 The end-to-end suite starts the dev server with `CATALOG_ADAPTER=fake`, so it needs MongoDB but no IGDB credentials. If a dev server is already running on port 3000, Playwright reuses it, so start that one with `CATALOG_ADAPTER=fake` too.
 
-E2E tests spin up the dev server automatically with the fake Catalog, so no IGDB credentials are needed for the test suite.
+CI (`.github/workflows/ci.yml`) runs all three on every pull request and push to `main`, in parallel jobs, with no repository secrets. The end-to-end job uses a MongoDB service container and uploads the Playwright report when it fails.
 
 ---
 
