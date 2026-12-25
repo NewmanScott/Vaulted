@@ -2,12 +2,14 @@ import express, { type Express } from "express";
 import mongoose from "mongoose";
 import { config } from "../config/env.ts";
 import { authRoutes } from "./auth/routes.ts";
+import type { Catalog } from "./catalog/catalog.ts";
+import { configuredCatalog } from "./catalog/configuredCatalog.ts";
 import { catalogRoutes } from "./catalog/routes.ts";
 import { collectionRoutes } from "./collection/routes.ts";
 import { isDatabaseConnected } from "./database.ts";
 
 /** Assembles the API: middleware and every module's routes. Static and dev serving is added by the entry point. */
-export function createApp(): Express {
+export function createApp({ catalog = configuredCatalog() }: { catalog?: Catalog } = {}): Express {
   const app = express();
 
   if (config.isDev) {
@@ -41,7 +43,7 @@ export function createApp(): Express {
     res.json(payload);
   });
 
-  app.use("/api/igdb", catalogRoutes());
+  app.use("/api/igdb", catalogRoutes(catalog));
   app.use("/api/games", collectionRoutes());
 
   return app;

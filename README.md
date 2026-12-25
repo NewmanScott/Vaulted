@@ -124,6 +124,7 @@ cp .env.example .env
 | `MONGODB_DB_NAME` | Database name (default: `vaulted`) |
 | `JWT_SECRET` | Session signing secret (required in production) |
 | `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | From the [Twitch Developer Console](https://dev.twitch.tv/console) |
+| `CATALOG_ADAPTER` | `igdb` (default) or `fake`, which serves fixed fixtures with no IGDB credentials. The fake is refused in production |
 
 For deployment, set the same variables in your host's dashboard (Render, etc.) — do not commit `.env`.
 
@@ -170,8 +171,11 @@ Add your live URL to the top of this README when ready.
 
 ```bash
 npm run lint
+npm test
 npm run test:e2e
 ```
+
+The end-to-end suite starts the dev server with `CATALOG_ADAPTER=fake`, so it needs MongoDB but no IGDB credentials. If a dev server is already running on port 3000, Playwright reuses it, so start that one with `CATALOG_ADAPTER=fake` too.
 
 E2E tests spin up the dev server automatically and mock IGDB search so no external API keys are needed for the test suite.
 

@@ -1,11 +1,10 @@
 import { test, expect } from "@playwright/test";
 import {
-  mockIgdbSearch,
   openAddGameModal,
   registerAccount,
   retrieveGameFromSearch,
+  searchResultStatus,
   statusTab,
-  uniqueIgdbId,
   uniqueUsername,
 } from "./helpers";
 
@@ -16,30 +15,18 @@ test.describe("Games", () => {
     await registerAccount(page, username);
   });
 
-  test("adds a game from IGDB search", async ({ page }) => {
+  test("adds a game from Catalog search", async ({ page }) => {
     const gameTitle = "Playwright Test Game";
-    const igdbId = uniqueIgdbId();
-
-    await mockIgdbSearch(page, [
-      {
-        igdbId,
-        title: gameTitle,
-        coverUrl: null,
-        releaseYear: 2024,
-      },
-    ]);
 
     await openAddGameModal(page);
     await retrieveGameFromSearch(page, "Playwright", gameTitle);
   });
 
   test("filters games by status tab", async ({ page }) => {
-    await mockIgdbSearch(page, [{ igdbId: uniqueIgdbId(), title: "Backlog Game", releaseYear: 2020 }]);
-
     await openAddGameModal(page);
     await page.getByPlaceholder("Search...").fill("Backlog");
     await expect(page.getByText("Backlog Game", { exact: true })).toBeVisible({ timeout: 10_000 });
-    await page.getByRole("button", { name: "Backlog" }).last().click();
+    await searchResultStatus(page, "Backlog Game", "backlog").click();
     const retrieve = page.getByRole("button", { name: "Add Backlog Game to collection" });
     const [response] = await Promise.all([
       page.waitForResponse(

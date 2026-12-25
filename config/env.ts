@@ -5,6 +5,20 @@ dotenv.config({ path: path.join(process.cwd(), ".env") });
 
 const nodeEnv = process.env.NODE_ENV || "development";
 
+export type CatalogAdapter = "igdb" | "fake";
+
+/** Picks the Catalog adapter from CATALOG_ADAPTER. Defaults to IGDB; the fake is refused in production. */
+export function catalogAdapterFor(value: string | undefined, env: string): CatalogAdapter {
+  const adapter = value?.trim().toLowerCase() || "igdb";
+  if (adapter !== "igdb" && adapter !== "fake") {
+    throw new Error(`Unknown CATALOG_ADAPTER "${value}": use "igdb" or "fake"`);
+  }
+  if (adapter === "fake" && env === "production") {
+    throw new Error("CATALOG_ADAPTER=fake is not allowed in production");
+  }
+  return adapter;
+}
+
 export const config = {
   nodeEnv,
   isDev: nodeEnv !== "production",
@@ -17,7 +31,24 @@ export const config = {
   mongodbCollection: process.env.MONGODB_COLLECTION || "games",
   igdbClientId: process.env.IGDB_CLIENT_ID?.trim() || "",
   igdbClientSecret: process.env.IGDB_CLIENT_SECRET?.trim() || "",
+  /** Raw CATALOG_ADAPTER; read it through `catalogAdapterFor`, which `validateConfig` runs at startup. */
+  catalogAdapter: process.env.CATALOG_ADAPTER,
 } as const;
+
+/** The production env vars that are unset. The fake Catalog is refused in production, so IGDB is always required there. */
+export function missingProductionEnv(values: {
+  jwtSecret: string;
+  mongodbUri: string;
+  igdbClientId: string;
+  igdbClientSecret: string;
+}): string[] {
+  const missing: string[] = [];
+  if (!values.jwtSecret) missing.push("JWT_SECRET");
+  if (!values.mongodbUri) missing.push("MONGODB_URI");
+  if (!values.igdbClientId) missing.push("IGDB_CLIENT_ID");
+  if (!values.igdbClientSecret) missing.push("IGDB_CLIENT_SECRET");
+  return missing;
+}
 
 function envStatus(value: string): string {
   return value ? "set" : "not set";
@@ -31,17 +62,16 @@ function logConfig(): void {
   console.log(`  MONGODB_DB_NAME=${config.mongodbDbName || dbName}`);
   console.log(`  MONGODB_COLLECTION=${config.mongodbCollection}`);
   console.log(`  JWT_SECRET=${envStatus(config.jwtSecret)}`);
+  console.log(`  CATALOG_ADAPTER=${catalogAdapterFor(config.catalogAdapter, config.nodeEnv)}`);
   console.log(`  IGDB_CLIENT_ID=${envStatus(config.igdbClientId)}`);
   console.log(`  IGDB_CLIENT_SECRET=${envStatus(config.igdbClientSecret)}`);
 }
 
 export function validateConfig(): void {
+  catalogAdapterFor(config.catalogAdapter, config.nodeEnv);
+
   if (config.isProd) {
-    const missing: string[] = [];
-    if (!config.jwtSecret) missing.push("JWT_SECRET");
-    if (!config.mongodbUri) missing.push("MONGODB_URI");
-    if (!config.igdbClientId) missing.push("IGDB_CLIENT_ID");
-    if (!config.igdbClientSecret) missing.push("IGDB_CLIENT_SECRET");
+    const missing = missingProductionEnv(config);
     if (missing.length) {
       throw new Error(`Missing required production env vars: ${missing.join(", ")}`);
     }

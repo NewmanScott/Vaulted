@@ -19,6 +19,8 @@ export default defineConfig({
   ],
   webServer: {
     command: "npm run dev",
+    // The suite searches the fake Catalog's fixtures; it never reaches IGDB.
+    env: { CATALOG_ADAPTER: "fake" },
     url: "http://localhost:3000",
     reuseExistingServer: !process.env.CI,
     timeout: 120_000,
