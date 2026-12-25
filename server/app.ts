@@ -4,6 +4,7 @@ import { config } from "../config/env.ts";
 import { authRoutes } from "./auth/routes.ts";
 import { catalogRoutes } from "./catalog/routes.ts";
 import { collectionRoutes } from "./collection/routes.ts";
+import { isDatabaseConnected } from "./database.ts";
 
 /** Assembles the API: middleware and every module's routes. Static and dev serving is added by the entry point. */
 export function createApp(): Express {
@@ -24,7 +25,7 @@ export function createApp(): Express {
   app.use("/api/auth", authRoutes());
 
   app.get("/api/health", (_req, res) => {
-    const connected = mongoose.connection.readyState === 1;
+    const connected = isDatabaseConnected();
     const payload = config.isDev
       ? {
           connected,

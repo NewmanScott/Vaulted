@@ -8,11 +8,6 @@ function escapeIgdbSearch(query: string): string {
   return query.replace(/\\/g, "\\\\").replace(/"/g, '\\"');
 }
 
-function toCoverUrl(value: unknown): string | null {
-  if (typeof value !== "string" || !value) return null;
-  return getHighResCoverUrl(value);
-}
-
 let igdbToken: string | null = null;
 let tokenExpiry: number = 0;
 
@@ -66,7 +61,7 @@ export function catalogRoutes(): Router {
       const games = response.data.map((g: any) => ({
         igdbId: g.id,
         title: g.name,
-        coverUrl: g.cover?.url ? toCoverUrl(`https:${g.cover.url}`) : null,
+        coverUrl: g.cover?.url ? getHighResCoverUrl(`https:${g.cover.url}`) : null,
         releaseYear: g.first_release_date ? new Date(g.first_release_date * 1000).getFullYear() : null,
       }));
 

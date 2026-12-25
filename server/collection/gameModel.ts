@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { config } from "../../config/env.ts";
+import { isDatabaseConnected } from "../database.ts";
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
 import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
 import { GAME_STATUSES, NOTES_MAX_LENGTH } from "../../src/types.ts";
@@ -47,7 +48,7 @@ export function toGame(doc: Record<string, unknown>) {
 
 /** Syncs the Game indexes and drops the legacy global igdbId index. */
 export async function ensureGameIndexes(): Promise<void> {
-  if (mongoose.connection.readyState !== 1) return;
+  if (!isDatabaseConnected()) return;
 
   try {
     await GameModel.syncIndexes();

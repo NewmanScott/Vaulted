@@ -21,49 +21,44 @@ function sendError(res: Response, error: unknown, label: string, options: { stac
   });
 }
 
-function collectionOf(req: AuthRequest) {
-  return collectionFor(req.userId!);
-}
-
 export function collectionRoutes(): Router {
   const router = Router();
-  router.use(requireAuth, requireDatabase);
 
-  router.get("/stats", async (req: AuthRequest, res) => {
+  router.get("/stats", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.json(await collectionOf(req).stats());
+      res.json(await collectionFor(req.userId!).stats());
     } catch (error) {
       sendError(res, error, "GET /api/games/stats");
     }
   });
 
-  router.get("/", async (req: AuthRequest, res) => {
+  router.get("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.json(await collectionOf(req).list(req.query));
+      res.json(await collectionFor(req.userId!).list(req.query));
     } catch (error) {
       sendError(res, error, "GET /api/games", { stack: true });
     }
   });
 
-  router.post("/", async (req: AuthRequest, res) => {
+  router.post("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.status(201).json(await collectionOf(req).add(req.body));
+      res.status(201).json(await collectionFor(req.userId!).add(req.body));
     } catch (error) {
       sendError(res, error, "POST /api/games");
     }
   });
 
-  router.patch("/:id", async (req: AuthRequest, res) => {
+  router.patch("/:id", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.json(await collectionOf(req).update(req.params.id, req.body));
+      res.json(await collectionFor(req.userId!).update(req.params.id, req.body));
     } catch (error) {
       sendError(res, error, "PATCH /api/games");
     }
   });
 
-  router.delete("/:id", async (req: AuthRequest, res) => {
+  router.delete("/:id", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      await collectionOf(req).remove(req.params.id);
+      await collectionFor(req.userId!).remove(req.params.id);
       res.json({ message: "Game removed" });
     } catch (error) {
       sendError(res, error, "DELETE /api/games");

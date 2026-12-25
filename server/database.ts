@@ -1,6 +1,10 @@
 import mongoose from "mongoose";
 import { config, resolveDbName } from "../config/env.ts";
 
+export function isDatabaseConnected(): boolean {
+  return mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+}
+
 export async function connectDatabase(): Promise<void> {
   const MONGODB_URI = config.mongodbUri;
   if (!MONGODB_URI) {

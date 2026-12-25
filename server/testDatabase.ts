@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { MongoMemoryServer } from "mongodb-memory-server";
 import { afterAll, afterEach, beforeAll } from "vitest";
-import { ensureGameIndexes } from "./gameModel.ts";
+import { ensureGameIndexes } from "./collection/gameModel.ts";
 
 /** Starts an in-memory MongoDB for the test file and clears it between tests. */
 export function useTestDatabase(): void {

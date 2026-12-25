@@ -1,7 +1,7 @@
 import type { NextFunction, Request, Response } from "express";
 import jwt from "jsonwebtoken";
-import mongoose from "mongoose";
 import { config } from "../config/env.ts";
+import { isDatabaseConnected } from "./database.ts";
 
 export interface AuthRequest extends Request {
   userId?: string;
@@ -32,7 +32,7 @@ export function requireAuth(req: AuthRequest, res: Response, next: NextFunction)
 
 /** Answers 503 while MongoDB is not connected, so handlers never check the connection. */
 export function requireDatabase(_req: Request, res: Response, next: NextFunction) {
-  if (mongoose.connection.readyState !== 1) {
+  if (!isDatabaseConnected()) {
     return res.status(503).json({ error: "Database not connected" });
   }
   next();

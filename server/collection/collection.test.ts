@@ -1,30 +1,13 @@
 import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import { collectionFor } from "./collection.ts";
-import { useTestDatabase } from "./testDatabase.ts";
+import { useTestDatabase } from "../testDatabase.ts";
 
 useTestDatabase();
 
 function newUserId(): string {
   return new mongoose.Types.ObjectId().toString();
 }
-
-describe("stats", () => {
-  it("reports an empty Collection", async () => {
-    const stats = await collectionFor(newUserId()).stats();
-
-    expect(stats).toEqual({
-      totalGames: 0,
-      byStatus: { playing: 0, complete: 0, backlog: 0, dropped: 0 },
-      ratedCount: 0,
-      unratedCount: 0,
-      averageRating: null,
-      topRated: null,
-      bottomRated: null,
-      withNotesCount: 0,
-    });
-  });
-});
 
 async function addGame(
   userId: string,
@@ -42,6 +25,21 @@ async function addGame(
 }
 
 describe("stats (characterisation)", () => {
+  it("reports an empty Collection", async () => {
+    const stats = await collectionFor(newUserId()).stats();
+
+    expect(stats).toEqual({
+      totalGames: 0,
+      byStatus: { playing: 0, complete: 0, backlog: 0, dropped: 0 },
+      ratedCount: 0,
+      unratedCount: 0,
+      averageRating: null,
+      topRated: null,
+      bottomRated: null,
+      withNotesCount: 0,
+    });
+  });
+
   it("reports a mixed Collection", async () => {
     const userId = newUserId();
     await addGame(userId, 1, "Alpha", "playing", { rating: 8 });
