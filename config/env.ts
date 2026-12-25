@@ -8,12 +8,12 @@ const nodeEnv = process.env.NODE_ENV || "development";
 export type CatalogAdapter = "igdb" | "fake";
 
 /** Picks the Catalog adapter from CATALOG_ADAPTER. Defaults to IGDB; the fake is refused in production. */
-export function catalogAdapterFor(value: string | undefined, env: string): CatalogAdapter {
+export function catalogAdapterFor(value: string | undefined, isProd: boolean): CatalogAdapter {
   const adapter = value?.trim().toLowerCase() || "igdb";
   if (adapter !== "igdb" && adapter !== "fake") {
     throw new Error(`Unknown CATALOG_ADAPTER "${value}": use "igdb" or "fake"`);
   }
-  if (adapter === "fake" && env === "production") {
+  if (adapter === "fake" && isProd) {
     throw new Error("CATALOG_ADAPTER=fake is not allowed in production");
   }
   return adapter;
@@ -31,17 +31,21 @@ export const config = {
   mongodbCollection: process.env.MONGODB_COLLECTION || "games",
   igdbClientId: process.env.IGDB_CLIENT_ID?.trim() || "",
   igdbClientSecret: process.env.IGDB_CLIENT_SECRET?.trim() || "",
-  /** Raw CATALOG_ADAPTER; read it through `catalogAdapterFor`, which `validateConfig` runs at startup. */
-  catalogAdapter: process.env.CATALOG_ADAPTER,
+  catalogAdapterEnv: process.env.CATALOG_ADAPTER,
 } as const;
 
+/**
+ * The Catalog adapter this process uses. Parsed on call, not at import, so a bad value
+ * fails in `validateConfig` with a clear startup error instead of while modules load.
+ */
+export function selectedCatalogAdapter(): CatalogAdapter {
+  return catalogAdapterFor(config.catalogAdapterEnv, config.isProd);
+}
+
 /** The production env vars that are unset. The fake Catalog is refused in production, so IGDB is always required there. */
-export function missingProductionEnv(values: {
-  jwtSecret: string;
-  mongodbUri: string;
-  igdbClientId: string;
-  igdbClientSecret: string;
-}): string[] {
+export function missingProductionEnv(
+  values: Pick<typeof config, "jwtSecret" | "mongodbUri" | "igdbClientId" | "igdbClientSecret">
+): string[] {
   const missing: string[] = [];
   if (!values.jwtSecret) missing.push("JWT_SECRET");
   if (!values.mongodbUri) missing.push("MONGODB_URI");
@@ -62,13 +66,13 @@ function logConfig(): void {
   console.log(`  MONGODB_DB_NAME=${config.mongodbDbName || dbName}`);
   console.log(`  MONGODB_COLLECTION=${config.mongodbCollection}`);
   console.log(`  JWT_SECRET=${envStatus(config.jwtSecret)}`);
-  console.log(`  CATALOG_ADAPTER=${catalogAdapterFor(config.catalogAdapter, config.nodeEnv)}`);
+  console.log(`  CATALOG_ADAPTER=${selectedCatalogAdapter()}`);
   console.log(`  IGDB_CLIENT_ID=${envStatus(config.igdbClientId)}`);
   console.log(`  IGDB_CLIENT_SECRET=${envStatus(config.igdbClientSecret)}`);
 }
 
 export function validateConfig(): void {
-  catalogAdapterFor(config.catalogAdapter, config.nodeEnv);
+  selectedCatalogAdapter();
 
   if (config.isProd) {
     const missing = missingProductionEnv(config);

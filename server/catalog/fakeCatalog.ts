@@ -1,6 +1,6 @@
 import type { Catalog, CatalogResult } from "./catalog.ts";
 
-/** Every title the end-to-end suite searches for, plus nothing that would collide with them. */
+/** Exactly the titles the end-to-end suite searches for, and nothing else. */
 export const CATALOG_FIXTURES: readonly CatalogResult[] = [
   { igdbId: 1001, title: "Playwright Test Game", coverUrl: null, releaseYear: 2024 },
   { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020 },
