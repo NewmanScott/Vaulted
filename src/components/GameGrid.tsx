@@ -1,5 +1,6 @@
 import { Loader2 } from "lucide-react";
-import { Game, ViewMode } from "../types";
+import { Game, StatusFilter, ViewMode } from "../types";
+import { STATUS_FILTERS } from "../lib/gameStatus";
 import { GameCard } from "./GameCard";
 import { cn } from "../lib/utils";
 
@@ -7,30 +8,44 @@ interface GameGridProps {
   loading: boolean;
   games: Game[];
   viewMode: ViewMode;
+  isLoggedIn: boolean;
+  search: string;
+  statusFilter: StatusFilter;
   onEdit: (game: Game) => void;
-  onDelete: (id: string) => void;
+  onDelete: (game: Game) => void;
 }
 
-export function GameGrid({ 
-  loading, 
-  games, 
-  viewMode, 
-  onEdit, 
-  onDelete 
-}: GameGridProps) {
+function emptyMessage({ isLoggedIn, search, statusFilter }: Pick<GameGridProps, "isLoggedIn" | "search" | "statusFilter">) {
+  if (!isLoggedIn) {
+    return { title: "Log in to see your collection", hint: "Your games, ratings and notes live in your vault." };
+  }
+  const query = search.trim();
+  if (query) {
+    return { title: `No games match "${query}"`, hint: "Try a shorter title or clear the search." };
+  }
+  if (statusFilter !== "all") {
+    const label = STATUS_FILTERS.find((f) => f.value === statusFilter)?.label ?? statusFilter;
+    return { title: `Nothing marked ${label} yet.`, hint: "Change a game's status from its card, or add a new one." };
+  }
+  return { title: "Your collection is empty.", hint: "Use + Add Game to search for your first one." };
+}
+
+export function GameGrid({ loading, games, viewMode, isLoggedIn, search, statusFilter, onEdit, onDelete }: GameGridProps) {
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-32 opacity-50">
-        <Loader2 className="w-8 h-8 animate-spin mb-4" />
-        <p className="text-[10px] uppercase tracking-widest font-bold">Syncing Collection</p>
+      <div className="flex flex-col items-center justify-center gap-3 py-32 text-subtle" role="status">
+        <Loader2 className="size-8 animate-spin" aria-hidden />
+        <p className="text-xs">Loading your games…</p>
       </div>
     );
   }
 
   if (!games || games.length === 0) {
+    const { title, hint } = emptyMessage({ isLoggedIn, search, statusFilter });
     return (
-      <div className="text-center py-32 border border-white/10 rounded-3xl bg-[#0f0f0f]">
-        <p className="text-gray-500 uppercase tracking-widest text-[10px]">No data in vault</p>
+      <div className="rounded-3xl border border-white/10 bg-surface px-6 py-24 text-center sm:py-32">
+        <p className="text-sm font-bold text-ink">{title}</p>
+        <p className="mt-2 text-xs text-subtle">{hint}</p>
       </div>
     );
   }
@@ -38,19 +53,19 @@ export function GameGrid({
   return (
     <div
       className={cn(
-        "grid gap-8 pb-12 transition-[gap] duration-300 ease-out",
+        "grid pb-12",
         viewMode === "grid"
-          ? "grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4"
-          : "grid-cols-1"
+          ? "grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3 xl:grid-cols-4"
+          : "grid-cols-1 gap-3",
       )}
     >
       {games.map((game) => (
-        <GameCard 
-          key={game._id} 
-          game={game} 
-          mode={viewMode} 
+        <GameCard
+          key={game._id}
+          game={game}
+          mode={viewMode}
           onEdit={() => onEdit(game)}
-          onDelete={() => onDelete(game._id)}
+          onDelete={() => onDelete(game)}
         />
       ))}
     </div>

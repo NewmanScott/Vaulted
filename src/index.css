@@ -1,5 +1,20 @@
 @import "tailwindcss";
 
+/*
+ * Vaulted palette: dark monochrome. Contrast is measured against surface (#0f0f0f):
+ * ink ≈ 18:1, muted ≈ 8:1, subtle ≈ 5.6:1. All pass WCAG AA for small text.
+ */
+@theme {
+  --color-canvas: #0a0a0a;
+  --color-surface: #0f0f0f;
+  --color-raised: #161616;
+  --color-ink: #f4f4f5;
+  --color-muted: #a1a1aa;
+  --color-subtle: #8b8b94;
+  --color-danger: #f87171;
+  --color-warn: #fbbf24;
+}
+
 html,
 body,
 #root {
@@ -9,11 +24,35 @@ body,
 html,
 body {
   overflow-x: auto;
+  background-color: var(--color-canvas);
+  color-scheme: dark;
+}
+
+::placeholder {
+  color: var(--color-subtle);
+  opacity: 1;
+}
+
+/* One visible focus treatment for keyboard users everywhere. */
+:focus-visible {
+  outline: 2px solid #fff;
+  outline-offset: 2px;
+}
+
+input:focus-visible,
+textarea:focus-visible,
+select:focus-visible {
+  outline-color: rgb(255 255 255 / 0.55);
+  outline-offset: 0;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: none;
 }
 
 select option {
-  background-color: #0f0f0f;
-  color: #f3f4f6;
+  background-color: var(--color-surface);
+  color: var(--color-ink);
 }
 
 .no-scrollbar {
@@ -23,4 +62,52 @@ select option {
 
 .no-scrollbar::-webkit-scrollbar {
   display: none;
+}
+
+/*
+ * These live in the components layer so Tailwind utilities on the same element
+ * (absolute, transition-*) still win. Unlayered CSS would beat every utility.
+ */
+@layer components {
+  /* Lets a small control keep its look but have a hit area of at least 44×44. */
+  .hit-44 {
+    position: relative;
+  }
+
+  .hit-44::after {
+    content: "";
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: max(100%, 44px);
+    height: max(100%, 44px);
+    transform: translate(-50%, -50%);
+  }
+
+  /*
+   * Secondary actions stay visible on touch screens. Only where the device can hover
+   * do they wait for hover, and keyboard focus inside the card always shows them.
+   */
+  @media (hover: hover) {
+    .reveal-on-hover {
+      opacity: 0;
+      transition: opacity 150ms ease-out;
+    }
+
+    .reveal-scope:hover .reveal-on-hover,
+    .reveal-scope:focus-within .reveal-on-hover {
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

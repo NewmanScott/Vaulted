@@ -10,7 +10,7 @@ export const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
 export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All Games" },
   { value: "playing", label: "Playing" },
-  { value: "complete", label: "Completed" },
+  { value: "complete", label: "Complete" },
   { value: "backlog", label: "Backlog" },
   { value: "dropped", label: "Dropped" },
 ];

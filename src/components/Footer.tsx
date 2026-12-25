@@ -29,20 +29,23 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
   const visiblePages = getVisiblePages(page, totalPages);
 
   return (
-    <footer className="grid shrink-0 grid-cols-1 items-center border-t border-white/10 bg-[#0a0a0a] px-4 py-4 sm:grid-cols-3 sm:px-6 sm:py-0 sm:h-16 lg:px-10">
-      <div className="text-[10px] uppercase tracking-widest text-gray-500 hidden sm:block">
-        Showing {Math.min((page - 1) * limit + 1, total)}-{Math.min(page * limit, total)} of {total} games
-      </div>
+    <footer className="shrink-0 border-t border-white/10 bg-canvas">
+      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-2 px-4 py-3 sm:h-16 sm:grid-cols-3 sm:px-6 sm:py-0 lg:px-10">
+      <p className="text-center text-[10px] uppercase tracking-widest tabular-nums text-subtle sm:text-left">
+        {total === 0
+          ? "No games"
+          : `Showing ${Math.min((page - 1) * limit + 1, total)}–${Math.min(page * limit, total)} of ${total} ${total === 1 ? "game" : "games"}`}
+      </p>
 
-      <div className="flex items-center justify-center gap-2">
+      <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
         <button
           type="button"
           onClick={() => setPage((p) => Math.max(1, (p as number) - 1))}
           disabled={page <= 1}
-          className="w-8 h-8 flex items-center justify-center border border-white/10 rounded hover:bg-white/5 disabled:opacity-10 transition-colors"
+          className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
           aria-label="Previous page"
         >
-          <ChevronLeft className="w-4 h-4" />
+          <ChevronLeft className="size-4" aria-hidden />
         </button>
 
         <div className="flex items-center gap-1">
@@ -51,9 +54,11 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
               key={pNum}
               type="button"
               onClick={() => setPage(pNum)}
+              aria-current={page === pNum ? "page" : undefined}
+              aria-label={`Page ${pNum}`}
               className={cn(
-                "w-8 h-8 flex items-center justify-center text-xs font-bold rounded transition-colors",
-                page === pNum ? "bg-white text-black" : "hover:bg-white/5"
+                "flex size-10 items-center justify-center rounded text-xs font-bold tabular-nums transition-colors",
+                page === pNum ? "bg-white text-black" : "text-muted hover:bg-white/5 hover:text-white"
               )}
             >
               {pNum}
@@ -65,14 +70,15 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
           type="button"
           onClick={() => setPage((p) => Math.min(totalPages, (p as number) + 1))}
           disabled={page >= totalPages}
-          className="w-8 h-8 flex items-center justify-center border border-white/10 rounded hover:bg-white/5 disabled:opacity-10 transition-colors"
+          className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
           aria-label="Next page"
         >
-          <ChevronRight className="w-4 h-4" />
+          <ChevronRight className="size-4" aria-hidden />
         </button>
-      </div>
+      </nav>
 
       <div className="hidden sm:block" />
+      </div>
     </footer>
   );
 }

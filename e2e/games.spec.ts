@@ -40,7 +40,7 @@ test.describe("Games", () => {
     await page.getByPlaceholder("Search...").fill("Backlog");
     await expect(page.getByText("Backlog Game", { exact: true })).toBeVisible({ timeout: 10_000 });
     await page.getByRole("button", { name: "Backlog" }).last().click();
-    const retrieve = page.getByRole("button", { name: "Retrieve" });
+    const retrieve = page.getByRole("button", { name: "Add Backlog Game to collection" });
     const [response] = await Promise.all([
       page.waitForResponse(
         (res) => res.url().includes("/api/games") && res.request().method() === "POST"
@@ -53,7 +53,7 @@ test.describe("Games", () => {
 
     await statusTab(page, "Playing").click();
     await expect(page.getByRole("heading", { name: "Backlog Game", level: 3 })).toBeHidden();
-    await expect(page.getByText("No data in vault")).toBeVisible();
+    await expect(page.getByText("Nothing marked Playing yet.")).toBeVisible();
 
     await statusTab(page, "Backlog").click();
     await expect(page.getByRole("heading", { name: "Backlog Game", level: 3 })).toBeVisible();
