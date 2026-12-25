@@ -1,0 +1,47 @@
+import { describe, expect, it } from "vitest";
+import { createFakeCatalog } from "./fakeCatalog.ts";
+
+describe("fake Catalog search", () => {
+  const catalog = createFakeCatalog([
+    { igdbId: 1, title: "Backlog Game", coverUrl: null, releaseYear: 2020 },
+    { igdbId: 2, title: "Stats Backlog Game", coverUrl: null, releaseYear: 2022 },
+    { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024 },
+  ]);
+
+  it("matches titles as a substring, ignoring case", async () => {
+    const results = await catalog.search("bACKLOG g");
+
+    expect(results.map((r) => r.title)).toEqual(["Backlog Game", "Stats Backlog Game"]);
+  });
+
+  it("returns the full Catalog result for a match", async () => {
+    expect(await catalog.search("vault")).toEqual([
+      { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024 },
+    ]);
+  });
+
+  it("returns nothing when no title matches", async () => {
+    expect(await catalog.search("Zelda")).toEqual([]);
+  });
+});
+
+describe("default fake Catalog fixtures", () => {
+  it.each([
+    "Playwright Test Game",
+    "Backlog Game",
+    "Stats Playing Game",
+    "Stats Complete Game",
+    "Stats Backlog Game",
+    "Stats Dropped Game",
+    "Stats Rated Alpha",
+    "Stats Rated Beta",
+    "Vault Bottom Pick",
+    "Stats Notes One",
+    "Stats Notes Two",
+    "Stats Refresh Game",
+  ])("include %s, which the end-to-end suite searches for", async (title) => {
+    const results = await createFakeCatalog().search(title);
+
+    expect(results.map((r) => r.title)).toContain(title);
+  });
+});

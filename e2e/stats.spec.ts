@@ -8,7 +8,6 @@ import {
   statCardValue,
   statsModal,
   statusBreakdownCount,
-  uniqueIgdbId,
   uniqueUsername,
 } from "./helpers";
 
@@ -46,26 +45,10 @@ test.describe("Stats", () => {
     await page.goto("/");
     await registerAccount(page, username);
 
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Playing Game", releaseYear: 2024 },
-      "playing"
-    );
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Complete Game", releaseYear: 2023 },
-      "complete"
-    );
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Backlog Game", releaseYear: 2022 },
-      "backlog"
-    );
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Dropped Game", releaseYear: 2021 },
-      "dropped"
-    );
+    await addGameWithStatus(page, "Stats Playing Game", "playing");
+    await addGameWithStatus(page, "Stats Complete Game", "complete");
+    await addGameWithStatus(page, "Stats Backlog Game", "backlog");
+    await addGameWithStatus(page, "Stats Dropped Game", "dropped");
 
     const apiStats = await openStatsModal(page, username);
     expectStatsShape(apiStats);
@@ -89,16 +72,8 @@ test.describe("Stats", () => {
     await page.goto("/");
     await registerAccount(page, username);
 
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Rated Alpha", releaseYear: 2024 },
-      "playing"
-    );
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Rated Beta", releaseYear: 2023 },
-      "complete"
-    );
+    await addGameWithStatus(page, "Stats Rated Alpha", "playing");
+    await addGameWithStatus(page, "Stats Rated Beta", "complete");
 
     await editGame(page, "Stats Rated Alpha", { rating: 8 });
     await editGame(page, "Stats Rated Beta", { rating: 6 });
@@ -130,11 +105,7 @@ test.describe("Stats", () => {
     await page.goto("/");
     await registerAccount(page, username);
 
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Vault Bottom Pick", releaseYear: 2024 },
-      "playing"
-    );
+    await addGameWithStatus(page, "Vault Bottom Pick", "playing");
     await editGame(page, "Vault Bottom Pick", { rating: 4 });
 
     const apiStats = await openStatsModal(page, username);
@@ -158,16 +129,8 @@ test.describe("Stats", () => {
     await page.goto("/");
     await registerAccount(page, username);
 
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Notes One", releaseYear: 2024 },
-      "playing"
-    );
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Notes Two", releaseYear: 2023 },
-      "backlog"
-    );
+    await addGameWithStatus(page, "Stats Notes One", "playing");
+    await addGameWithStatus(page, "Stats Notes Two", "backlog");
 
     await editGame(page, "Stats Notes One", { notes: "Great combat system" });
     await editGame(page, "Stats Notes Two", { notes: "   " });
@@ -191,11 +154,7 @@ test.describe("Stats", () => {
     expect(apiStats.totalGames).toBe(0);
     await statsModal(page).getByRole("button").first().click();
 
-    await addGameWithStatus(
-      page,
-      { igdbId: uniqueIgdbId(), title: "Stats Refresh Game", releaseYear: 2024 },
-      "playing"
-    );
+    await addGameWithStatus(page, "Stats Refresh Game", "playing");
 
     apiStats = await openStatsModal(page, username);
     expectStatsShape(apiStats);

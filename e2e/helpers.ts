@@ -68,23 +68,11 @@ export function statusTab(page: Page, label: string) {
     .getByRole("button", { name: label, exact: true });
 }
 
-export function uniqueIgdbId(): number {
-  return 900_000_000 + Math.floor(Math.random() * 99_000_000);
-}
-
-export async function mockIgdbSearch(page: Page, games: Array<{
-  igdbId: number;
-  title: string;
-  coverUrl?: string | null;
-  releaseYear?: number | null;
-}>) {
-  await page.route("**/api/igdb/search", async (route) => {
-    await route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      body: JSON.stringify(games),
-    });
-  });
+/** The Status buttons under one search result in the Add Game modal. */
+export function searchResultStatus(page: Page, title: string, status: GameStatus) {
+  return page
+    .getByRole("group", { name: `Status for ${title}` })
+    .getByRole("button", { name: STATUS_LABELS[status], exact: true });
 }
 
 const STATUS_LABELS: Record<GameStatus, string> = {
@@ -133,21 +121,16 @@ export function statusBreakdownCount(page: Page, label: string) {
     .locator("span.text-sm.font-bold");
 }
 
-export async function addGameWithStatus(
-  page: Page,
-  game: { igdbId: number; title: string; releaseYear?: number | null },
-  status: GameStatus
-) {
-  await mockIgdbSearch(page, [{ ...game, coverUrl: null }]);
+export async function addGameWithStatus(page: Page, title: string, status: GameStatus) {
   await openAddGameModal(page);
-  await page.getByPlaceholder("Search...").fill(game.title.split(" ")[0] ?? game.title);
-  await expect(page.getByText(game.title, { exact: true })).toBeVisible({ timeout: 10_000 });
+  await page.getByPlaceholder("Search...").fill(title);
+  await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
 
   if (status !== "playing") {
-    await page.getByRole("button", { name: STATUS_LABELS[status], exact: true }).last().click();
+    await searchResultStatus(page, title, status).click();
   }
 
-  const retrieve = page.getByRole("button", { name: `Add ${game.title} to collection` });
+  const retrieve = page.getByRole("button", { name: `Add ${title} to collection` });
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes("/api/games") && res.request().method() === "POST"
