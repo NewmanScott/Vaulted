@@ -274,7 +274,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={collection.dismissError}
-                className="inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-[10px] font-bold uppercase tracking-widest transition-colors hover:bg-danger/10 hover:text-white"
+                className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-danger/10 hover:text-white"
               >
                 Dismiss
               </button>

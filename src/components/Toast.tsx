@@ -144,7 +144,7 @@ function ToastCard({ toast, onSettle }: { toast: ActiveToast; onSettle: ToasterP
         <button
           type="button"
           onClick={() => onSettle(toast.id, "acted")}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-[11px] font-black uppercase tracking-widest text-white transition-colors hover:bg-white/10"
+          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-white/10"
         >
           {toast.action.label}
         </button>

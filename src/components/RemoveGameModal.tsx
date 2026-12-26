@@ -32,7 +32,7 @@ export function RemoveGameModal({ game, onClose, onConfirm }: RemoveGameModalPro
           <button
             type="button"
             onClick={handleRemove}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-danger px-5 text-[10px] font-black uppercase tracking-widest text-black transition-colors hover:bg-red-300"
+            className="inline-flex min-h-11 items-center justify-center rounded-full bg-danger px-5 text-xs font-black uppercase tracking-widest text-black transition-colors hover:bg-red-300"
           >
             Remove
           </button>

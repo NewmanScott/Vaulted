@@ -1,5 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, Loader2 } from "lucide-react";
+import { NoCover } from "./NoCover";
 import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { GameStatus, IGDBGame } from "../types";
@@ -242,9 +243,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                       referrerPolicy="no-referrer"
                     />
                   ) : (
-                    <div className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-bold uppercase text-subtle">
-                      No cover
-                    </div>
+                    <NoCover />
                   )}
                 </div>
                 <div className="flex min-w-0 items-baseline gap-2">
@@ -259,7 +258,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                   aria-disabled={unavailable}
                   aria-label={wasAdded ? `${g.title} added to collection` : `Add ${g.title} to collection`}
                   className={cn(
-                    "inline-flex min-h-9 shrink-0 items-center rounded-lg border px-3.5 text-xs font-bold transition-colors",
+                    "inline-flex min-h-11 shrink-0 items-center rounded-lg border px-4 text-xs font-bold transition-colors",
                     wasAdded
                       ? "cursor-default border-white/10 text-muted"
                       : "border-white/15 text-ink hover:border-white hover:bg-white hover:text-black aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:border-white/15 aria-disabled:hover:bg-transparent aria-disabled:hover:text-ink"
@@ -275,7 +274,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                 </button>
                 <div className="col-span-2 flex flex-col gap-2">
                   {isOwned ? (
-                    <p className="w-fit rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-[9px] font-black uppercase tracking-widest text-muted">
+                    <p className="w-fit rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-muted">
                       In Collection · {statusLabel(ownedStatus)}
                     </p>
                   ) : (

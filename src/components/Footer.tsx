@@ -10,7 +10,7 @@ interface FooterProps {
 }
 
 const arrowClass =
-  "flex h-9 min-w-9 items-center justify-center px-2.5 text-muted transition-colors hover:bg-white/5 hover:text-ink disabled:cursor-not-allowed disabled:text-white/20 disabled:hover:bg-transparent";
+  "flex h-11 min-w-11 items-center justify-center px-2.5 text-muted transition-colors hover:bg-white/5 hover:text-ink disabled:cursor-not-allowed disabled:text-white/20 disabled:hover:bg-transparent";
 
 function getVisiblePages(current: number, total: number, max = 5): number[] {
   if (total <= max) {
@@ -59,7 +59,7 @@ export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterPro
                 aria-current={page === pNum ? "page" : undefined}
                 aria-label={`Page ${pNum}`}
                 className={cn(
-                  "flex h-9 min-w-9 items-center justify-center px-2.5 text-xs font-semibold tabular-nums transition-colors",
+                  "flex h-11 min-w-11 items-center justify-center px-2.5 text-xs font-semibold tabular-nums transition-colors",
                   page === pNum ? "bg-white/10 text-ink" : "text-muted hover:bg-white/5 hover:text-ink"
                 )}
               >

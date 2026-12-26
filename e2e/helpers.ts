@@ -176,8 +176,8 @@ export async function editGame(
   await expect(editModal.getByRole("button", { name: "Save Changes" })).toBeVisible();
 
   if (updates.rating !== undefined) {
-    const ratingButton = updates.rating === null ? "NR" : String(updates.rating);
-    await editModal.getByRole("button", { name: ratingButton, exact: true }).click();
+    const ratingButton = updates.rating === null ? "Not rated" : `Rating ${updates.rating} of 10`;
+    await editModal.getByRole("radio", { name: ratingButton, exact: true }).click();
   }
 
   if (updates.status) {

@@ -1,4 +1,5 @@
 import { Star, X } from "lucide-react";
+import { NoCover } from "./NoCover";
 import { Game, GameStatus, ViewMode } from "../types";
 import { getRatingColor, getRatingTextColor, isRated, UNRATED_COLOR } from "../lib/rating";
 import { formatRating, formatReleaseYear } from "../lib/format";
@@ -38,11 +39,7 @@ function GameNotes({
 
 function Cover({ game, width, height, className }: { game: Game; width: number; height: number; className?: string }) {
   if (!game.coverUrl) {
-    return (
-      <div className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-bold uppercase tracking-widest text-subtle">
-        No cover
-      </div>
-    );
+    return <NoCover />;
   }
   return (
     <img
@@ -69,10 +66,10 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
           <button
             type="button"
             onClick={onEdit}
-            className="h-12 w-10 shrink-0 overflow-hidden rounded border border-white/5 bg-raised transition-colors hover:border-white/20"
+            className="h-14 w-11 shrink-0 overflow-hidden rounded border border-white/5 bg-raised transition-colors hover:border-white/20"
             aria-label={`Edit ${game.title}`}
           >
-            <Cover game={game} width={40} height={48} />
+            <Cover game={game} width={44} height={56} />
           </button>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-bold tracking-tight">{game.title}</h3>
@@ -110,7 +107,7 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex min-h-10 items-center rounded-md px-3 text-[10px] font-bold uppercase tracking-widest text-muted underline underline-offset-4 hover:text-white"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest text-muted underline underline-offset-4 hover:text-white"
           >
             Edit
           </button>
@@ -118,7 +115,7 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
             type="button"
             onClick={onDelete}
             aria-label={`Delete ${game.title}`}
-            className="inline-flex min-h-10 items-center rounded-md px-3 text-[10px] font-bold uppercase tracking-widest text-danger/80 transition-colors hover:bg-danger/10 hover:text-danger"
+            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest text-danger/80 transition-colors hover:bg-danger/10 hover:text-danger"
           >
             Delete
           </button>
