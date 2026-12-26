@@ -43,8 +43,8 @@ export function SubNavigation({
   return (
     <div className="border-b border-white/5 bg-canvas">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        <div className="flex flex-col gap-3 py-3 md:h-14 md:flex-row md:items-center md:justify-between md:gap-4 md:py-0">
-          <div className="no-scrollbar -mx-2 flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-[10px] font-semibold uppercase tracking-widest text-muted sm:gap-3 md:gap-4" role="group" aria-label="Filter by status">
+        <div className="flex flex-col gap-3 py-3 md:flex-row md:items-center md:justify-between md:gap-4">
+          <div className="no-scrollbar flex min-w-0 max-w-full items-center gap-0.5 self-start overflow-x-auto rounded-lg border border-white/10 bg-white/5 p-0.5 md:self-auto" role="group" aria-label="Filter by status">
             {STATUS_FILTERS.map((tab) => (
               <button
                 key={tab.value}
@@ -52,10 +52,10 @@ export function SubNavigation({
                 aria-pressed={statusFilter === tab.value}
                 onClick={() => onFilterByStatus(tab.value)}
                 className={cn(
-                  "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-2 transition-colors",
+                  "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors",
                   statusFilter === tab.value
-                    ? "border-white text-white"
-                    : "border-transparent hover:text-white"
+                    ? "bg-white/10 text-white"
+                    : "text-muted hover:text-white"
                 )}
               >
                 {tab.label}
@@ -64,6 +64,33 @@ export function SubNavigation({
           </div>
 
           <div className="no-scrollbar flex shrink-0 items-center gap-2 overflow-x-auto sm:gap-3">
+            <div className="flex items-center gap-2">
+              <span className="hidden text-xs text-subtle lg:inline">Show</span>
+              <NavSelect
+                ariaLabel="Items per page"
+                value={String(limit)}
+                options={LIMIT_OPTIONS}
+                onChange={(value) => onPageSizeChange(Number(value))}
+                className="min-w-[5.5rem] sm:min-w-[6.5rem]"
+              />
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="hidden text-xs text-subtle lg:inline">Sort</span>
+              <NavSelect
+                ariaLabel="Sort collection"
+                value={`${sort}-${order}`}
+                options={SORT_OPTIONS}
+                onChange={(value) => {
+                  const [newSort, newOrder] = value.split("-");
+                  onSortBy(newSort as SortOption, newOrder as SortOrder);
+                }}
+                className="min-w-[5rem] sm:min-w-[6rem]"
+              />
+            </div>
+
+            <span className="h-5 w-px shrink-0 bg-white/10" aria-hidden />
+
             <div className="flex shrink-0 rounded-lg border border-white/10 bg-white/5 p-0.5" role="group" aria-label="Layout">
               <button
                 type="button"
@@ -90,25 +117,6 @@ export function SubNavigation({
                 <List className="size-4" aria-hidden />
               </button>
             </div>
-
-            <NavSelect
-              ariaLabel="Items per page"
-              value={String(limit)}
-              options={LIMIT_OPTIONS}
-              onChange={(value) => onPageSizeChange(Number(value))}
-              className="min-w-[5.5rem] sm:min-w-[6.5rem]"
-            />
-
-            <NavSelect
-              ariaLabel="Sort collection"
-              value={`${sort}-${order}`}
-              options={SORT_OPTIONS}
-              onChange={(value) => {
-                const [newSort, newOrder] = value.split("-");
-                onSortBy(newSort as SortOption, newOrder as SortOrder);
-              }}
-              className="min-w-[5rem] sm:min-w-[6rem]"
-            />
           </div>
         </div>
       </div>
