@@ -6,16 +6,14 @@ import { NavSelect } from "./NavSelect";
 
 interface SubNavigationProps {
   viewMode: ViewMode;
-  setViewMode: (mode: ViewMode) => void;
+  onViewModeChange: (mode: ViewMode) => void;
   sort: SortOption;
   order: SortOrder;
-  setSort: (sort: SortOption) => void;
-  setOrder: (order: SortOrder) => void;
-  setPage: (val: number) => void;
+  onSortBy: (sort: SortOption, order: SortOrder) => void;
   limit: number;
-  setLimit: (val: number) => void;
+  onPageSizeChange: (limit: number) => void;
   statusFilter: StatusFilter;
-  setStatusFilter: (filter: StatusFilter) => void;
+  onFilterByStatus: (status: StatusFilter) => void;
 }
 
 const LIMIT_OPTIONS = [
@@ -33,16 +31,14 @@ const SORT_OPTIONS = [
 
 export function SubNavigation({
   viewMode,
-  setViewMode,
+  onViewModeChange,
   sort,
   order,
-  setSort,
-  setOrder,
-  setPage,
+  onSortBy,
   limit,
-  setLimit,
+  onPageSizeChange,
   statusFilter,
-  setStatusFilter,
+  onFilterByStatus,
 }: SubNavigationProps) {
   return (
     <div className="border-b border-white/5 bg-canvas">
@@ -54,10 +50,7 @@ export function SubNavigation({
                 key={tab.value}
                 type="button"
                 aria-pressed={statusFilter === tab.value}
-                onClick={() => {
-                  setStatusFilter(tab.value);
-                  setPage(1);
-                }}
+                onClick={() => onFilterByStatus(tab.value)}
                 className={cn(
                   "inline-flex min-h-10 shrink-0 items-center whitespace-nowrap border-b-2 px-2 transition-colors",
                   statusFilter === tab.value
@@ -75,7 +68,7 @@ export function SubNavigation({
               <button
                 type="button"
                 aria-pressed={viewMode === "grid"}
-                onClick={() => setViewMode("grid")}
+                onClick={() => onViewModeChange("grid")}
                 className={cn(
                   "inline-flex size-9 items-center justify-center rounded-md transition-colors",
                   viewMode === "grid" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
@@ -87,7 +80,7 @@ export function SubNavigation({
               <button
                 type="button"
                 aria-pressed={viewMode === "list"}
-                onClick={() => setViewMode("list")}
+                onClick={() => onViewModeChange("list")}
                 className={cn(
                   "inline-flex size-9 items-center justify-center rounded-md transition-colors",
                   viewMode === "list" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
@@ -102,10 +95,7 @@ export function SubNavigation({
               ariaLabel="Items per page"
               value={String(limit)}
               options={LIMIT_OPTIONS}
-              onChange={(value) => {
-                setLimit(Number(value));
-                setPage(1);
-              }}
+              onChange={(value) => onPageSizeChange(Number(value))}
               className="min-w-[5.5rem] sm:min-w-[6.5rem]"
             />
 
@@ -115,9 +105,7 @@ export function SubNavigation({
               options={SORT_OPTIONS}
               onChange={(value) => {
                 const [newSort, newOrder] = value.split("-");
-                setSort(newSort as SortOption);
-                setOrder(newOrder as SortOrder);
-                setPage(1);
+                onSortBy(newSort as SortOption, newOrder as SortOrder);
               }}
               className="min-w-[5rem] sm:min-w-[6rem]"
             />

@@ -4,8 +4,7 @@ import { cn } from "../lib/utils";
 
 interface HeaderProps {
   search: string;
-  setSearch: (val: string) => void;
-  setPage: (val: number) => void;
+  onSearch: (search: string) => void;
   user: { username: string } | null;
   onLoginClick: () => void;
   onAddClick: () => void;
@@ -123,8 +122,7 @@ function UserMenu({
 
 export function Header({
   search,
-  setSearch,
-  setPage,
+  onSearch,
   user,
   onLoginClick,
   onAddClick,
@@ -150,10 +148,7 @@ export function Header({
               aria-label="Search your collection"
               placeholder={user ? "Search your collection…" : "Log in to search your collection"}
               value={search}
-              onChange={(e) => {
-                setSearch(e.target.value);
-                setPage(1);
-              }}
+              onChange={(e) => onSearch(e.target.value)}
               disabled={!user}
               className="w-full rounded-full border border-white/10 bg-white/5 min-h-10 py-2 pl-10 pr-4 text-sm transition-colors focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
             />
@@ -198,10 +193,7 @@ export function Header({
             aria-label="Search your collection"
             placeholder={user ? "Search your collection…" : "Log in to search"}
             value={search}
-            onChange={(e) => {
-              setSearch(e.target.value);
-              setPage(1);
-            }}
+            onChange={(e) => onSearch(e.target.value)}
             disabled={!user}
             className="w-full rounded-full border border-white/10 bg-white/5 min-h-10 py-2 pl-10 pr-4 text-sm transition-colors focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
           />

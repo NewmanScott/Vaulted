@@ -22,6 +22,14 @@ test.describe("Games", () => {
     await retrieveGameFromSearch(page, "Playwright", gameTitle);
   });
 
+  test("shows an added Game when already on its Status filter", async ({ page }) => {
+    await statusTab(page, "Playing").click();
+    await expect(page.getByText("Nothing marked Playing yet.")).toBeVisible();
+
+    await openAddGameModal(page);
+    await retrieveGameFromSearch(page, "Playwright", "Playwright Test Game");
+  });
+
   test("filters games by status tab", async ({ page }) => {
     await openAddGameModal(page);
     await page.getByPlaceholder("Search...").fill("Backlog");
