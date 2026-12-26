@@ -117,38 +117,33 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
   const trimmedQuery = query.trim();
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="flex max-h-[85vh] max-w-xl flex-col">
-      <div className="flex shrink-0 items-center justify-between gap-4 border-b border-white/5 p-6 sm:p-10">
-        <div className="flex items-center gap-3">
-          <div className="flex size-6 items-center justify-center rounded-sm bg-white" aria-hidden>
-            <div className="size-3 rotate-45 bg-black" />
-          </div>
-          <ModalTitle>Add Game</ModalTitle>
-        </div>
-        <ModalCloseButton onClose={onClose} />
+    <Modal isOpen={isOpen} onClose={onClose} className="flex max-h-[80vh] max-w-2xl flex-col">
+      <ModalTitle className="sr-only">Add Game</ModalTitle>
+      <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2 sm:px-5">
+        <Search className="size-5 shrink-0 text-subtle" aria-hidden />
+        <input
+          type="search"
+          data-autofocus
+          aria-label="Search for a game to add"
+          placeholder="Add a Game: search by title"
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
+          autoComplete="off"
+          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-subtle"
+        />
+        <ModalCloseButton onClose={onClose} className="m-0" />
       </div>
-
-      <div className="shrink-0 space-y-4 px-6 pt-6 sm:px-10 sm:pt-10">
-        <div className="relative">
-          <Search className="pointer-events-none absolute left-4 top-1/2 size-5 -translate-y-1/2 text-subtle" aria-hidden />
-          <input
-            type="search"
-            data-autofocus
-            aria-label="Search for a game to add"
-            placeholder="Search..."
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            autoComplete="off"
-            className="w-full rounded-full border border-white/10 bg-white/5 py-4 pl-12 pr-6 text-sm font-medium transition-colors focus:border-white/30"
-          />
+      {(results.length > 0 || addError) && (
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-white/5 px-5 py-2">
+          {results.length > 0 && (
+            <p className="text-xs text-subtle">
+              <span className="tabular-nums text-muted">{results.length}</span> results · pick a Status, then add
+            </p>
+          )}
+          {addError && <FormError>{addError}</FormError>}
         </div>
-        {results.length > 0 && (
-          <p className="text-xs text-subtle">Pick a status for each game, then add it.</p>
-        )}
-        {addError && <FormError>{addError}</FormError>}
-      </div>
-
-      <div className="flex-1 space-y-3 overflow-y-auto p-6 pt-4 sm:p-10 sm:pt-4" aria-busy={searching}>
+      )}
+      <div className="flex-1 overflow-y-auto p-2" aria-busy={searching}>
         {searching ? (
           <div className="flex flex-col items-center justify-center gap-3 py-20 text-subtle" role="status">
             <Loader2 className="size-6 animate-spin" aria-hidden />
@@ -165,54 +160,54 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
             return (
               <div
                 key={g.igdbId}
-                className="space-y-3 rounded-lg border border-white/5 bg-white/[0.02] p-4 transition-colors hover:bg-white/[0.04]"
+                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-white/[0.03]"
               >
-                <div className="flex items-center gap-4">
-                  <div className="h-16 w-12 shrink-0 overflow-hidden rounded border border-white/5 bg-raised">
-                    {g.coverUrl ? (
-                      <img
-                        src={getHighResCoverUrl(g.coverUrl)!}
-                        alt=""
-                        width={48}
-                        height={64}
-                        loading="lazy"
-                        decoding="async"
-                        className="h-full w-full object-cover"
-                        referrerPolicy="no-referrer"
-                      />
-                    ) : (
-                      <div className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-bold uppercase text-subtle">
-                        No cover
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <h3 className="truncate text-sm font-bold tracking-tight text-white/90">{g.title}</h3>
-                    <p className="mt-1 text-[10px] font-bold uppercase tracking-wider text-subtle tabular-nums">
-                      {formatReleaseYear(g.releaseYear)}
-                    </p>
-                  </div>
-                  <button
-                    type="button"
-                    onClick={() => handleAdd(g)}
-                    disabled={addingId !== null}
-                    aria-label={`Add ${g.title} to collection`}
-                    className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-white px-4 text-[10px] font-black uppercase tracking-widest text-black transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-white/50"
-                  >
-                    {isAdding ? "Adding…" : "Add"}
-                  </button>
+                <div className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded bg-raised">
+                  {g.coverUrl ? (
+                    <img
+                      src={getHighResCoverUrl(g.coverUrl)!}
+                      alt=""
+                      width={40}
+                      height={53}
+                      loading="lazy"
+                      decoding="async"
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <div className="flex h-full w-full items-center justify-center p-1 text-center text-[8px] font-bold uppercase text-subtle">
+                      No cover
+                    </div>
+                  )}
                 </div>
-                <StatusSelector
-                  size="sm"
-                  label={`Status for ${g.title}`}
-                  value={selectedStatus}
-                  onChange={(status) => updateStatus(g.igdbId, status)}
-                />
+                <div className="flex min-w-0 items-baseline gap-2">
+                  <h3 className="truncate text-sm font-bold text-ink">{g.title}</h3>
+                  <span className="shrink-0 text-xs font-medium text-subtle tabular-nums">
+                    {formatReleaseYear(g.releaseYear)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => handleAdd(g)}
+                  disabled={addingId !== null}
+                  aria-label={`Add ${g.title} to collection`}
+                  className="inline-flex min-h-9 shrink-0 items-center rounded-lg border border-white/15 px-3.5 text-xs font-bold text-ink transition-colors hover:border-white hover:bg-white hover:text-black disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  {isAdding ? "Adding…" : "Add"}
+                </button>
+                <div className="col-span-2">
+                  <StatusSelector
+                    size="sm"
+                    label={`Status for ${g.title}`}
+                    value={selectedStatus}
+                    onChange={(status) => updateStatus(g.igdbId, status)}
+                  />
+                </div>
               </div>
             );
           })
         ) : (
-          <p className="py-20 text-center text-xs text-subtle">
+          <p className="py-16 text-center text-xs text-subtle">
             {trimmedQuery ? `No games found for "${trimmedQuery}".` : "Search by title to find a game."}
           </p>
         )}
