@@ -17,7 +17,7 @@ interface GameGridProps {
 
 function emptyMessage({ isLoggedIn, search, statusFilter }: Pick<GameGridProps, "isLoggedIn" | "search" | "statusFilter">) {
   if (!isLoggedIn) {
-    return { title: "Log in to see your collection", hint: "Your games, ratings and notes live in your vault." };
+    return { title: "Log in to see your collection", hint: "Your games, ratings and notes are saved to your account." };
   }
   const query = search.trim();
   if (query) {

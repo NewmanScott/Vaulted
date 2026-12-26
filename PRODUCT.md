@@ -1,0 +1,58 @@
+# Product
+
+<!-- impeccable:product-schema 1 -->
+
+## Platform
+
+web
+
+## Users
+
+The owner and other real players who want to keep track of the games they play. Each person has an account and keeps their own Collection. They come back to it to add a game they just started, mark one Complete or Dropped, give it a Rating, or check what is waiting in their Backlog.
+
+The project also serves as a portfolio piece, but that does not steer design decisions. Design for the players.
+
+## Product Purpose
+
+Vaulted is a personal game tracker. Each user keeps their own record of the games they are playing, have finished, plan to play, or gave up on. Success means a player can find a game in the Catalog, add it, and keep its Status, Rating and Notes up to date without effort, and can see their Collection summed up in Stats.
+
+## Positioning
+
+Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee and similar trackers has not been decided. Do not claim a differentiator until one is confirmed.
+
+## Operating Context
+
+- Players use it on desktop and on phones, often in short visits right after starting or finishing a game.
+- Games come from the Catalog (currently IGDB): title, cover art and release year. Players search it when adding a Game.
+- Each user's data is private to their account (JWT sessions, per-user Collections).
+
+## Capabilities and Constraints
+
+- **Auth:** register, log in, restore session, log out.
+- **Profile:** name, email and date of birth per user.
+- **Collection:** add Games from Catalog search, edit Status, Rating and Notes, remove Games. A Game can appear only once per Collection.
+- **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views.
+- **Stats:** counts by Status, Rating average, highest- and lowest-rated Game, how many Games have Notes.
+- **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Status, Rating, Notes, Stats. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" in UI copy.
+- **Stack:** React 19, TypeScript, Tailwind CSS v4, Motion, Lucide icons, on an Express + MongoDB backend.
+
+## Brand Commitments
+
+The product is currently called Vaulted, but the name is not fixed and may change. UI copy does not need to lean on "vault" wording; describe things in the domain terms instead.
+
+## Evidence on Hand
+
+- Real cover art and game data come from the Catalog. A fake Catalog adapter (`CATALOG_ADAPTER=fake`) serves fixed fixtures for development and tests.
+- No testimonials, user numbers or press exist. Do not invent any.
+
+## Product Principles
+
+1. **The player's own record.** The Collection belongs to one person; the UI serves their tracking, not an audience.
+2. **Use the domain words.** Labels and copy follow `GLOSSARY.md` so the product speaks one language.
+3. **Quick updates** (inferred, not yet confirmed). Changing a Game's Status, Rating or Notes should take a moment, on any screen size.
+4. **Cover art identifies each Game** (inferred, not yet confirmed). Show it where it helps people recognize a Game at a glance.
+
+## Accessibility & Inclusion
+
+- Meet WCAG 2.2 AA: text and UI contrast, full keyboard operation, visible focus, screen-reader labels.
+- Every surface must work on phones from 375px wide.

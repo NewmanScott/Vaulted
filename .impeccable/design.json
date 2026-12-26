@@ -1,0 +1,164 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-26T00:00:00Z",
+  "title": "Design System: Vaulted",
+  "extensions": {
+    "colorMeta": {
+      "canvas": { "role": "neutral", "displayName": "Canvas", "canonical": "#0a0a0a", "tonalRamp": ["#0a0a0a", "#161616", "#262626", "#404040", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"] },
+      "surface": { "role": "neutral", "displayName": "Surface", "canonical": "#0f0f0f", "tonalRamp": ["#0f0f0f", "#161616", "#262626", "#404040", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"] },
+      "raised": { "role": "neutral", "displayName": "Raised", "canonical": "#161616", "tonalRamp": ["#0f0f0f", "#161616", "#262626", "#404040", "#737373", "#a3a3a3", "#d4d4d4", "#f5f5f5"] },
+      "ink": { "role": "neutral", "displayName": "Ink", "canonical": "#f4f4f5", "tonalRamp": ["#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5"] },
+      "muted": { "role": "neutral", "displayName": "Muted", "canonical": "#a1a1aa", "tonalRamp": ["#18181b", "#27272a", "#3f3f46", "#52525b", "#71717a", "#a1a1aa", "#d4d4d8", "#f4f4f5"] },
+      "subtle": { "role": "neutral", "displayName": "Subtle", "canonical": "#8b8b94", "tonalRamp": ["#1a1a1d", "#2b2b30", "#45454b", "#5e5e66", "#8b8b94", "#a8a8b0", "#cfcfd5", "#f1f1f3"] },
+      "signal-white": { "role": "primary", "displayName": "Signal White", "canonical": "#ffffff", "tonalRamp": ["#262626", "#404040", "#737373", "#a3a3a3", "#d4d4d4", "#e5e7eb", "#f5f5f5", "#ffffff"] },
+      "signal-white-hover": { "role": "primary", "displayName": "Signal White Hover", "canonical": "#e5e7eb", "tonalRamp": ["#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#d1d5db", "#e5e7eb", "#f3f4f6"] },
+      "danger": { "role": "semantic", "displayName": "Danger", "canonical": "#f87171", "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#f87171", "#fca5a5", "#fee2e2"] },
+      "warn": { "role": "semantic", "displayName": "Warn", "canonical": "#fbbf24", "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#fbbf24", "#fcd34d", "#fef3c7"] },
+      "rating-low": { "role": "data", "displayName": "Rating Low", "canonical": "rgb(127, 29, 29)", "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#f87171", "#fca5a5", "#fee2e2"] },
+      "rating-high": { "role": "data", "displayName": "Rating High", "canonical": "rgb(20, 83, 45)", "tonalRamp": ["#052e16", "#14532d", "#166534", "#15803d", "#16a34a", "#4ade80", "#86efac", "#dcfce7"] },
+      "rating-low-text": { "role": "data", "displayName": "Rating Low Text", "canonical": "rgb(248, 113, 113)", "tonalRamp": ["#450a0a", "#7f1d1d", "#991b1b", "#b91c1c", "#dc2626", "#f87171", "#fca5a5", "#fee2e2"] },
+      "rating-high-text": { "role": "data", "displayName": "Rating High Text", "canonical": "rgb(74, 222, 128)", "tonalRamp": ["#052e16", "#14532d", "#166534", "#15803d", "#16a34a", "#4ade80", "#86efac", "#dcfce7"] },
+      "unrated": { "role": "data", "displayName": "Unrated", "canonical": "rgb(75, 85, 99)", "tonalRamp": ["#111827", "#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#d1d5db", "#f3f4f6"] }
+    },
+    "typographyMeta": {
+      "wordmark": { "displayName": "Wordmark", "purpose": "The product name in the header beside the diamond mark, uppercase. Used once. The name may change; the treatment stays." },
+      "title": { "displayName": "Title", "purpose": "Game titles on cards and rows, empty-state headings. Sentence case." },
+      "body": { "displayName": "Body", "purpose": "Inputs, search, error banner text." },
+      "note": { "displayName": "Note", "purpose": "Notes on cards and rows, in Muted." },
+      "panel-title": { "displayName": "Panel Title", "purpose": "Modal headings, uppercase, in Muted." },
+      "label": { "displayName": "Label", "purpose": "Buttons, menu items, select text, release years, Rating values. Uppercase. Status filter tabs use it at 600 weight in sentence case." },
+      "field-label": { "displayName": "Field Label", "purpose": "Form field labels (Subtle) and primary button text. Uppercase." }
+    },
+    "shadows": [
+      { "name": "modal", "value": "0 24px 80px rgba(0,0,0,0.8)", "purpose": "Dialog panels, over an 85% black backdrop." },
+      { "name": "menu", "value": "0 8px 32px rgba(0,0,0,0.6)", "purpose": "The user menu dropdown." },
+      { "name": "badge", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Rating badge over cover art (Tailwind shadow-lg)." },
+      { "name": "selected-ring", "value": "0 0 0 1px #fff", "purpose": "Selected cell in the Rating selector." }
+    ],
+    "motion": [
+      { "name": "ease-panel", "value": "cubic-bezier(0.16, 1, 0.3, 1)", "purpose": "Modal panel scale-in (98% to 100%, 180ms)." },
+      { "name": "duration-backdrop", "value": "150ms", "purpose": "Modal backdrop fade, and hover-reveal of secondary card actions (ease-out)." },
+      { "name": "duration-lift", "value": "200ms", "purpose": "Grid cover card lifting 4px on hover." },
+      { "name": "duration-cover-zoom", "value": "700ms", "purpose": "Cover art scaling to 105% on hover." },
+      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All animation and transition durations under prefers-reduced-motion." }
+    ],
+    "breakpoints": [
+      { "name": "min", "value": "375px" },
+      { "name": "sm", "value": "640px" },
+      { "name": "md", "value": "768px" },
+      { "name": "lg", "value": "1024px" },
+      { "name": "xl", "value": "1280px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The main action in a dialog or header, such as Add Game or Save.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: none; border-radius: 9999px; background: #ffffff; color: #000000; font: 900 10px/1.5 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #e5e7eb; } .ds-btn-primary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-btn-primary:active { background: #d1d5db; } .ds-btn-primary:disabled { background: rgb(255 255 255 / 0.6); cursor: not-allowed; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Cancel and other secondary dialog actions.",
+      "html": "<button class=\"ds-btn-secondary\">Cancel</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 20px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 9999px; background: rgb(255 255 255 / 0.05); color: #a1a1aa; font: 900 10px/1.5 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: color 150ms, border-color 150ms; } .ds-btn-secondary:hover { border-color: rgb(255 255 255 / 0.2); color: #ffffff; } .ds-btn-secondary:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-btn-secondary:active { background: rgb(255 255 255 / 0.1); } .ds-btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }"
+    },
+    {
+      "name": "Text Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Form input with its uppercase field label.",
+      "html": "<label class=\"ds-field\"><span class=\"ds-field-label\">Email</span><input class=\"ds-input\" type=\"email\" placeholder=\"you@example.com\"></label>",
+      "css": ".ds-field { display: block; background: #0f0f0f; padding: 16px; } .ds-field-label { display: block; margin-bottom: 12px; color: #8b8b94; font: 900 10px/1.5 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.2em; text-transform: uppercase; } .ds-input { box-sizing: border-box; width: 100%; padding: 12px 16px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 12px; background: rgb(255 255 255 / 0.05); color: #ffffff; font: 400 14px/1.43 ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms; } .ds-input::placeholder { color: #8b8b94; } .ds-input:hover { border-color: rgb(255 255 255 / 0.2); } .ds-input:focus-visible { border-color: rgb(255 255 255 / 0.3); outline: 2px solid rgb(255 255 255 / 0.55); outline-offset: 0; } .ds-input:active { border-color: rgb(255 255 255 / 0.3); }"
+    },
+    {
+      "name": "Search Field",
+      "kind": "input",
+      "refersTo": "input-search",
+      "description": "Header pill search over the player's Collection.",
+      "html": "<div class=\"ds-search\"><svg class=\"ds-search-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"11\" cy=\"11\" r=\"8\"/><path d=\"m21 21-4.3-4.3\"/></svg><input class=\"ds-search-input\" type=\"search\" aria-label=\"Search your collection\" placeholder=\"Search your collection…\"></div>",
+      "css": ".ds-search { position: relative; max-width: 448px; } .ds-search-icon { position: absolute; left: 14px; top: 50%; width: 16px; height: 16px; transform: translateY(-50%); color: #8b8b94; pointer-events: none; } .ds-search-input { box-sizing: border-box; width: 100%; min-height: 40px; padding: 8px 16px 8px 40px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 9999px; background: rgb(255 255 255 / 0.05); color: #f4f4f5; font: 400 14px/1.43 ui-sans-serif, system-ui, sans-serif; transition: border-color 150ms; } .ds-search-input::placeholder { color: #8b8b94; } .ds-search-input:hover { border-color: rgb(255 255 255 / 0.2); } .ds-search-input:focus-visible { border-color: rgb(255 255 255 / 0.3); outline: 2px solid rgb(255 255 255 / 0.55); outline-offset: 0; } .ds-search-input:active { border-color: rgb(255 255 255 / 0.3); }"
+    },
+    {
+      "name": "Status Chips",
+      "kind": "chip",
+      "refersTo": "chip-status",
+      "description": "Choose one Status for a Game in Add and Edit.",
+      "html": "<div class=\"ds-chips\" role=\"group\" aria-label=\"Status\"><button class=\"ds-chip\" aria-pressed=\"true\">Playing</button><button class=\"ds-chip\" aria-pressed=\"false\">Complete</button><button class=\"ds-chip\" aria-pressed=\"false\">Backlog</button><button class=\"ds-chip\" aria-pressed=\"false\">Dropped</button></div>",
+      "css": ".ds-chips { display: flex; flex-wrap: wrap; gap: 6px; } .ds-chip { min-height: 40px; padding: 0 16px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 9999px; background: rgb(255 255 255 / 0.05); color: #a1a1aa; font: 900 10px/1.5 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: color 150ms, border-color 150ms, background-color 150ms; } .ds-chip:hover { border-color: rgb(255 255 255 / 0.25); color: #ffffff; } .ds-chip:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-chip:active { background: rgb(255 255 255 / 0.1); } .ds-chip[aria-pressed=\"true\"] { border-color: #ffffff; background: #ffffff; color: #000000; }"
+    },
+    {
+      "name": "Status Filter Tabs",
+      "kind": "nav",
+      "refersTo": "tab-status-filter",
+      "description": "Sub-navigation filter over the Collection by Status.",
+      "html": "<div class=\"ds-tabs\" role=\"group\" aria-label=\"Filter by status\"><button class=\"ds-tab\" aria-pressed=\"true\">All Games</button><button class=\"ds-tab\" aria-pressed=\"false\">Playing</button><button class=\"ds-tab\" aria-pressed=\"false\">Complete</button><button class=\"ds-tab\" aria-pressed=\"false\">Backlog</button><button class=\"ds-tab\" aria-pressed=\"false\">Dropped</button></div>",
+      "css": ".ds-tabs { display: flex; gap: 16px; background: #0a0a0a; padding: 0 8px; overflow-x: auto; } .ds-tab { display: inline-flex; align-items: center; min-height: 40px; padding: 0 8px; border: none; border-bottom: 2px solid transparent; background: none; color: #a1a1aa; font: 600 10px/1.5 ui-sans-serif, system-ui, sans-serif; letter-spacing: 0.1em; white-space: nowrap; cursor: pointer; transition: color 150ms, border-color 150ms; } .ds-tab:hover { color: #ffffff; } .ds-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-tab:active { color: #ffffff; } .ds-tab[aria-pressed=\"true\"] { border-bottom-color: #ffffff; color: #ffffff; }"
+    },
+    {
+      "name": "Rating Badge",
+      "kind": "chip",
+      "refersTo": "badge-rating",
+      "description": "A Game's Rating on its cover, colored along the red-to-green scale.",
+      "html": "<div class=\"ds-badges\"><span class=\"ds-badge\" style=\"background: rgb(20, 83, 45)\">10</span><span class=\"ds-badge\" style=\"background: rgb(74, 56, 37)\">5</span><span class=\"ds-badge\" style=\"background: rgb(127, 29, 29)\">0</span><span class=\"ds-badge ds-badge-unrated\">NR</span></div>",
+      "css": ".ds-badges { display: flex; gap: 8px; } .ds-badge { border-radius: 4px; padding: 2px 8px; color: #ffffff; font: 900 10px/1.5 ui-sans-serif, system-ui, sans-serif; font-variant-numeric: tabular-nums; box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); } .ds-badge-unrated { background: rgb(75, 85, 99); letter-spacing: 0.025em; text-transform: uppercase; } .ds-badge:hover, .ds-badge:focus-visible, .ds-badge:active { filter: none; }"
+    },
+    {
+      "name": "Cover Card",
+      "kind": "card",
+      "refersTo": "card-cover",
+      "description": "A Game in grid view: 3:4 cover with Rating badge, then title, year and Notes.",
+      "html": "<article class=\"ds-card\"><button class=\"ds-card-cover\" aria-label=\"Edit Outer Wilds\"><span class=\"ds-card-art\">No cover</span><span class=\"ds-card-shade\"></span><span class=\"ds-card-badge\">9</span><span class=\"ds-card-veil\">Edit</span></button><h3 class=\"ds-card-title\">Outer Wilds</h3><p class=\"ds-card-year\">2019</p><p class=\"ds-card-notes\">Finished the Eye. Go back for the DLC.</p></article>",
+      "css": ".ds-card { width: 200px; padding: 16px; background: #0a0a0a; font-family: ui-sans-serif, system-ui, sans-serif; color: #f4f4f5; transition: transform 200ms; } .ds-card:hover { transform: translateY(-4px); } .ds-card-cover { position: relative; display: block; width: 100%; aspect-ratio: 3 / 4; margin-bottom: 16px; padding: 0; overflow: hidden; border: 1px solid rgb(255 255 255 / 0.05); border-radius: 12px; background: #161616; cursor: pointer; transition: border-color 150ms; } .ds-card-cover:hover { border-color: rgb(255 255 255 / 0.2); } .ds-card-cover:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-card-cover:active { border-color: rgb(255 255 255 / 0.3); } .ds-card-art { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; color: #8b8b94; font-size: 8px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; } .ds-card-shade { position: absolute; inset: 0; background: linear-gradient(to top, rgb(0 0 0 / 0.8), rgb(0 0 0 / 0.2), transparent); pointer-events: none; } .ds-card-badge { position: absolute; left: 12px; top: 12px; border-radius: 4px; padding: 2px 8px; background: rgb(33, 77, 43); color: #fff; font-size: 10px; font-weight: 900; font-variant-numeric: tabular-nums; } .ds-card-veil { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; background: rgb(0 0 0 / 0.5); color: #fff; font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; opacity: 0; transition: opacity 150ms; } .ds-card-cover:hover .ds-card-veil, .ds-card-cover:focus-visible .ds-card-veil { opacity: 1; } .ds-card-title { margin: 0; font-size: 14px; font-weight: 700; letter-spacing: -0.025em; } .ds-card-year { margin: 4px 0 0; color: #8b8b94; font-size: 10px; letter-spacing: -0.025em; text-transform: uppercase; font-variant-numeric: tabular-nums; } .ds-card-notes { margin: 12px 0 0; color: #a1a1aa; font-size: 11px; line-height: 1.625; }"
+    },
+    {
+      "name": "Dialog Panel",
+      "kind": "custom",
+      "refersTo": "modal-panel",
+      "description": "The shared modal shell used for Add, Edit, Remove, Profile, Stats and Login.",
+      "html": "<div class=\"ds-backdrop\"><div class=\"ds-dialog\" role=\"dialog\" aria-labelledby=\"ds-dialog-title\"><div class=\"ds-dialog-head\"><h2 id=\"ds-dialog-title\" class=\"ds-dialog-title\">Remove game</h2><button class=\"ds-dialog-close\" aria-label=\"Close\"><svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/></svg></button></div><p class=\"ds-dialog-body\">Remove Outer Wilds from your collection?</p></div></div>",
+      "css": ".ds-backdrop { padding: 32px; background: rgb(0 0 0 / 0.85); font-family: ui-sans-serif, system-ui, sans-serif; } .ds-dialog { max-width: 400px; margin: 0 auto; padding: 32px; border: 1px solid rgb(255 255 255 / 0.1); border-radius: 16px; background: #0f0f0f; box-shadow: 0 24px 80px rgba(0,0,0,0.8); } .ds-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 32px; } .ds-dialog-title { margin: 0; color: #a1a1aa; font-size: 14px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; } .ds-dialog-close { display: flex; align-items: center; justify-content: center; width: 44px; height: 44px; margin: -10px; padding: 0; border: none; border-radius: 9999px; background: none; color: #a1a1aa; cursor: pointer; transition: color 150ms, background-color 150ms; } .ds-dialog-close svg { width: 20px; height: 20px; } .ds-dialog-close:hover { background: rgb(255 255 255 / 0.05); color: #ffffff; } .ds-dialog-close:focus-visible { outline: 2px solid #fff; outline-offset: 2px; } .ds-dialog-close:active { background: rgb(255 255 255 / 0.1); } .ds-dialog-body { margin: 0; color: #f4f4f5; font-size: 14px; line-height: 1.43; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Dark Shelf",
+    "overview": "Vaulted is a dimly lit shelf where the only color comes from the games on it. The interface is near-black and white, and it stays out of the way: cover art, the Rating scale and the occasional error are the only things allowed to carry hue. Every surface, border and label is built to recede so a row of covers reads as the player's own collection.\n\nThe voice of the chrome is small, uppercase and exact. Labels, tabs and buttons are set in tiny capitals with wide letter-spacing, like the spine labels on a shelf, while game titles and Notes stay in plain sentence case so they read as the player's own content. White is the one signal color: the primary action, the selected Status, the active filter tab and the focus ring are all white on dark.\n\nThis is a dark product, always. It rejects neon gamer styling (glowing RGB gradients, aggressive peripheral-brand accents) and it rejects light or pastel themes.",
+    "keyCharacteristics": [
+      "Near-black surfaces that step up in tone, separated by faint white hairlines.",
+      "White as the only interface accent; hue belongs to cover art and the Rating scale.",
+      "Tiny uppercase labels with wide tracking for chrome; sentence case for content.",
+      "Pills for actions and choices, soft rectangles for containers.",
+      "Accessible by construction: AA contrast on every text token, 44px hit areas, one visible focus ring."
+    ],
+    "rules": [
+      { "name": "The Cover Carries the Color Rule", "body": "The interface never adds a hue of its own. Color on screen comes from cover art, the Rating scale, Danger or Warn. A second brand color in the chrome breaks the shelf.", "section": "colors" },
+      { "name": "The Subtle Floor Rule", "body": "Subtle (#8b8b94) is the dimmest color that may carry text. Anything dimmer is for borders and fills only.", "section": "colors" },
+      { "name": "The Spine Label Rule", "body": "Interface chrome speaks in small uppercase with wide tracking; the player's content (titles, Notes, search text) stays in sentence case. Never set a game title in uppercase.", "section": "typography" },
+      { "name": "The Float-Only Shadow Rule", "body": "A shadow means the element floats above the page (a modal, a menu) or must stay legible over cover art (the Rating badge). Cards, panels, rows and controls in the page flow use tone and hairlines, never shadow; a grid cover shows hover by lifting 4px and brightening its border.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do keep every screen dark: Canvas (#0a0a0a), Surface (#0f0f0f) and Raised (#161616) are the only backgrounds.",
+      "Do use Signal White (#ffffff) as the only interface accent: primary actions, selected states, the active tab, the focus ring.",
+      "Do let cover art and the Rating scale supply the color on screen.",
+      "Do set chrome labels in 10px uppercase with 0.1em tracking (0.2em for field labels and panel titles), and keep game titles and Notes in sentence case.",
+      "Do separate surfaces with 1px translucent white borders (5–10%) rather than shadows.",
+      "Do give every control a hit area of at least 44×44, using `.hit-44` when the visible control is smaller.",
+      "Do keep text at Subtle (#8b8b94) or brighter so it passes WCAG AA on Surface.",
+      "Do rely on the single global focus ring (2px white, 2px offset) and keep it visible.",
+      "Do keep secondary card actions visible on touch screens; use `.reveal-on-hover` so they hide only on devices that can hover."
+    ],
+    "donts": [
+      "Don't use neon gamer styling: no glowing RGB gradients, no neon accents, no aggressive peripheral-brand looks.",
+      "Don't add a light mode or pastel surfaces.",
+      "Don't introduce a second brand hue in the chrome; Danger (#f87171) and Warn (#fbbf24) are for errors and the Notes limit only.",
+      "Don't put shadows on in-flow panels, rows or controls; shadows are for modals, menus and the Rating badge.",
+      "Don't set text in anything dimmer than Subtle (#8b8b94).",
+      "Don't set game titles in uppercase.",
+      "Don't add motion that ignores `prefers-reduced-motion`; the global rule cuts all animation and transition to near zero."
+    ]
+  }
+}

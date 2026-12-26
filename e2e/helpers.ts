@@ -11,7 +11,7 @@ export function uniqueUsername(prefix = "u"): string {
 
 export async function openAuthModal(page: Page) {
   await page.getByRole("button", { name: "Login", exact: true }).click();
-  await expect(page.getByRole("heading", { name: "Vault Access" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Your Account" })).toBeVisible();
 }
 
 export async function registerAccount(page: Page, username: string, password = TEST_PASSWORD) {
@@ -20,7 +20,7 @@ export async function registerAccount(page: Page, username: string, password = T
   await page.locator('input[autocomplete="username"]').fill(username);
   await page.locator('input[autocomplete="new-password"]').fill(password);
   await page.locator("form").getByRole("button", { name: "Create Account" }).click();
-  await expect(page.getByRole("heading", { name: "Vault Access" })).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Your Account" })).toBeHidden({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
 }
 
@@ -29,7 +29,7 @@ export async function loginAccount(page: Page, username: string, password = TEST
   await page.locator('input[autocomplete="username"]').fill(username);
   await page.locator('input[autocomplete="current-password"]').fill(password);
   await page.locator("form").getByRole("button", { name: "Login" }).click();
-  await expect(page.getByRole("heading", { name: "Vault Access" })).toBeHidden({ timeout: 10_000 });
+  await expect(page.getByRole("heading", { name: "Your Account" })).toBeHidden({ timeout: 10_000 });
   await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
 }
 

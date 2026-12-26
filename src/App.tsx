@@ -130,7 +130,7 @@ export default function App() {
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas text-xs text-subtle" role="status">
-        Opening your vault…
+        Opening your collection…
       </div>
     );
   }
