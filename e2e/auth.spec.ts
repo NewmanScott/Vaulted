@@ -48,6 +48,25 @@ test.describe("Authentication", () => {
     await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
   });
 
+  test("logs out when the session expires", async ({ page }) => {
+    const username = uniqueUsername("expired");
+
+    await page.goto("/");
+    await registerAccount(page, username);
+
+    // Stand in for an expired token: the server rejects it like any invalid one.
+    await page.evaluate(() => localStorage.setItem("vaulted_token", "expired-token"));
+    const rejected = page.waitForResponse(
+      (res) => res.url().includes("/api/games") && res.status() === 401
+    );
+    await page.getByLabel("Search your collection").filter({ visible: true }).fill("anything");
+    await rejected;
+
+    await expect(page.getByRole("button", { name: "Login", exact: true })).toBeVisible();
+    await expect(page.getByText("Log in to see your collection")).toBeVisible();
+    expect(await page.evaluate(() => localStorage.getItem("vaulted_token"))).toBeNull();
+  });
+
   test("shows an error for invalid login credentials", async ({ page }) => {
     await page.goto("/");
     await openAuthModal(page);

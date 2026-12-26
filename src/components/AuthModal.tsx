@@ -1,6 +1,6 @@
+import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, type FormEvent } from "react";
 import { cn } from "../lib/utils";
-import { describeApiError } from "../lib/apiError";
 import { FormError, Modal, ModalHeader, fieldInputClass, fieldLabelClass, primaryButtonClass } from "./Modal";
 import {
   AUTH_ERRORS,
@@ -13,6 +13,7 @@ type AuthMode = "login" | "register";
 interface AuthModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Rejects with a user-facing message when login fails; so does onRegister. */
   onLogin: (username: string, password: string) => Promise<void>;
   onRegister: (username: string, password: string) => Promise<void>;
 }
@@ -53,8 +54,8 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
       setUsername("");
       setPassword("");
       onClose();
-    } catch (err: any) {
-      setError(describeApiError(err, AUTH_ERRORS.generic));
+    } catch (err) {
+      setError(err instanceof VaultedClientError ? err.message : AUTH_ERRORS.generic);
     } finally {
       setSubmitting(false);
     }

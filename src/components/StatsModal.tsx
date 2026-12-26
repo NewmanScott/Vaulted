@@ -1,3 +1,4 @@
+import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { CollectionStats } from "../types";
@@ -7,6 +8,7 @@ import { FormError, Modal, ModalHeader, fieldLabelClass } from "./Modal";
 interface StatsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Rejects with a user-facing message when Stats can't be loaded. */
   onLoad: () => Promise<CollectionStats>;
 }
 
@@ -34,12 +36,8 @@ export function StatsModal({ isOpen, onClose, onLoad }: StatsModalProps) {
     setStats(null);
     onLoad()
       .then(setStats)
-      .catch((err: any) => {
-        if (err.response?.status === 404) {
-          setError("The stats service isn't reachable. Restart the server and try again.");
-        } else {
-          setError(err.response?.data?.error || "Your stats couldn't be loaded. Try again.");
-        }
+      .catch((err) => {
+        setError(err instanceof VaultedClientError ? err.message : "Your stats couldn't be loaded. Try again.");
       })
       .finally(() => setLoading(false));
   }, [isOpen, onLoad]);
