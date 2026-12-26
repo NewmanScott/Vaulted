@@ -15,3 +15,4 @@ playwright/.cache/
 .impeccable/shots/
 .impeccable/audit/
 .impeccable/hook.cache.json
+.impeccable/live/
