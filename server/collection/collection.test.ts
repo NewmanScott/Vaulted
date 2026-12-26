@@ -306,9 +306,9 @@ describe("list", () => {
     [100, 60, 1],
   ])("honours a page size of %i", async (limit, shown, pages) => {
     const userId = newUserId();
-    await GameModel.insertMany(
-      Array.from({ length: 60 }, (_, i) => ({ userId, igdbId: i + 1, title: `Game ${i + 1}` }))
-    );
+    for (let i = 1; i <= 60; i++) {
+      await addGame(userId, i, `Game ${i}`, "playing");
+    }
 
     const result = await collectionFor(userId).list({ limit: String(limit) });
 
