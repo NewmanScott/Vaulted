@@ -1,5 +1,5 @@
 import { VaultedClientError } from "../lib/vaultedClient";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useId, useRef } from "react";
 import { Game, GameChanges, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
@@ -25,21 +25,76 @@ interface EditGameModalProps {
   onUpdate: (id: string, changes: GameChanges) => Promise<void>;
 }
 
+/** The form's starting values, from the Game as saved. */
+function savedValues(game: Game) {
+  return {
+    rating: isRated(game.rating) ? game.rating : null,
+    notes: game.notes.slice(0, NOTES_MAX_LENGTH),
+    status: game.status,
+  };
+}
+
 export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModalProps) {
-  const [rating, setRating] = useState<number | null>(isRated(game.rating) ? game.rating : null);
-  const [notes, setNotes] = useState(game.notes.slice(0, NOTES_MAX_LENGTH));
-  const [status, setStatus] = useState<GameStatus>(game.status);
+  const saved = savedValues(game);
+  const [rating, setRating] = useState<number | null>(saved.rating);
+  const [notes, setNotes] = useState(saved.notes);
+  const [status, setStatus] = useState<GameStatus>(saved.status);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+  const discardPromptId = useId();
+  const keepEditingRef = useRef<HTMLButtonElement>(null);
+  /** Where focus was when the user tried to close, to go back to if they keep editing. */
+  const focusBeforePrompt = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
-    setRating(isRated(game.rating) ? game.rating : null);
-    setNotes(game.notes.slice(0, NOTES_MAX_LENGTH));
-    setStatus(game.status);
+    const values = savedValues(game);
+    setRating(values.rating);
+    setNotes(values.notes);
+    setStatus(values.status);
     setError(null);
+    setConfirmingDiscard(false);
   }, [game._id, game.rating, game.notes, game.status]);
 
+  const isDirty = rating !== saved.rating || notes !== saved.notes || status !== saved.status;
+
+  // Reloading or closing the tab would lose the changes too, so the browser asks first.
+  useEffect(() => {
+    if (!isDirty) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [isDirty]);
+
+  useEffect(() => {
+    if (confirmingDiscard) keepEditingRef.current?.focus();
+  }, [confirmingDiscard]);
+
+  /** Every way out (Escape, backdrop, close button, Cancel) comes here: unsaved changes are never dropped silently. */
+  const requestClose = () => {
+    if (isSubmitting) return;
+    if (!isDirty) {
+      onClose();
+      return;
+    }
+    if (confirmingDiscard) {
+      // A second Escape or backdrop click while asking means "never mind".
+      keepEditing();
+      return;
+    }
+    focusBeforePrompt.current = document.activeElement as HTMLElement | null;
+    setConfirmingDiscard(true);
+  };
+
+  const keepEditing = () => {
+    setConfirmingDiscard(false);
+    const target = focusBeforePrompt.current;
+    // The prompt replaced the footer buttons, so focus goes back after they render again.
+    requestAnimationFrame(() => (target?.isConnected ? target : keepEditingRef.current)?.focus());
+  };
+
   const handleSave = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setError(null);
     try {
@@ -54,7 +109,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const atLimit = notes.length >= NOTES_MAX_LENGTH;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="flex max-h-[90vh] max-w-2xl flex-col sm:max-w-3xl">
+    <Modal isOpen={isOpen} onClose={requestClose} className="flex max-h-[90vh] max-w-2xl flex-col sm:max-w-3xl">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
         <aside className="flex shrink-0 items-center gap-4 border-b border-white/5 bg-raised p-5 sm:w-56 sm:flex-col sm:items-stretch sm:border-b-0 sm:border-r sm:p-6">
           <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-white/5 sm:w-full">
@@ -86,12 +141,12 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
               {formatRating(rating)}
             </p>
           </div>
-          <ModalCloseButton onClose={onClose} className="sm:hidden" />
+          <ModalCloseButton onClose={requestClose} className="sm:hidden" />
         </aside>
 
         <div className="flex min-w-0 flex-1 flex-col sm:min-h-0">
           <div className="hidden shrink-0 justify-end px-4 pt-4 sm:flex">
-            <ModalCloseButton onClose={onClose} className="m-0" />
+            <ModalCloseButton onClose={requestClose} className="m-0" />
           </div>
 
           <div className="flex-1 space-y-7 p-5 sm:overflow-y-auto sm:px-8 sm:pb-6 sm:pt-0">
@@ -131,19 +186,57 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
             {error && <FormError>{error}</FormError>}
           </div>
 
-          <div className="flex shrink-0 gap-3 border-t border-white/5 px-5 py-4 sm:px-8">
-            <button type="button" onClick={onClose} className={cn(secondaryButtonClass, "flex-1 rounded-lg")}>
-              Cancel
-            </button>
-            <button
-              type="button"
-              disabled={isSubmitting}
-              onClick={handleSave}
-              className={cn(primaryButtonClass, "flex-1 rounded-lg")}
+          {confirmingDiscard ? (
+            <div
+              role="group"
+              aria-labelledby={discardPromptId}
+              className="flex shrink-0 flex-col gap-3 border-t border-white/5 px-5 py-4 sm:flex-row sm:items-center sm:px-8"
             >
-              {isSubmitting ? "Saving…" : "Save Changes"}
-            </button>
-          </div>
+              <p id={discardPromptId} className="flex-1 text-sm font-bold text-ink">
+                Discard changes?
+                <span className="block text-xs font-normal text-muted">Your edits to this game won't be saved.</span>
+              </p>
+              <div className="flex gap-3">
+                <button
+                  ref={keepEditingRef}
+                  type="button"
+                  onClick={keepEditing}
+                  className={cn(primaryButtonClass, "flex-1 rounded-lg sm:flex-none")}
+                >
+                  Keep editing
+                </button>
+                <button
+                  type="button"
+                  onClick={onClose}
+                  className={cn(
+                    secondaryButtonClass,
+                    "flex-1 rounded-lg text-danger hover:border-danger/40 hover:text-danger sm:flex-none"
+                  )}
+                >
+                  Discard
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex shrink-0 gap-3 border-t border-white/5 px-5 py-4 sm:px-8">
+              <button
+                type="button"
+                onClick={requestClose}
+                disabled={isSubmitting}
+                className={cn(secondaryButtonClass, "flex-1 rounded-lg")}
+              >
+                Cancel
+              </button>
+              <button
+                type="button"
+                disabled={isSubmitting}
+                onClick={handleSave}
+                className={cn(primaryButtonClass, "flex-1 rounded-lg")}
+              >
+                {isSubmitting ? "Saving…" : "Save Changes"}
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </Modal>
