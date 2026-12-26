@@ -112,7 +112,7 @@ export default function App() {
       status,
     });
     setIsAddModalOpen(false);
-    collection.showAddedGame(status);
+    await collection.showAddedGame(status);
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {

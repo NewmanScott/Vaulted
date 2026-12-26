@@ -56,8 +56,6 @@ export function useCollectionView(signedIn: boolean) {
       filterByStatus: (status: StatusFilter) => dispatch({ type: "filteredByStatus", status }),
       setPageSize: (limit: number) => dispatch({ type: "pageSizeChanged", limit }),
       goToPage: (page: number) => dispatch({ type: "wentToPage", page }),
-      /** Show a Game the user just added: its Status filter, page 1. */
-      showAddedGame: (status: GameStatus) => dispatch({ type: "gameAdded", status }),
       dismissError: () => dispatch({ type: "errorDismissed" }),
     }),
     []
@@ -66,9 +64,19 @@ export function useCollectionView(signedIn: boolean) {
   /** Loads the current query again now, after the Collection changed. */
   const refresh = useCallback(() => load(query), [load, query]);
 
+  /**
+   * Shows a Game the user just added: its Status filter, page 1, loaded now. Loads even when
+   * the view was already there, since the query alone wouldn't change and nothing else would.
+   */
+  const showAddedGame = useCallback(
+    (status: GameStatus) => {
+      dispatch({ type: "gameAdded", status });
+      return load({ ...query, status, page: 1 });
+    },
+    [load, query]
+  );
+
   const totalPages = Math.max(1, Math.ceil(view.total / view.limit));
 
-  return { view, totalPages, actions: { ...actions, refresh } };
+  return { view, totalPages, actions: { ...actions, refresh, showAddedGame } };
 }
-
-export type CollectionViewActions = ReturnType<typeof useCollectionView>["actions"];
