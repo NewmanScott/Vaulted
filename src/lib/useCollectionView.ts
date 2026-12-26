@@ -17,13 +17,17 @@ export function useCollectionView(signedIn: boolean) {
     () => ({ search, sort, order, status, page, limit }),
     [search, sort, order, status, page, limit]
   );
+  // Callers may hold refresh across renders (an Undo window outlives several), so it reads the query from here.
+  const latestQuery = useRef(query);
+  latestQuery.current = query;
 
   // Only the newest load may change the view, so a slow answer to an old query is dropped.
   const latestLoad = useRef(0);
 
-  const load = useCallback(async (query: CollectionQuery) => {
+  /** A quiet load keeps the current page on screen until the new one arrives, instead of a spinner. */
+  const load = useCallback(async (query: CollectionQuery, { quiet = false } = {}) => {
     const thisLoad = ++latestLoad.current;
-    dispatch({ type: "loadStarted" });
+    if (!quiet) dispatch({ type: "loadStarted" });
     try {
       const { games, total } = await vaulted.games.list(query);
       if (thisLoad === latestLoad.current) dispatch({ type: "loaded", games, total });
@@ -61,8 +65,11 @@ export function useCollectionView(signedIn: boolean) {
     []
   );
 
-  /** Loads the current query again now, after the Collection changed. */
-  const refresh = useCallback(() => load(query), [load, query]);
+  /**
+   * Loads the current query again now, after the Collection changed. Quiet, since the Games on
+   * screen are still right apart from the change, and a spinner seconds after an edit is jarring.
+   */
+  const refresh = useCallback(() => load(latestQuery.current, { quiet: true }), [load]);
 
   /**
    * Shows a Game the user just added: its Status filter, page 1, loaded now. Loads even when
@@ -76,7 +83,5 @@ export function useCollectionView(signedIn: boolean) {
     [load, query]
   );
 
-  const totalPages = Math.max(1, Math.ceil(view.total / view.limit));
-
-  return { view, totalPages, actions: { ...actions, refresh, showAddedGame } };
+  return { view, actions: { ...actions, refresh, showAddedGame } };
 }

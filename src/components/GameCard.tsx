@@ -64,7 +64,7 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
   if (isList) {
     const rated = isRated(game.rating);
     return (
-      <div className="reveal-scope flex items-center gap-4 rounded-lg border border-white/5 bg-white/[0.02] p-3 transition-colors hover:bg-white/[0.05] sm:gap-6 sm:px-6">
+      <div data-game-id={game._id} className="reveal-scope flex items-center gap-4 rounded-lg border border-white/5 bg-white/[0.02] p-3 transition-colors hover:bg-white/[0.05] sm:gap-6 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none sm:gap-6 md:w-80">
           <button
             type="button"
@@ -128,7 +128,7 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
   }
 
   return (
-    <div className="reveal-scope group relative flex gap-4 rounded-xl border border-white/5 bg-surface p-3 transition-colors hover:border-white/15 hover:bg-raised">
+    <div data-game-id={game._id} className="reveal-scope group relative flex gap-4 rounded-xl border border-white/5 bg-surface p-3 transition-colors hover:border-white/15 hover:bg-raised">
       <button
         type="button"
         onClick={onEdit}
