@@ -358,6 +358,8 @@ describe("list", () => {
 });
 
 describe("add, update and remove", () => {
+  const invalidStatus = { code: "invalid", message: "Status must be Playing, Complete, Backlog or Dropped" };
+
   it("reports a duplicate Game", async () => {
     const userId = newUserId();
     await addGame(userId, 1, "Alpha", "playing");
@@ -410,10 +412,13 @@ describe("add, update and remove", () => {
   ])("rejects a Game with %s, with a clear message", async (_label, status) => {
     const collection = collectionFor(newUserId());
 
-    await expect(collection.add({ igdbId: 1, title: "Alpha", status })).rejects.toMatchObject({
-      code: "invalid",
-      message: "Status must be Playing, Complete, Backlog or Dropped",
-    });
+    await expect(collection.add({ igdbId: 1, title: "Alpha", status })).rejects.toMatchObject(invalidStatus);
+  });
+
+  it("saves a Game's title without surrounding spaces", async () => {
+    await expect(
+      collectionFor(newUserId()).add({ igdbId: 1, title: "  Alpha ", status: "playing" })
+    ).resolves.toMatchObject({ title: "Alpha" });
   });
 
   it("rejects Notes over 500 characters and an unknown Status, with a clear message", async () => {
@@ -426,10 +431,11 @@ describe("add, update and remove", () => {
       code: "invalid",
       message: "Notes cannot exceed 500 characters",
     });
-    await expect(collection.update(id, { status: "finished" })).rejects.toMatchObject({
+    await expect(collection.update(id, { notes: 42 })).rejects.toMatchObject({
       code: "invalid",
-      message: "Status must be Playing, Complete, Backlog or Dropped",
+      message: "Notes must be text",
     });
+    await expect(collection.update(id, { status: "finished" })).rejects.toMatchObject(invalidStatus);
     await expect(collection.update(id, { notes: "x".repeat(500) })).resolves.toMatchObject({
       notes: "x".repeat(500),
     });

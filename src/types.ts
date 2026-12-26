@@ -1,4 +1,6 @@
 export const NOTES_MAX_LENGTH = 500;
+export const RATING_MIN = 0;
+export const RATING_MAX = 10;
 
 export const GAME_STATUSES = ["playing", "complete", "backlog", "dropped"] as const;
 export type GameStatus = (typeof GAME_STATUSES)[number];

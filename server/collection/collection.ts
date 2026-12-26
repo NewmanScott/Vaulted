@@ -1,8 +1,11 @@
 import mongoose from "mongoose";
+import { NOT_RATED_LABEL } from "../../src/lib/format.ts";
 import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
 import {
   NOTES_MAX_LENGTH,
   PAGE_SIZES,
+  RATING_MAX,
+  RATING_MIN,
   SORT_OPTIONS,
   SORT_ORDERS,
   type CollectionQuery,
@@ -73,7 +76,7 @@ function normaliseListQuery(query: ListQuery): CollectionQuery {
 
 /** A Rating is a whole number from 0 to 10; Not rated is stored as null. */
 function isRating(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10;
+  return Number.isInteger(value) && (value as number) >= RATING_MIN && (value as number) <= RATING_MAX;
 }
 
 /** A Catalog id is a positive whole number. */
@@ -81,18 +84,19 @@ function isCatalogId(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) > 0;
 }
 
-const labels = STATUS_OPTIONS.map((option) => option.label);
-const STATUS_MESSAGE = `Status must be ${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}`;
-const NOT_FOUND_MESSAGE = "Game not found";
+const statusLabels = STATUS_OPTIONS.map((option) => option.label);
 
-/** A Game id is never a valid one unless it is a well-formed ObjectId, so a malformed one is simply not found. */
-function assertGameIdFormat(id: string): void {
+const RATING_MESSAGE = `Rating must be a whole number from ${RATING_MIN} to ${RATING_MAX}, or ${NOT_RATED_LABEL}`;
+const STATUS_MESSAGE = `Status must be ${statusLabels.slice(0, -1).join(", ")} or ${statusLabels.at(-1)}`;
+const NOT_FOUND_MESSAGE = "Game not found";
+const DUPLICATE_MESSAGE = "This game is already in your collection";
+
+/** Every stored Game id is an ObjectId, so a malformed id names no Game: report it as not found before querying. */
+function assertCouldBeGameId(id: string): void {
   if (!mongoose.isObjectIdOrHexString(id)) {
     throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
   }
 }
-
-const DUPLICATE_MESSAGE = "This game is already in your collection";
 
 function isDuplicateKeyError(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
@@ -144,7 +148,7 @@ export function collectionFor(userId: string) {
       }
 
       try {
-        const doc = await new GameModel({ userId, igdbId, title, coverUrl, releaseYear, status }).save();
+        const doc = await new GameModel({ userId, igdbId, title: title.trim(), coverUrl, releaseYear, status }).save();
         return toGame(doc.toObject() as Record<string, unknown>);
       } catch (error) {
         if (isDuplicateKeyError(error)) {
@@ -155,7 +159,7 @@ export function collectionFor(userId: string) {
     },
 
     async update(id: string, changes: GameChanges) {
-      assertGameIdFormat(id);
+      assertCouldBeGameId(id);
       const { rating, notes, status } = changes;
       const updates: { rating?: number | null; notes?: string; status?: GameStatus } = {};
 
@@ -165,11 +169,14 @@ export function collectionFor(userId: string) {
         } else if (isRating(rating)) {
           updates.rating = rating;
         } else {
-          throw new CollectionError("invalid", "Rating must be a whole number from 0 to 10, or Not rated");
+          throw new CollectionError("invalid", RATING_MESSAGE);
         }
       }
       if (notes !== undefined) {
-        if (typeof notes !== "string" || notes.length > NOTES_MAX_LENGTH) {
+        if (typeof notes !== "string") {
+          throw new CollectionError("invalid", "Notes must be text");
+        }
+        if (notes.length > NOTES_MAX_LENGTH) {
           throw new CollectionError("invalid", `Notes cannot exceed ${NOTES_MAX_LENGTH} characters`);
         }
         updates.notes = notes;
@@ -193,7 +200,7 @@ export function collectionFor(userId: string) {
     },
 
     async remove(id: string): Promise<void> {
-      assertGameIdFormat(id);
+      assertCouldBeGameId(id);
       const doc = await GameModel.findOneAndDelete({ _id: id, userId });
       if (!doc) {
         throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
