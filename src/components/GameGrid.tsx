@@ -1,4 +1,4 @@
-import { Loader2 } from "lucide-react";
+import { Library, Loader2 } from "lucide-react";
 import { Game, StatusFilter, ViewMode } from "../types";
 import { STATUS_FILTERS } from "../lib/gameStatus";
 import { GameCard } from "./GameCard";
@@ -43,9 +43,10 @@ export function GameGrid({ loading, games, viewMode, isLoggedIn, search, statusF
   if (!games || games.length === 0) {
     const { title, hint } = emptyMessage({ isLoggedIn, search, statusFilter });
     return (
-      <div className="rounded-3xl border border-white/10 bg-surface px-6 py-24 text-center sm:py-32">
-        <p className="text-sm font-bold text-ink">{title}</p>
-        <p className="mt-2 text-xs text-subtle">{hint}</p>
+      <div className="flex flex-col items-center rounded-xl border border-dashed border-white/15 px-6 py-20 text-center sm:py-28">
+        <Library className="size-6 text-subtle" strokeWidth={1.75} aria-hidden />
+        <p className="mt-4 text-[15px] font-semibold text-ink">{title}</p>
+        <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-subtle">{hint}</p>
       </div>
     );
   }
@@ -55,7 +56,7 @@ export function GameGrid({ loading, games, viewMode, isLoggedIn, search, statusF
       className={cn(
         "grid pb-12",
         viewMode === "grid"
-          ? "grid-cols-2 gap-4 sm:grid-cols-2 sm:gap-8 lg:grid-cols-3 xl:grid-cols-4"
+          ? "grid-cols-1 gap-3 sm:grid-cols-2 sm:gap-4 xl:grid-cols-3"
           : "grid-cols-1 gap-3",
       )}
     >

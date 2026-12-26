@@ -1,11 +1,15 @@
-import { motion } from "motion/react";
 import { Star, X } from "lucide-react";
-import { Game, ViewMode } from "../types";
+import { Game, GameStatus, ViewMode } from "../types";
 import { getRatingColor, getRatingTextColor, isRated, UNRATED_COLOR } from "../lib/rating";
 import { formatRating, formatReleaseYear } from "../lib/format";
 import { RatingBadge } from "./RatingBadge";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { cn } from "../lib/utils";
+import { STATUS_OPTIONS } from "../lib/gameStatus";
+
+function getStatusLabel(status: GameStatus) {
+  return STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
+}
 
 interface GameCardProps {
   game: Game;
@@ -124,52 +128,35 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
   }
 
   return (
-    <motion.div
-      whileHover={{ y: -4 }}
-      transition={{ duration: 0.2 }}
-      className="reveal-scope group"
-    >
-      <div className="group/cover relative mb-4">
-        <button
-          type="button"
-          onClick={onEdit}
-          aria-label={`Edit ${game.title}`}
-          className="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/5 bg-raised text-left hover:border-white/20"
-        >
-          <Cover
-            game={game}
-            width={264}
-            height={352}
-            className="transition-transform duration-700 group-hover/cover:scale-105"
-          />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
-
-          <div className="pointer-events-none absolute left-3 top-3">
-            <RatingBadge rating={game.rating} />
-          </div>
-
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/50 opacity-0 transition-opacity group-hover/cover:opacity-100">
-            <span className="text-[10px] font-bold uppercase tracking-widest text-white">Edit</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          onClick={onDelete}
-          aria-label={`Delete ${game.title}`}
-          className="reveal-on-hover hit-44 absolute right-3 top-3 z-10 rounded-full bg-black/60 p-1.5 text-white/80 transition-[opacity,color,background-color] hover:bg-black/80 hover:text-danger"
-        >
-          <X className="size-4" aria-hidden />
-        </button>
+    <div className="reveal-scope group relative flex gap-4 rounded-xl border border-white/5 bg-surface p-3 transition-colors hover:border-white/15 hover:bg-raised">
+      <button
+        type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${game.title}`}
+        className="relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-md border border-white/5 bg-raised transition-colors hover:border-white/25"
+      >
+        <Cover game={game} width={96} height={128} />
+      </button>
+      <div className="flex min-w-0 flex-1 flex-col py-0.5">
+        <h3 className="line-clamp-2 pr-8 text-sm font-bold leading-snug tracking-tight">{game.title}</h3>
+        <p className="mt-1 text-[11px] text-subtle">
+          <span className="tabular-nums">{formatReleaseYear(game.releaseYear)}</span>
+          <span aria-hidden> · </span>
+          {getStatusLabel(game.status)}
+        </p>
+        <GameNotes notes={game.notes} className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted" />
+        <div className="mt-auto flex pt-3">
+          <RatingBadge rating={game.rating} />
+        </div>
       </div>
-      <h3 className="text-sm font-bold tracking-tight">{game.title}</h3>
-      <p className="mt-1 text-[10px] uppercase tracking-tight tabular-nums text-subtle">
-        {formatReleaseYear(game.releaseYear)}
-      </p>
-      <GameNotes
-        notes={game.notes}
-        className="mt-3 whitespace-pre-wrap break-words text-[11px] leading-relaxed text-muted"
-      />
-    </motion.div>
+      <button
+        type="button"
+        onClick={onDelete}
+        aria-label={`Delete ${game.title}`}
+        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-md p-1.5 text-subtle transition-[opacity,color,background-color] hover:bg-danger/10 hover:text-danger"
+      >
+        <X className="size-4" aria-hidden />
+      </button>
+    </div>
   );
 }
