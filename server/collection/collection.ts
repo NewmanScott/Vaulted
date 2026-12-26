@@ -1,5 +1,5 @@
 import mongoose from "mongoose";
-import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
+import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
 import {
   NOTES_MAX_LENGTH,
   PAGE_SIZES,
@@ -71,6 +71,27 @@ function normaliseListQuery(query: ListQuery): CollectionQuery {
   };
 }
 
+/** A Rating is a whole number from 0 to 10; Not rated is stored as null. */
+function isRating(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) >= 0 && (value as number) <= 10;
+}
+
+/** A Catalog id is a positive whole number. */
+function isCatalogId(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) > 0;
+}
+
+const labels = STATUS_OPTIONS.map((option) => option.label);
+const STATUS_MESSAGE = `Status must be ${labels.slice(0, -1).join(", ")} or ${labels.at(-1)}`;
+const NOT_FOUND_MESSAGE = "Game not found";
+
+/** A Game id is never a valid one unless it is a well-formed ObjectId, so a malformed one is simply not found. */
+function assertGameIdFormat(id: string): void {
+  if (!mongoose.isObjectIdOrHexString(id)) {
+    throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
+  }
+}
+
 const DUPLICATE_MESSAGE = "This game is already in your collection";
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -110,14 +131,11 @@ export function collectionFor(userId: string) {
     async add(game: NewGame) {
       const { igdbId, title, coverUrl, releaseYear, status } = game;
 
-      if (!igdbId || !title) {
-        throw new CollectionError("invalid", "igdbId and title are required");
+      if (!isCatalogId(igdbId) || typeof title !== "string" || !title.trim()) {
+        throw new CollectionError("invalid", "A Catalog id and a title are required");
       }
       if (!isValidGameStatus(status)) {
-        throw new CollectionError(
-          "invalid",
-          "Status is required and must be playing, complete, backlog, or dropped"
-        );
+        throw new CollectionError("invalid", STATUS_MESSAGE);
       }
 
       const existing = await GameModel.findOne({ userId, igdbId });
@@ -137,16 +155,17 @@ export function collectionFor(userId: string) {
     },
 
     async update(id: string, changes: GameChanges) {
+      assertGameIdFormat(id);
       const { rating, notes, status } = changes;
       const updates: { rating?: number | null; notes?: string; status?: GameStatus } = {};
 
       if (rating !== undefined) {
         if (rating === null) {
           updates.rating = null;
-        } else if (typeof rating === "number" && rating >= 0 && rating <= 10) {
+        } else if (isRating(rating)) {
           updates.rating = rating;
         } else {
-          throw new CollectionError("invalid", "Rating must be 0–10 or null (not rated)");
+          throw new CollectionError("invalid", "Rating must be a whole number from 0 to 10, or Not rated");
         }
       }
       if (notes !== undefined) {
@@ -157,7 +176,7 @@ export function collectionFor(userId: string) {
       }
       if (status !== undefined) {
         if (!isValidGameStatus(status)) {
-          throw new CollectionError("invalid", "Status must be playing, complete, backlog, or dropped");
+          throw new CollectionError("invalid", STATUS_MESSAGE);
         }
         updates.status = status;
       }
@@ -168,15 +187,16 @@ export function collectionFor(userId: string) {
         { returnDocument: "after", runValidators: true }
       );
       if (!doc) {
-        throw new CollectionError("not_found", "Game not found");
+        throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
       }
       return toGame(doc.toObject() as Record<string, unknown>);
     },
 
     async remove(id: string): Promise<void> {
+      assertGameIdFormat(id);
       const doc = await GameModel.findOneAndDelete({ _id: id, userId });
       if (!doc) {
-        throw new CollectionError("not_found", "Game not found");
+        throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
       }
     },
 
