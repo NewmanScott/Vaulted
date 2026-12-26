@@ -21,7 +21,7 @@ test.describe("Authentication", () => {
     await page.goto("/");
     await registerAccount(page, username);
 
-    await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Game", exact: true })).toBeVisible();
   });
 
   test("logs in with an existing account", async ({ page }) => {
@@ -33,7 +33,7 @@ test.describe("Authentication", () => {
     await page.reload();
 
     await loginAccount(page, username, TEST_PASSWORD);
-    await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Add Game", exact: true })).toBeVisible();
   });
 
   test("logs out from the user menu", async ({ page }) => {

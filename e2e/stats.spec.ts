@@ -118,7 +118,7 @@ test.describe("Stats", () => {
     await expect(statsModal(page).getByText("Bottom Rated", { exact: true })).toBeVisible();
     const bottomCard = statsModal(page)
       .getByText("Bottom Rated", { exact: true })
-      .locator("xpath=following-sibling::div[1]");
+      .locator("xpath=following-sibling::dd[1]");
     await expect(bottomCard.getByText("Vault Bottom Pick")).toBeVisible();
     await expect(bottomCard.getByText("4 / 10")).toBeVisible();
   });

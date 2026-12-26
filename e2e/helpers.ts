@@ -21,7 +21,7 @@ export async function registerAccount(page: Page, username: string, password = T
   await page.locator('input[autocomplete="new-password"]').fill(password);
   await page.locator("form").getByRole("button", { name: "Create Account" }).click();
   await expect(page.getByRole("heading", { name: "Your Account" })).toBeHidden({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Game", exact: true })).toBeVisible();
 }
 
 export async function loginAccount(page: Page, username: string, password = TEST_PASSWORD) {
@@ -30,7 +30,7 @@ export async function loginAccount(page: Page, username: string, password = TEST
   await page.locator('input[autocomplete="current-password"]').fill(password);
   await page.locator("form").getByRole("button", { name: "Login" }).click();
   await expect(page.getByRole("heading", { name: "Your Account" })).toBeHidden({ timeout: 10_000 });
-  await expect(page.getByRole("button", { name: "+ Add Game" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Add Game", exact: true })).toBeVisible();
 }
 
 export async function openUserMenu(page: Page, username: string) {
@@ -39,12 +39,12 @@ export async function openUserMenu(page: Page, username: string) {
 }
 
 export async function openAddGameModal(page: Page) {
-  await page.getByRole("button", { name: "+ Add Game" }).click();
+  await page.getByRole("button", { name: "Add Game", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Add Game" })).toBeVisible();
 }
 
 export async function retrieveGameFromSearch(page: Page, query: string, title: string) {
-  await page.getByPlaceholder("Search...").fill(query);
+  await page.getByRole("searchbox", { name: "Search for a game to add" }).fill(query);
   await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
 
   const retrieve = page.getByRole("button", { name: `Add ${title} to collection` });
@@ -105,25 +105,23 @@ export async function openStatsModal(page: Page, username: string): Promise<Coll
   return response.json() as Promise<CollectionStats>;
 }
 
-export function statCardValue(page: Page, label: string) {
+function statTerm(page: Page, label: string) {
   return statsModal(page)
-    .locator("div.rounded-xl.border")
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .locator("p.text-2xl");
+    .locator("dt")
+    .filter({ hasText: new RegExp(`^${label}$`) });
+}
+
+export function statCardValue(page: Page, label: string) {
+  return statTerm(page, label).locator("xpath=following-sibling::dd[1]");
 }
 
 export function statusBreakdownCount(page: Page, label: string) {
-  return statsModal(page)
-    .getByText("By Status", { exact: true })
-    .locator("xpath=following-sibling::div[1]")
-    .locator("div")
-    .filter({ has: page.getByText(label, { exact: true }) })
-    .locator("span.text-sm.font-bold");
+  return statTerm(page, label).locator("xpath=following-sibling::dd[1]").locator("span");
 }
 
 export async function addGameWithStatus(page: Page, title: string, status: GameStatus) {
   await openAddGameModal(page);
-  await page.getByPlaceholder("Search...").fill(title);
+  await page.getByRole("searchbox", { name: "Search for a game to add" }).fill(title);
   await expect(page.getByText(title, { exact: true })).toBeVisible({ timeout: 10_000 });
 
   if (status !== "playing") {
@@ -150,7 +148,7 @@ export async function editGame(
   await page.getByRole("button", { name: "All Games" }).click();
   await page.getByRole("button", { name: `Edit ${title}` }).click();
 
-  const editModal = page.locator("div.max-w-2xl.rounded-2xl").filter({
+  const editModal = page.getByRole("dialog").filter({
     has: page.getByRole("heading", { name: title, exact: true, level: 2 }),
   });
   await expect(editModal.getByRole("button", { name: "Save Changes" })).toBeVisible();
