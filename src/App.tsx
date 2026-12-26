@@ -1,16 +1,14 @@
 import { useState, useEffect, useCallback } from "react";
 import { MotionConfig } from "motion/react";
-import { api } from "./lib/api";
-import { describeApiError } from "./lib/apiError";
-import { isCollectionStats } from "./lib/collectionStats";
+import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import {
+  AuthSession,
   Game,
-  GameStatus,
+  GameChanges,
   IGDBGame,
   User,
   UserProfile,
-  CollectionStats,
   ViewMode,
   SortOption,
   SortOrder,
@@ -27,7 +25,6 @@ import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 
-/** Turns an API failure into a sentence a person can act on. */
 type FetchGamesOptions = {
   page?: number;
   status?: StatusFilter;
@@ -71,15 +68,20 @@ export default function App() {
       setLoading(true);
       setError(null);
       try {
-        const { data } = await api.get("/api/games", {
-          params: { page: nextPage, search, sort, order, limit, status: nextStatus },
+        const data = await vaulted.games.list({
+          page: nextPage,
+          search,
+          sort,
+          order,
+          limit,
+          status: nextStatus,
         });
-        setGames(data.games || []);
-        setTotal(data.total || 0);
-      } catch (err: any) {
+        setGames(data.games);
+        setTotal(data.total);
+      } catch (err) {
         console.error("Failed to fetch games:", err);
-        if (err.response?.status !== 401) {
-          setError(describeApiError(err, "Your games couldn't be loaded. Try again."));
+        if (!(err instanceof VaultedClientError && err.status === 401)) {
+          setError(err instanceof VaultedClientError ? err.message : "Your games couldn't be loaded. Try again.");
         }
       } finally {
         setLoading(false);
@@ -96,8 +98,8 @@ export default function App() {
       return;
     }
     try {
-      const { data } = await api.get("/api/auth/me");
-      setUser({ id: data.id, username: data.username });
+      const account = await vaulted.auth.me();
+      setUser({ id: account.id, username: account.username });
     } catch {
       clearToken();
       setUser(null);
@@ -116,8 +118,8 @@ export default function App() {
       setGames([]);
       setTotal(0);
     };
-    window.addEventListener("vaulted:logout", onLogout);
-    return () => window.removeEventListener("vaulted:logout", onLogout);
+    window.addEventListener(LOGOUT_EVENT, onLogout);
+    return () => window.removeEventListener(LOGOUT_EVENT, onLogout);
   }, []);
 
   useEffect(() => {
@@ -134,44 +136,31 @@ export default function App() {
     return () => clearTimeout(timer);
   }, [fetchGames, user, authLoading]);
 
-  const handleLogin = async (username: string, password: string) => {
-    const { data } = await api.post("/api/auth/login", { username, password });
-    setToken(data.token);
-    setUser(data.user);
+  const startSession = (session: AuthSession) => {
+    setToken(session.token);
+    setUser({ id: session.user.id, username: session.user.username });
     setPage(1);
     setError(null);
+  };
+
+  const handleLogin = async (username: string, password: string) => {
+    startSession(await vaulted.auth.login(username, password));
   };
 
   const handleRegister = async (username: string, password: string) => {
-    const { data } = await api.post("/api/auth/register", { username, password });
-    setToken(data.token);
-    setUser(data.user);
-    setPage(1);
-    setError(null);
+    startSession(await vaulted.auth.register(username, password));
   };
 
   const loadProfile = useCallback(async (): Promise<UserProfile> => {
-    const { data } = await api.get("/api/auth/me");
-    return {
-      username: data.username,
-      firstName: data.firstName || "",
-      lastName: data.lastName || "",
-      email: data.email || "",
-      dateOfBirth: data.dateOfBirth || "",
-    };
+    const { id: _id, ...profile } = await vaulted.auth.me();
+    return profile;
   }, []);
 
   const saveProfile = async (profile: Omit<UserProfile, "username">) => {
-    await api.patch("/api/auth/profile", profile);
+    await vaulted.auth.updateProfile(profile);
   };
 
-  const loadStats = useCallback(async (): Promise<CollectionStats> => {
-    const { data } = await api.get("/api/games/stats");
-    if (!isCollectionStats(data)) {
-      throw new Error("The stats service isn't reachable. Restart the server and try again.");
-    }
-    return data;
-  }, []);
+  const loadStats = useCallback(() => vaulted.games.stats(), []);
 
   const handleLogout = () => {
     clearToken();
@@ -188,43 +177,28 @@ export default function App() {
 
   const handleAddGame = async (gameData: IGDBGame) => {
     const status = gameData.status ?? "playing";
-    try {
-      await api.post("/api/games", {
-        igdbId: gameData.igdbId,
-        title: gameData.title,
-        coverUrl: gameData.coverUrl,
-        releaseYear: gameData.releaseYear,
-        status,
-      });
-      setIsAddModalOpen(false);
-      setStatusFilter(status);
-      setPage(1);
-      await fetchGames({ page: 1, status });
-    } catch (err: any) {
-      console.error("Failed to add game:", err);
-      throw new Error(describeApiError(err, `${gameData.title} wasn't added. Try again.`));
-    }
+    await vaulted.games.add({
+      igdbId: gameData.igdbId,
+      title: gameData.title,
+      coverUrl: gameData.coverUrl,
+      releaseYear: gameData.releaseYear,
+      status,
+    });
+    setIsAddModalOpen(false);
+    setStatusFilter(status);
+    setPage(1);
+    await fetchGames({ page: 1, status });
   };
 
-  const handleUpdateGame = async (id: string, updates: Partial<Game>) => {
-    try {
-      await api.patch(`/api/games/${id}`, updates);
-    } catch (err: any) {
-      console.error("Failed to update game:", err);
-      throw new Error(describeApiError(err, "Your changes weren't saved. Try again."));
-    }
+  const handleUpdateGame = async (id: string, updates: GameChanges) => {
+    await vaulted.games.update(id, updates);
     setIsEditModalOpen(false);
     setSelectedGame(null);
     await fetchGames();
   };
 
   const handleRemoveGame = async (game: Game) => {
-    try {
-      await api.delete(`/api/games/${game._id}`);
-    } catch (err: any) {
-      console.error("Failed to delete game:", err);
-      throw new Error(describeApiError(err, `${game.title} wasn't removed. Try again.`));
-    }
+    await vaulted.games.remove(game);
     await fetchGames();
   };
 

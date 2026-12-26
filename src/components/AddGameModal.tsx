@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef } from "react";
 import { Search, Loader2 } from "lucide-react";
-import { api } from "../lib/api";
+import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { GameStatus, IGDBGame } from "../types";
 import { formatReleaseYear } from "../lib/format";
@@ -46,11 +46,12 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
       setSearching(true);
       setSearchError(null);
       try {
-        const { data } = await api.post("/api/igdb/search", { query });
-        setResults(Array.isArray(data) ? data : []);
+        const found = await vaulted.catalog.search(query);
+        setResults(found);
       } catch (error) {
         console.error("Search failed:", error);
         setResults([]);
+        // One sentence for every search failure: a server's own wording would say nothing more useful here.
         setSearchError("Search isn't working right now. Check your connection and try again.");
       } finally {
         setSearching(false);
@@ -107,7 +108,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
         status: readStatus(game.igdbId),
       });
     } catch (err) {
-      setAddError(err instanceof Error ? err.message : `${game.title} wasn't added. Try again.`);
+      setAddError(err instanceof VaultedClientError ? err.message : `${game.title} wasn't added. Try again.`);
     } finally {
       setAddingId(null);
     }

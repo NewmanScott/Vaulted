@@ -1,3 +1,4 @@
+import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect, type FormEvent } from "react";
 import { Loader2 } from "lucide-react";
 import { UserProfile } from "../types";
@@ -13,6 +14,7 @@ import {
 interface ProfileModalProps {
   isOpen: boolean;
   onClose: () => void;
+  /** Rejects with a user-facing message, as does onLoad. */
   onSave: (profile: Omit<UserProfile, "username">) => Promise<void>;
   onLoad: () => Promise<UserProfile>;
 }
@@ -20,11 +22,8 @@ interface ProfileModalProps {
 const readOnlyClass =
   "w-full cursor-default rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3 text-sm text-muted";
 
-function describeProfileError(err: any, action: "load" | "save"): string {
-  if (err?.response?.status === 404) {
-    return "The profile service isn't reachable. Restart the server and try again.";
-  }
-  return err?.response?.data?.error || `Your profile couldn't be ${action === "load" ? "loaded" : "saved"}. Try again.`;
+function messageOf(err: unknown, fallback: string): string {
+  return err instanceof VaultedClientError ? err.message : fallback;
 }
 
 export function ProfileModal({ isOpen, onClose, onSave, onLoad }: ProfileModalProps) {
@@ -46,7 +45,7 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad }: ProfileModalPr
     setError(null);
     onLoad()
       .then(setProfile)
-      .catch((err) => setError(describeProfileError(err, "load")))
+      .catch((err) => setError(messageOf(err, "Your profile couldn't be loaded. Try again.")))
       .finally(() => setLoading(false));
   }, [isOpen, onLoad]);
 
@@ -59,7 +58,7 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad }: ProfileModalPr
       await onSave(editableProfile);
       onClose();
     } catch (err) {
-      setError(describeProfileError(err, "save"));
+      setError(messageOf(err, "Your profile couldn't be saved. Try again."));
     } finally {
       setSubmitting(false);
     }

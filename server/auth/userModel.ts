@@ -1,4 +1,5 @@
 import mongoose from "mongoose";
+import type { Account } from "../../src/types.ts";
 
 const userSchema = new mongoose.Schema(
   {
@@ -21,9 +22,9 @@ export function serializeUser(user: {
   lastName?: string;
   email?: string;
   dateOfBirth?: Date | null;
-}) {
+}): Account {
   return {
-    id: user._id,
+    id: String(user._id),
     username: user.username,
     firstName: user.firstName || "",
     lastName: user.lastName || "",

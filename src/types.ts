@@ -53,3 +53,42 @@ export interface CollectionStats {
   bottomRated: { title: string; rating: number } | null;
   withNotesCount: number;
 }
+
+/** What the list endpoint answers: one page of a Collection. */
+export interface GamePage {
+  games: Game[];
+  total: number;
+  pages: number;
+  currentPage: number;
+}
+
+export interface CollectionQuery {
+  page: number;
+  search: string;
+  sort: SortOption;
+  order: SortOrder;
+  limit: number;
+  status: StatusFilter;
+}
+
+/** A Catalog result the user chose to add, with the Status they picked. */
+export interface NewGame {
+  igdbId: number;
+  title: string;
+  coverUrl: string | null;
+  releaseYear: number | null;
+  status: GameStatus;
+}
+
+export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status">>;
+
+/** The signed-in user, as the server describes them. */
+export interface Account extends UserProfile {
+  id: string;
+}
+
+/** What logging in or registering answers. */
+export interface AuthSession {
+  token: string;
+  user: Account;
+}

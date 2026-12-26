@@ -1,3 +1,4 @@
+import { VaultedClientError } from "../lib/vaultedClient";
 import { useState } from "react";
 import { Game } from "../types";
 import { FormError, Modal, ModalTitle, secondaryButtonClass } from "./Modal";
@@ -27,7 +28,7 @@ export function RemoveGameModal({ game, onClose, onConfirm }: RemoveGameModalPro
       await onConfirm(game);
       onClose();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "The game couldn't be removed. Try again.");
+      setError(err instanceof VaultedClientError ? err.message : "The game couldn't be removed. Try again.");
     } finally {
       setRemoving(false);
     }

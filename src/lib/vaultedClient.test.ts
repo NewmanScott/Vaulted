@@ -1,0 +1,257 @@
+import { describe, expect, it } from "vitest";
+import { createVaultedClient, VaultedClientError } from "./vaultedClient.ts";
+
+type Call = { url: string; init: RequestInit };
+
+function json(status: number, body: unknown): Response {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
+}
+
+/** A client whose server answers every request with `respond`, recording what was sent. */
+function clientAnswering(
+  respond: (call: Call) => Response | Promise<Response>,
+  { token = "tok" as string | null } = {}
+) {
+  const calls: Call[] = [];
+  let sessionExpiries = 0;
+  const client = createVaultedClient({
+    fetch: async (input, init = {}) => {
+      const call = { url: String(input), init };
+      calls.push(call);
+      return respond(call);
+    },
+    getToken: () => token,
+    onSessionExpired: () => {
+      sessionExpiries++;
+    },
+  });
+  return { client, calls, sessionExpiries: () => sessionExpiries };
+}
+
+async function failureOf(promise: Promise<unknown>): Promise<VaultedClientError> {
+  try {
+    await promise;
+  } catch (error) {
+    expect(error).toBeInstanceOf(VaultedClientError);
+    return error as VaultedClientError;
+  }
+  throw new Error("Expected the call to fail");
+}
+
+const someGame = {
+  _id: "g1",
+  igdbId: 7,
+  title: "Outer Wilds",
+  coverUrl: null,
+  rating: null,
+  notes: "",
+  status: "playing",
+  releaseYear: 2019,
+  addedAt: "2026-01-01T00:00:00.000Z",
+  createdAt: "2026-01-01T00:00:00.000Z",
+  updatedAt: "2026-01-01T00:00:00.000Z",
+} as const;
+
+describe("requests", () => {
+  it("sends the session token and returns the page of Games", async () => {
+    const page = { games: [someGame], total: 1, pages: 1, currentPage: 2 };
+    const { client, calls } = clientAnswering(() => json(200, page));
+
+    const result = await client.games.list({
+      page: 2,
+      search: "outer",
+      sort: "title",
+      order: "asc",
+      limit: 10,
+      status: "all",
+    });
+
+    expect(result).toEqual(page);
+    expect(calls).toHaveLength(1);
+    const url = new URL(calls[0].url, "http://vaulted.test");
+    expect(url.pathname).toBe("/api/games");
+    expect(Object.fromEntries(url.searchParams)).toEqual({
+      page: "2",
+      search: "outer",
+      sort: "title",
+      order: "asc",
+      limit: "10",
+      status: "all",
+    });
+    expect(new Headers(calls[0].init.headers).get("Authorization")).toBe("Bearer tok");
+  });
+});
+
+describe("error messages", () => {
+  const newGame = {
+    igdbId: 7,
+    title: "Outer Wilds",
+    coverUrl: null,
+    releaseYear: 2019,
+    status: "backlog",
+  } as const;
+
+  it("sends the Game to add as JSON", async () => {
+    const { client, calls } = clientAnswering(() => json(201, someGame));
+
+    expect(await client.games.add(newGame)).toEqual(someGame);
+    expect(calls[0].init.method).toBe("POST");
+    expect(new Headers(calls[0].init.headers).get("Content-Type")).toBe("application/json");
+    expect(JSON.parse(String(calls[0].init.body))).toEqual(newGame);
+  });
+
+  it("uses the server's message when it gives one", async () => {
+    const { client } = clientAnswering(() =>
+      json(409, { error: "This game is already in your collection" })
+    );
+
+    const error = await failureOf(client.games.add(newGame));
+
+    expect(error.status).toBe(409);
+    expect(error.message).toBe("This game is already in your collection");
+  });
+
+  it("falls back to wording naming the Game when the server gives no message", async () => {
+    const { client } = clientAnswering(() => new Response("oops", { status: 500 }));
+
+    const error = await failureOf(client.games.add(newGame));
+
+    expect(error.status).toBe(500);
+    expect(error.message).toBe("Outer Wilds wasn't added. Try again.");
+  });
+});
+
+describe("failures the user can't fix by retrying input", () => {
+  it("explains a disconnected database, whatever the server says", async () => {
+    const { client } = clientAnswering(() => json(503, { error: "Database not connected" }));
+
+    const error = await failureOf(client.games.update("g1", { rating: 8 }));
+
+    expect(error.status).toBe(503);
+    expect(error.message).toBe(
+      "The database isn't connected. Check MONGODB_URI and restart the server."
+    );
+  });
+
+  it("explains an unreachable server", async () => {
+    const { client } = clientAnswering(() => {
+      throw new TypeError("Failed to fetch");
+    });
+
+    const error = await failureOf(client.games.remove({ _id: "g1", title: "Outer Wilds" }));
+
+    expect(error.status).toBeNull();
+    expect(error.message).toBe("Can't reach the server. Check your connection and try again.");
+  });
+
+  it("says the profile service is missing when its route is not found", async () => {
+    const { client } = clientAnswering(() => json(404, { error: "Not found" }));
+
+    const error = await failureOf(client.auth.updateProfile({
+      firstName: "Ada",
+      lastName: "",
+      email: "",
+      dateOfBirth: "",
+    }));
+
+    expect(error.message).toBe("The profile service isn't reachable. Restart the server and try again.");
+  });
+
+  it("keeps the server's message for a Game that no longer exists", async () => {
+    const { client } = clientAnswering(() => json(404, { error: "Game not found" }));
+
+    const error = await failureOf(client.games.remove({ _id: "g1", title: "Outer Wilds" }));
+
+    expect(error.message).toBe("Game not found");
+  });
+});
+
+describe("expired sessions", () => {
+  it("ends the session when the server rejects the token", async () => {
+    const { client, sessionExpiries } = clientAnswering(() =>
+      json(401, { error: "Invalid or expired session. Please log in again." })
+    );
+
+    const error = await failureOf(client.games.list({
+      page: 1, search: "", sort: "addedAt", order: "desc", limit: 10, status: "all",
+    }));
+
+    expect(error.status).toBe(401);
+    expect(sessionExpiries()).toBe(1);
+  });
+
+  it("leaves the session alone when a login is refused without a token", async () => {
+    const { client, calls, sessionExpiries } = clientAnswering(
+      () => json(401, { error: "Invalid username or password" }),
+      { token: null }
+    );
+
+    const error = await failureOf(client.auth.login("ada", "wrong-pass"));
+
+    expect(error.message).toBe("Invalid username or password");
+    expect(new Headers(calls[0].init.headers).has("Authorization")).toBe(false);
+    expect(sessionExpiries()).toBe(0);
+  });
+});
+
+describe("Stats", () => {
+  const stats = {
+    totalGames: 2,
+    byStatus: { playing: 1, complete: 1, backlog: 0, dropped: 0 },
+    ratedCount: 1,
+    unratedCount: 1,
+    averageRating: 8,
+    topRated: { title: "Outer Wilds", rating: 8 },
+    bottomRated: { title: "Outer Wilds", rating: 8 },
+    withNotesCount: 0,
+  };
+
+  it("returns the Stats of the Collection", async () => {
+    const { client, calls } = clientAnswering(() => json(200, stats));
+
+    expect(await client.games.stats()).toEqual(stats);
+    expect(calls[0].url).toBe("/api/games/stats");
+  });
+
+  it("says the stats service is missing when the answer isn't Stats", async () => {
+    const { client } = clientAnswering(
+      () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
+    );
+
+    const error = await failureOf(client.games.stats());
+
+    expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
+  });
+
+  it("falls back to the stats wording when loading fails without a message", async () => {
+    const { client } = clientAnswering(() => new Response("", { status: 500 }));
+
+    const error = await failureOf(client.games.stats());
+
+    expect(error.message).toBe("Your stats couldn't be loaded. Try again.");
+  });
+});
+
+describe("account and Catalog", () => {
+  it("loads the signed-in account", async () => {
+    const account = {
+      id: "u1", username: "ada", firstName: "Ada", lastName: "", email: "", dateOfBirth: "",
+    };
+    const { client, calls } = clientAnswering(() => json(200, account));
+
+    expect(await client.auth.me()).toEqual(account);
+    expect(calls[0].url).toBe("/api/auth/me");
+  });
+
+  it("searches the Catalog", async () => {
+    const results = [{ igdbId: 7, title: "Outer Wilds", coverUrl: null, releaseYear: 2019 }];
+    const { client, calls } = clientAnswering(() => json(200, results));
+
+    expect(await client.catalog.search("outer")).toEqual(results);
+    expect(calls[0].url).toBe("/api/igdb/search");
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ query: "outer" });
+  });
+});

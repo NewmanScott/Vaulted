@@ -1,5 +1,6 @@
+import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect } from "react";
-import { Game, GameStatus, NOTES_MAX_LENGTH } from "../types";
+import { Game, GameChanges, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { isRated } from "../lib/rating";
@@ -20,8 +21,8 @@ interface EditGameModalProps {
   game: Game;
   isOpen: boolean;
   onClose: () => void;
-  /** Rejects with a user-facing message when the save fails. */
-  onUpdate: (id: string, u: Partial<Game>) => Promise<void>;
+  /** Rejects with a user-facing message when the changes can't be saved. */
+  onUpdate: (id: string, changes: GameChanges) => Promise<void>;
 }
 
 export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModalProps) {
@@ -44,7 +45,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     try {
       await onUpdate(game._id, { rating, notes, status });
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Your changes weren't saved. Try again.");
+      setError(err instanceof VaultedClientError ? err.message : "Your changes weren't saved. Try again.");
     } finally {
       setIsSubmitting(false);
     }
