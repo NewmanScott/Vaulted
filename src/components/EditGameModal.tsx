@@ -28,14 +28,14 @@ interface EditGameModalProps {
 export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModalProps) {
   const [rating, setRating] = useState<number | null>(isRated(game.rating) ? game.rating : null);
   const [notes, setNotes] = useState(game.notes.slice(0, NOTES_MAX_LENGTH));
-  const [status, setStatus] = useState<GameStatus>(game.status ?? "playing");
+  const [status, setStatus] = useState<GameStatus>(game.status);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     setRating(isRated(game.rating) ? game.rating : null);
     setNotes(game.notes.slice(0, NOTES_MAX_LENGTH));
-    setStatus(game.status ?? "playing");
+    setStatus(game.status);
     setError(null);
   }, [game._id, game.rating, game.notes, game.status]);
 

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
-import { GAME_STATUSES, NOTES_MAX_LENGTH, type CollectionStats, type GameStatus } from "../../src/types.ts";
+import { NOTES_MAX_LENGTH, type CollectionStats, type GameStatus } from "../../src/types.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
 export type CollectionErrorCode = "not_found" | "duplicate" | "invalid";
@@ -57,11 +57,7 @@ export function collectionFor(userId: string) {
         filter.title = { $regex: search, $options: "i" };
       }
       if (status && status !== "all" && isValidGameStatus(status)) {
-        if (status === "backlog") {
-          filter.$or = [{ status: "backlog" }, { status: { $exists: false } }];
-        } else {
-          filter.status = status;
-        }
+        filter.status = status;
       }
 
       const sortObj: Record<string, 1 | -1> = { [sort as string]: order === "desc" ? -1 : 1 };
@@ -159,14 +155,7 @@ export function collectionFor(userId: string) {
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
-          {
-            $addFields: {
-              normalizedStatus: {
-                $cond: [{ $in: ["$status", [...GAME_STATUSES]] }, "$status", "playing"],
-              },
-            },
-          },
-          { $group: { _id: "$normalizedStatus", count: { $sum: 1 } } },
+          { $group: { _id: "$status", count: { $sum: 1 } } },
         ]),
         GameModel.aggregate([
           { $match: ratedMatch },

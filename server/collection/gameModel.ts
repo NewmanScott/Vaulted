@@ -2,8 +2,7 @@ import mongoose from "mongoose";
 import { config } from "../../config/env.ts";
 import { isDatabaseConnected } from "../database.ts";
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
-import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
-import { GAME_STATUSES, NOTES_MAX_LENGTH } from "../../src/types.ts";
+import { GAME_STATUSES, NOTES_MAX_LENGTH, type GameStatus } from "../../src/types.ts";
 
 const gameSchema = new mongoose.Schema(
   {
@@ -29,7 +28,10 @@ function toCoverUrl(value: unknown): string | null {
   return getHighResCoverUrl(value);
 }
 
-/** Converts a stored Game document to the shared Game shape, tolerating old field names. */
+/**
+ * Converts a stored Game document to the shared Game shape, tolerating old field names.
+ * Status is read as stored: migrateMissingStatuses has given every Game one by the time anything reads it.
+ */
 export function toGame(doc: Record<string, unknown>) {
   return {
     _id: doc._id,
@@ -38,7 +40,7 @@ export function toGame(doc: Record<string, unknown>) {
     coverUrl: toCoverUrl(doc.coverUrl ?? doc.cover ?? doc.image ?? null),
     rating: doc.rating ?? null,
     notes: (doc.notes ?? doc.description ?? "").toString().slice(0, NOTES_MAX_LENGTH),
-    status: isValidGameStatus(doc.status) ? doc.status : "playing",
+    status: doc.status as GameStatus,
     releaseYear: doc.releaseYear ?? doc.year ?? null,
     addedAt: doc.addedAt ?? doc.createdAt,
     createdAt: doc.createdAt,
@@ -63,4 +65,20 @@ export async function ensureGameIndexes(): Promise<void> {
   } catch (err) {
     console.warn("Game index setup:", err);
   }
+}
+
+/**
+ * Gives the Status Playing to every Game saved before Status existed: one with no Status, or a stored
+ * value that is not one of the four. Idempotent, and run at startup before anything reads Games.
+ * Unlike index setup it does not swallow errors: reads rely on it, so the server must not start without it.
+ * Returns how many Games it changed.
+ */
+export async function migrateMissingStatuses(): Promise<number> {
+  if (!isDatabaseConnected()) return 0;
+
+  const result = await GameModel.collection.updateMany(
+    { status: { $nin: [...GAME_STATUSES] } },
+    { $set: { status: "playing" } }
+  );
+  return result.modifiedCount;
 }
