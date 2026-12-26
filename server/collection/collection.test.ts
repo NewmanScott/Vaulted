@@ -358,6 +358,8 @@ describe("list", () => {
 });
 
 describe("add, update and remove", () => {
+  const invalidStatus = { code: "invalid", message: "Status must be Playing, Complete, Backlog or Dropped" };
+
   it("reports a duplicate Game", async () => {
     const userId = newUserId();
     await addGame(userId, 1, "Alpha", "playing");
@@ -379,26 +381,91 @@ describe("add, update and remove", () => {
 
     expect(results.filter((r) => r.status === "fulfilled")).toHaveLength(1);
     const [rejected] = results.filter((r) => r.status === "rejected");
-    expect((rejected as PromiseRejectedResult).reason).toMatchObject({ code: "duplicate" });
+    expect((rejected as PromiseRejectedResult).reason).toMatchObject({
+      code: "duplicate",
+      message: "This game is already in your collection",
+    });
   });
 
-  it("rejects a Game without a Catalog id, title or valid Status", async () => {
+  describe("rejects a Game without a Catalog id or title, with a clear message", () => {
+    it.each([
+      ["no Catalog id", { title: "No id" }],
+      ["a Catalog id of abc", { igdbId: "abc", title: "Alpha" }],
+      ["a Catalog id of 1.5", { igdbId: 1.5, title: "Alpha" }],
+      ["no title", { igdbId: 1 }],
+      ["a blank title", { igdbId: 1, title: "   " }],
+      ["a title that is not text", { igdbId: 1, title: { $gt: "" } }],
+    ])("for %s", async (_label, game) => {
+      const collection = collectionFor(newUserId());
+
+      await expect(collection.add({ ...game, status: "playing" })).rejects.toMatchObject({
+        code: "invalid",
+        message: "A Catalog id and a title are required",
+      });
+      expect((await collection.list({})).total).toBe(0);
+    });
+  });
+
+  it.each([
+    ["no Status", undefined],
+    ["an unknown Status", "finished"],
+  ])("rejects a Game with %s, with a clear message", async (_label, status) => {
     const collection = collectionFor(newUserId());
 
-    await expect(collection.add({ title: "No id", status: "playing" })).rejects.toMatchObject({ code: "invalid" });
-    await expect(collection.add({ igdbId: 1, status: "playing" })).rejects.toMatchObject({ code: "invalid" });
-    await expect(collection.add({ igdbId: 1, title: "Alpha" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(collection.add({ igdbId: 1, title: "Alpha", status })).rejects.toMatchObject(invalidStatus);
   });
 
-  it("rejects invalid Rating, Notes and Status changes", async () => {
+  it("saves a Game's title without surrounding spaces", async () => {
+    await expect(
+      collectionFor(newUserId()).add({ igdbId: 1, title: "  Alpha ", status: "playing" })
+    ).resolves.toMatchObject({ title: "Alpha" });
+  });
+
+  it("rejects Notes over 500 characters and an unknown Status, with a clear message", async () => {
     const userId = newUserId();
     const game = await addGame(userId, 1, "Alpha", "playing");
     const collection = collectionFor(userId);
     const id = String(game._id);
 
-    await expect(collection.update(id, { rating: 11 })).rejects.toMatchObject({ code: "invalid" });
-    await expect(collection.update(id, { notes: "x".repeat(501) })).rejects.toMatchObject({ code: "invalid" });
-    await expect(collection.update(id, { status: "finished" })).rejects.toMatchObject({ code: "invalid" });
+    await expect(collection.update(id, { notes: "x".repeat(501) })).rejects.toMatchObject({
+      code: "invalid",
+      message: "Notes cannot exceed 500 characters",
+    });
+    await expect(collection.update(id, { notes: 42 })).rejects.toMatchObject({
+      code: "invalid",
+      message: "Notes must be text",
+    });
+    await expect(collection.update(id, { status: "finished" })).rejects.toMatchObject(invalidStatus);
+    await expect(collection.update(id, { notes: "x".repeat(500) })).resolves.toMatchObject({
+      notes: "x".repeat(500),
+    });
+  });
+
+  describe("rejects a Rating that is not a whole number from 0 to 10, with a clear message", () => {
+    it.each([7.5, -1, 11, "7", true])("rejects %j", async (rating) => {
+      const userId = newUserId();
+      const game = await addGame(userId, 1, "Alpha", "playing", { rating: 4 });
+      const collection = collectionFor(userId);
+
+      await expect(collection.update(String(game._id), { rating })).rejects.toMatchObject({
+        code: "invalid",
+        message: "Rating must be a whole number from 0 to 10, or Not rated",
+      });
+      expect((await collection.list({})).games[0].rating).toBe(4);
+    });
+  });
+
+  describe("reports a Game that does not exist as not found", () => {
+    it.each([
+      ["an id no Game has", () => new mongoose.Types.ObjectId().toString()],
+      ["a malformed id", () => "not-an-id"],
+    ])("for %s", async (_label, makeId) => {
+      const collection = collectionFor(newUserId());
+      const notFound = { code: "not_found", message: "Game not found" };
+
+      await expect(collection.update(makeId(), { rating: 5 })).rejects.toMatchObject(notFound);
+      await expect(collection.remove(makeId())).rejects.toMatchObject(notFound);
+    });
   });
 
   it("updates and clears a Rating", async () => {

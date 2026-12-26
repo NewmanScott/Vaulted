@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { config } from "../../config/env.ts";
 import { isDatabaseConnected } from "../database.ts";
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
-import { GAME_STATUSES, NOTES_MAX_LENGTH, type GameStatus } from "../../src/types.ts";
+import { GAME_STATUSES, NOTES_MAX_LENGTH, RATING_MAX, RATING_MIN, type GameStatus } from "../../src/types.ts";
 
 const gameSchema = new mongoose.Schema(
   {
@@ -10,7 +10,7 @@ const gameSchema = new mongoose.Schema(
     igdbId: { type: Number, required: true },
     title: { type: String, required: true },
     coverUrl: { type: String },
-    rating: { type: Number, default: null, min: 0, max: 10 },
+    rating: { type: Number, default: null, min: RATING_MIN, max: RATING_MAX },
     notes: { type: String, default: "", maxlength: NOTES_MAX_LENGTH },
     status: { type: String, enum: [...GAME_STATUSES], default: "playing" },
     addedAt: { type: Date, default: Date.now },
