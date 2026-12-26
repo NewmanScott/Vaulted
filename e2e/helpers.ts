@@ -145,7 +145,7 @@ export async function editGame(
   title: string,
   updates: { rating?: number | null; status?: GameStatus; notes?: string }
 ) {
-  await page.getByRole("button", { name: "All Games" }).click();
+  await page.getByLabel("Filter by status").getByRole("button", { name: "All Games" }).click();
   await page.getByRole("button", { name: `Edit ${title}` }).click();
 
   const editModal = page.getByRole("dialog").filter({

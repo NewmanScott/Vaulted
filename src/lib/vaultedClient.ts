@@ -73,7 +73,7 @@ export function createVaultedClient({ fetch, getToken, onSessionExpired }: Vault
     method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
     failure: Failure,
-    options: { query?: Record<string, string | number>; body?: unknown } = {}
+    options: { query?: Record<string, string | number>; body?: unknown; keepalive?: boolean } = {}
   ): Promise<T> {
     const headers = new Headers();
     const token = getToken();
@@ -94,7 +94,7 @@ export function createVaultedClient({ fetch, getToken, onSessionExpired }: Vault
 
     let response: Response;
     try {
-      response = await fetch(url, { method, headers, body });
+      response = await fetch(url, { method, headers, body, ...(options.keepalive ? { keepalive: true } : {}) });
     } catch {
       throw new VaultedClientError(null, UNREACHABLE);
     }
@@ -141,10 +141,11 @@ export function createVaultedClient({ fetch, getToken, onSessionExpired }: Vault
         request<Game>("PATCH", `/api/games/${encodeURIComponent(id)}`, {
           fallback: "Your changes weren't saved. Try again.",
         }, { body: changes }),
+      // keepalive lets a removal sent as the page closes still reach the server.
       remove: (game: Pick<Game, "_id" | "title">) =>
         request<{ message: string }>("DELETE", `/api/games/${encodeURIComponent(game._id)}`, {
           fallback: `${game.title} wasn't removed. Try again.`,
-        }).then(() => undefined),
+        }, { keepalive: true }).then(() => undefined),
       stats: async (): Promise<CollectionStats> => {
         const data = await request<unknown>("GET", "/api/games/stats", {
           fallback: "Your stats couldn't be loaded. Try again.",

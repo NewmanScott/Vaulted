@@ -17,6 +17,9 @@ export function useCollectionView(signedIn: boolean) {
     () => ({ search, sort, order, status, page, limit }),
     [search, sort, order, status, page, limit]
   );
+  // Callers may hold refresh across renders (an Undo window outlives several), so it reads the query from here.
+  const latestQuery = useRef(query);
+  latestQuery.current = query;
 
   // Only the newest load may change the view, so a slow answer to an old query is dropped.
   const latestLoad = useRef(0);
@@ -62,7 +65,7 @@ export function useCollectionView(signedIn: boolean) {
   );
 
   /** Loads the current query again now, after the Collection changed. */
-  const refresh = useCallback(() => load(query), [load, query]);
+  const refresh = useCallback(() => load(latestQuery.current), [load]);
 
   /**
    * Shows a Game the user just added: its Status filter, page 1, loaded now. Loads even when

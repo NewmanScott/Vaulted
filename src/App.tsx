@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { MotionConfig } from "motion/react";
-import { LOGOUT_EVENT, vaulted } from "./lib/vaultedClient";
+import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { useCollectionView } from "./lib/useCollectionView";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import {
@@ -22,6 +22,13 @@ import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
+import { Toaster, useToast } from "./components/Toast";
+import { STATUS_OPTIONS } from "./lib/gameStatus";
+
+/** How long a removed Game can be brought back before it is deleted. */
+const UNDO_WINDOW_MS = 6000;
+
+const statusLabel = (status: string) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -35,9 +42,15 @@ export default function App() {
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [gamePendingRemoval, setGamePendingRemoval] = useState<Game | null>(null);
+  /** Games the user removed that the server may still hold: in their Undo window, or being deleted. */
+  const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
+  const toasts = useToast();
 
-  const { view, totalPages, actions: collection } = useCollectionView(!authLoading && user !== null);
-  const { games, total, page, search, sort, order, limit, status: statusFilter, loading, error } = view;
+  const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
+  const { page, search, sort, order, limit, status: statusFilter, loading, error } = view;
+  const games = view.games.filter((game) => !hiddenIds.has(game._id));
+  const total = view.total - (view.games.length - games.length);
+  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   const loadSession = useCallback(async () => {
     const token = getToken();
@@ -91,7 +104,15 @@ export default function App() {
 
   const loadStats = useCallback(() => vaulted.games.stats(), []);
 
+  // Leaving the page ends any Undo window now, so the removal is sent while the page can still send it.
+  useEffect(() => {
+    window.addEventListener("pagehide", toasts.flush);
+    return () => window.removeEventListener("pagehide", toasts.flush);
+  }, [toasts.flush]);
+
   const handleLogout = () => {
+    // Settles a pending removal while the token is still there to send it with.
+    toasts.flush();
     clearToken();
     setUser(null);
     setIsAddModalOpen(false);
@@ -104,6 +125,7 @@ export default function App() {
 
   const handleAddGame = async (gameData: IGDBGame) => {
     const status = gameData.status ?? "playing";
+    const filterChanges = statusFilter !== status;
     await vaulted.games.add({
       igdbId: gameData.igdbId,
       title: gameData.title,
@@ -112,19 +134,59 @@ export default function App() {
       status,
     });
     setIsAddModalOpen(false);
+    toasts.show(
+      filterChanges
+        ? {
+            message: `Added ${gameData.title}. Showing ${statusLabel(status)}.`,
+            action: { label: "All Games", onAction: () => collection.filterByStatus("all") },
+          }
+        : { message: `Added ${gameData.title} to ${statusLabel(status)}.` }
+    );
     await collection.showAddedGame(status);
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
-    await vaulted.games.update(id, updates);
+    const saved = await vaulted.games.update(id, updates);
     setIsEditModalOpen(false);
+    toasts.show({ message: `Saved ${saved.title}.` });
     setSelectedGame(null);
     await collection.refresh();
   };
 
-  const handleRemoveGame = async (game: Game) => {
-    await vaulted.games.remove(game);
-    await collection.refresh();
+  /** Sends the delete once the Undo window closes. If it fails, the refresh brings the Game back. */
+  const commitRemoval = async (game: Game) => {
+    try {
+      await vaulted.games.remove(game);
+    } catch (err) {
+      toasts.show({
+        tone: "error",
+        message: err instanceof VaultedClientError ? err.message : `${game.title} wasn't removed. Try again.`,
+      });
+    } finally {
+      await collection.refresh();
+      unhide(game._id);
+    }
+  };
+
+  const hide = (id: string) => setHiddenIds((ids) => new Set(ids).add(id));
+  const unhide = (id: string) =>
+    setHiddenIds((ids) => {
+      const next = new Set(ids);
+      next.delete(id);
+      return next;
+    });
+
+  const handleRemoveGame = (game: Game) => {
+    hide(game._id);
+    toasts.show({
+      message: `Removed ${game.title}.`,
+      duration: UNDO_WINDOW_MS,
+      action: {
+        label: "Undo",
+        onAction: () => unhide(game._id),
+      },
+      onExpire: () => void commitRemoval(game),
+    });
   };
 
   if (authLoading) {
@@ -248,6 +310,7 @@ export default function App() {
           onConfirm={handleRemoveGame}
         />
       )}
+      <Toaster toast={toasts.toast} onSettle={toasts.settle} />
     </div>
     </MotionConfig>
   );
