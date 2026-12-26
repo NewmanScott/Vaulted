@@ -2,8 +2,7 @@ import mongoose from "mongoose";
 import { config } from "../../config/env.ts";
 import { isDatabaseConnected } from "../database.ts";
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
-import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
-import { GAME_STATUSES, NOTES_MAX_LENGTH } from "../../src/types.ts";
+import { GAME_STATUSES, NOTES_MAX_LENGTH, type GameStatus } from "../../src/types.ts";
 
 const gameSchema = new mongoose.Schema(
   {
@@ -38,7 +37,7 @@ export function toGame(doc: Record<string, unknown>) {
     coverUrl: toCoverUrl(doc.coverUrl ?? doc.cover ?? doc.image ?? null),
     rating: doc.rating ?? null,
     notes: (doc.notes ?? doc.description ?? "").toString().slice(0, NOTES_MAX_LENGTH),
-    status: isValidGameStatus(doc.status) ? doc.status : "playing",
+    status: doc.status as GameStatus,
     releaseYear: doc.releaseYear ?? doc.year ?? null,
     addedAt: doc.addedAt ?? doc.createdAt,
     createdAt: doc.createdAt,

@@ -5,8 +5,9 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { config, validateConfig } from "./config/env.ts";
 import { createApp } from "./server/app.ts";
+import { migrateMissingStatuses } from "./server/collection/collection.ts";
 import { ensureGameIndexes } from "./server/collection/gameModel.ts";
-import { connectDatabase } from "./server/database.ts";
+import { connectDatabase, isDatabaseConnected } from "./server/database.ts";
 
 const PORT = Number(process.env.PORT) || 3000;
 
@@ -16,6 +17,12 @@ async function startServer() {
 
   await connectDatabase();
   await ensureGameIndexes();
+  if (isDatabaseConnected()) {
+    const migrated = await migrateMissingStatuses();
+    if (migrated > 0) {
+      console.log(`Gave ${migrated} Game(s) saved before Status existed the Status Playing`);
+    }
+  }
 
   const app = createApp();
 
