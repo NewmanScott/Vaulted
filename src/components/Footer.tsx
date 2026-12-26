@@ -6,7 +6,7 @@ interface FooterProps {
   total: number;
   totalPages: number;
   limit: number;
-  setPage: (p: number | ((prev: number) => number)) => void;
+  onGoToPage: (page: number) => void;
 }
 
 function getVisiblePages(current: number, total: number, max = 5): number[] {
@@ -25,7 +25,7 @@ function getVisiblePages(current: number, total: number, max = 5): number[] {
   return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 }
 
-export function Footer({ page, total, totalPages, limit, setPage }: FooterProps) {
+export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterProps) {
   const visiblePages = getVisiblePages(page, totalPages);
 
   return (
@@ -40,7 +40,7 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
       <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
         <button
           type="button"
-          onClick={() => setPage((p) => Math.max(1, (p as number) - 1))}
+          onClick={() => onGoToPage(Math.max(1, page - 1))}
           disabled={page <= 1}
           className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
           aria-label="Previous page"
@@ -53,7 +53,7 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
             <button
               key={pNum}
               type="button"
-              onClick={() => setPage(pNum)}
+              onClick={() => onGoToPage(pNum)}
               aria-current={page === pNum ? "page" : undefined}
               aria-label={`Page ${pNum}`}
               className={cn(
@@ -68,7 +68,7 @@ export function Footer({ page, total, totalPages, limit, setPage }: FooterProps)
 
         <button
           type="button"
-          onClick={() => setPage((p) => Math.min(totalPages, (p as number) + 1))}
+          onClick={() => onGoToPage(Math.min(totalPages, page + 1))}
           disabled={page >= totalPages}
           className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
           aria-label="Next page"

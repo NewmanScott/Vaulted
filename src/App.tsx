@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { MotionConfig } from "motion/react";
-import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
+import { LOGOUT_EVENT, vaulted } from "./lib/vaultedClient";
+import { useCollectionView } from "./lib/useCollectionView";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import {
   AuthSession,
@@ -10,9 +11,6 @@ import {
   User,
   UserProfile,
   ViewMode,
-  SortOption,
-  SortOrder,
-  StatusFilter,
 } from "./types";
 import { AddGameModal } from "./components/AddGameModal";
 import { EditGameModal } from "./components/EditGameModal";
@@ -25,25 +23,10 @@ import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 
-type FetchGamesOptions = {
-  page?: number;
-  status?: StatusFilter;
-};
-
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [games, setGames] = useState<Game[]>([]);
-  const [loading, setLoading] = useState(false);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [search, setSearch] = useState("");
-  const [sort, setSort] = useState<SortOption>("addedAt");
-  const [order, setOrder] = useState<SortOrder>("desc");
   const [viewMode, setViewMode] = useState<ViewMode>("grid");
-  const [limit, setLimit] = useState(10);
-  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
-  const [error, setError] = useState<string | null>(null);
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -53,42 +36,8 @@ export default function App() {
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [gamePendingRemoval, setGamePendingRemoval] = useState<Game | null>(null);
 
-  const fetchGames = useCallback(
-    async (overrides?: FetchGamesOptions) => {
-      if (!getToken()) {
-        setGames([]);
-        setTotal(0);
-        setLoading(false);
-        return;
-      }
-
-      const nextPage = overrides?.page ?? page;
-      const nextStatus = overrides?.status ?? statusFilter;
-
-      setLoading(true);
-      setError(null);
-      try {
-        const data = await vaulted.games.list({
-          page: nextPage,
-          search,
-          sort,
-          order,
-          limit,
-          status: nextStatus,
-        });
-        setGames(data.games);
-        setTotal(data.total);
-      } catch (err) {
-        console.error("Failed to fetch games:", err);
-        if (!(err instanceof VaultedClientError && err.status === 401)) {
-          setError(err instanceof VaultedClientError ? err.message : "Your games couldn't be loaded. Try again.");
-        }
-      } finally {
-        setLoading(false);
-      }
-    },
-    [page, search, sort, order, limit, statusFilter]
-  );
+  const { view, totalPages, actions: collection } = useCollectionView(!authLoading && user !== null);
+  const { games, total, page, search, sort, order, limit, status: statusFilter, loading, error } = view;
 
   const loadSession = useCallback(async () => {
     const token = getToken();
@@ -113,34 +62,14 @@ export default function App() {
   }, [loadSession]);
 
   useEffect(() => {
-    const onLogout = () => {
-      setUser(null);
-      setGames([]);
-      setTotal(0);
-    };
+    const onLogout = () => setUser(null);
     window.addEventListener(LOGOUT_EVENT, onLogout);
     return () => window.removeEventListener(LOGOUT_EVENT, onLogout);
   }, []);
 
-  useEffect(() => {
-    if (authLoading) return;
-    if (!user) {
-      setGames([]);
-      setTotal(0);
-      setLoading(false);
-      return;
-    }
-    const timer = setTimeout(() => {
-      fetchGames();
-    }, 300);
-    return () => clearTimeout(timer);
-  }, [fetchGames, user, authLoading]);
-
   const startSession = (session: AuthSession) => {
     setToken(session.token);
     setUser({ id: session.user.id, username: session.user.username });
-    setPage(1);
-    setError(null);
   };
 
   const handleLogin = async (username: string, password: string) => {
@@ -165,8 +94,6 @@ export default function App() {
   const handleLogout = () => {
     clearToken();
     setUser(null);
-    setGames([]);
-    setTotal(0);
     setIsAddModalOpen(false);
     setIsProfileModalOpen(false);
     setIsStatsModalOpen(false);
@@ -185,24 +112,20 @@ export default function App() {
       status,
     });
     setIsAddModalOpen(false);
-    setStatusFilter(status);
-    setPage(1);
-    await fetchGames({ page: 1, status });
+    collection.showAddedGame(status);
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
     await vaulted.games.update(id, updates);
     setIsEditModalOpen(false);
     setSelectedGame(null);
-    await fetchGames();
+    await collection.refresh();
   };
 
   const handleRemoveGame = async (game: Game) => {
     await vaulted.games.remove(game);
-    await fetchGames();
+    await collection.refresh();
   };
-
-  const totalPages = Math.max(1, Math.ceil(total / limit));
 
   if (authLoading) {
     return (
@@ -218,8 +141,7 @@ export default function App() {
       <div className="sticky top-0 z-50">
       <Header
         search={search}
-        setSearch={setSearch}
-        setPage={setPage}
+        onSearch={collection.search}
         user={user}
         onLoginClick={() => setIsAuthModalOpen(true)}
         onAddClick={() => setIsAddModalOpen(true)}
@@ -230,16 +152,14 @@ export default function App() {
 
       <SubNavigation
         viewMode={viewMode}
-        setViewMode={setViewMode}
+        onViewModeChange={setViewMode}
         sort={sort}
         order={order}
-        setSort={setSort}
-        setOrder={setOrder}
-        setPage={setPage}
+        onSortBy={collection.sortBy}
         limit={limit}
-        setLimit={setLimit}
+        onPageSizeChange={collection.setPageSize}
         statusFilter={statusFilter}
-        setStatusFilter={setStatusFilter}
+        onFilterByStatus={collection.filterByStatus}
       />
       </div>
 
@@ -253,7 +173,7 @@ export default function App() {
               <span>{error}</span>
               <button
                 type="button"
-                onClick={() => setError(null)}
+                onClick={collection.dismissError}
                 className="inline-flex min-h-10 shrink-0 items-center rounded-md px-3 text-[10px] font-bold uppercase tracking-widest transition-colors hover:bg-danger/10 hover:text-white"
               >
                 Dismiss
@@ -277,7 +197,7 @@ export default function App() {
       </main>
 
       {user && (
-        <Footer page={page} total={total} totalPages={totalPages} setPage={setPage} limit={limit} />
+        <Footer page={page} total={total} totalPages={totalPages} onGoToPage={collection.goToPage} limit={limit} />
       )}
 
       <AuthModal

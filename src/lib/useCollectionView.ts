@@ -1,0 +1,74 @@
+import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { vaulted, VaultedClientError } from "./vaultedClient";
+import { collectionViewReducer, initialCollectionView } from "./collectionView";
+import type { CollectionQuery, GameStatus, SortOption, SortOrder, StatusFilter } from "../types";
+
+const SEARCH_DEBOUNCE_MS = 300;
+const LOAD_FAILED = "Your games couldn't be loaded. Try again.";
+
+/**
+ * The collection view: the query the user has chosen and the page of Games it loads.
+ * Loads while `signedIn`; when it stops being, the view goes back to its initial state.
+ */
+export function useCollectionView(signedIn: boolean) {
+  const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView);
+  const { search, sort, order, status, page, limit } = view;
+  const query = useMemo<CollectionQuery>(
+    () => ({ search, sort, order, status, page, limit }),
+    [search, sort, order, status, page, limit]
+  );
+
+  // Only the newest load may change the view, so a slow answer to an old query is dropped.
+  const latestLoad = useRef(0);
+
+  const load = useCallback(async (query: CollectionQuery) => {
+    const thisLoad = ++latestLoad.current;
+    dispatch({ type: "loadStarted" });
+    try {
+      const { games, total } = await vaulted.games.list(query);
+      if (thisLoad === latestLoad.current) dispatch({ type: "loaded", games, total });
+    } catch (err) {
+      if (thisLoad !== latestLoad.current) return;
+      console.error("Failed to fetch games:", err);
+      if (err instanceof VaultedClientError && err.status === 401) {
+        // The session expired: the client has already logged the user out.
+        dispatch({ type: "loggedOut" });
+      } else {
+        dispatch({ type: "loadFailed", error: err instanceof VaultedClientError ? err.message : LOAD_FAILED });
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!signedIn) {
+      latestLoad.current++;
+      dispatch({ type: "loggedOut" });
+      return;
+    }
+    const timer = setTimeout(() => load(query), SEARCH_DEBOUNCE_MS);
+    return () => clearTimeout(timer);
+  }, [signedIn, query, load]);
+
+  const actions = useMemo(
+    () => ({
+      search: (search: string) => dispatch({ type: "searched", search }),
+      sortBy: (sort: SortOption, order: SortOrder) => dispatch({ type: "sortedBy", sort, order }),
+      filterByStatus: (status: StatusFilter) => dispatch({ type: "filteredByStatus", status }),
+      setPageSize: (limit: number) => dispatch({ type: "pageSizeChanged", limit }),
+      goToPage: (page: number) => dispatch({ type: "wentToPage", page }),
+      /** Show a Game the user just added: its Status filter, page 1. */
+      showAddedGame: (status: GameStatus) => dispatch({ type: "gameAdded", status }),
+      dismissError: () => dispatch({ type: "errorDismissed" }),
+    }),
+    []
+  );
+
+  /** Loads the current query again now, after the Collection changed. */
+  const refresh = useCallback(() => load(query), [load, query]);
+
+  const totalPages = Math.max(1, Math.ceil(view.total / view.limit));
+
+  return { view, totalPages, actions: { ...actions, refresh } };
+}
+
+export type CollectionViewActions = ReturnType<typeof useCollectionView>["actions"];
