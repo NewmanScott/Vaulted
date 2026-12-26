@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { useCollectionView } from "./lib/useCollectionView";
@@ -7,6 +7,7 @@ import {
   AuthSession,
   Game,
   GameChanges,
+  GameStatus,
   IGDBGame,
   User,
   UserProfile,
@@ -45,6 +46,8 @@ export default function App() {
   /** Games the user removed that the server may still hold: in their Undo window, or being deleted. */
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const toasts = useToast();
+  /** Games added since Add Game last opened, for the summary when it closes. */
+  const addedThisVisit = useRef<{ title: string; status: GameStatus }[]>([]);
 
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
   const { page, search, sort, order, limit, status: statusFilter, loading, error } = view;
@@ -116,6 +119,7 @@ export default function App() {
     clearToken();
     setUser(null);
     setIsAddModalOpen(false);
+    addedThisVisit.current = [];
     setIsProfileModalOpen(false);
     setIsStatsModalOpen(false);
     setIsEditModalOpen(false);
@@ -125,7 +129,6 @@ export default function App() {
 
   const handleAddGame = async (gameData: IGDBGame) => {
     const status = gameData.status ?? "playing";
-    const filterChanges = statusFilter !== status;
     await vaulted.games.add({
       igdbId: gameData.igdbId,
       title: gameData.title,
@@ -133,16 +136,35 @@ export default function App() {
       releaseYear: gameData.releaseYear,
       status,
     });
+    addedThisVisit.current.push({ title: gameData.title, status });
+  };
+
+  /** Closing Add Game shows what was added in that visit: one toast, and a view that includes it all. */
+  const handleCloseAddModal = () => {
     setIsAddModalOpen(false);
-    toasts.show(
-      filterChanges
-        ? {
-            message: `Added ${gameData.title}. Showing ${statusLabel(status)}.`,
-            action: { label: "All Games", onAction: () => collection.filterByStatus("all") },
-          }
-        : { message: `Added ${gameData.title} to ${statusLabel(status)}.` }
-    );
-    await collection.showAddedGame(status);
+    const added = addedThisVisit.current;
+    addedThisVisit.current = [];
+    if (added.length === 0) return;
+
+    const what = added.length === 1 ? added[0].title : `${added.length} Games`;
+    const statuses = new Set(added.map((game) => game.status));
+    const allGames = { label: "All Games", onAction: () => collection.filterByStatus("all") };
+
+    if (statuses.size === 1) {
+      const [status] = statuses;
+      toasts.show(
+        statusFilter !== status
+          ? { message: `Added ${what}. Showing ${statusLabel(status)}.`, action: allGames }
+          : { message: `Added ${what} to ${statusLabel(status)}.` }
+      );
+      void collection.showAddedGame(status);
+    } else if (statusFilter === "all") {
+      toasts.show({ message: `Added ${what}.` });
+      void collection.refresh();
+    } else {
+      toasts.show({ message: `Added ${what}. Showing All Games.` });
+      collection.filterByStatus("all");
+    }
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
@@ -301,7 +323,7 @@ export default function App() {
       {user && (
         <AddGameModal
           isOpen={isAddModalOpen}
-          onClose={() => setIsAddModalOpen(false)}
+          onClose={handleCloseAddModal}
           onAdd={handleAddGame}
           defaultStatus="playing"
         />

@@ -489,3 +489,27 @@ describe("add, update and remove", () => {
     expect((await collectionFor(userId).list({})).total).toBe(0);
   });
 });
+
+describe("statusesOf", () => {
+  it("names the Status of each Catalog id already in the Collection, and skips the rest", async () => {
+    const userId = newUserId();
+    await addGame(userId, 1, "Alpha", "backlog");
+    await addGame(userId, 2, "Beta", "complete");
+    await addGame(newUserId(), 3, "Someone else's", "playing");
+
+    const found = await collectionFor(userId).statusesOf([1, 2, 3, 4]);
+
+    expect(found.sort((a, b) => a.igdbId - b.igdbId)).toEqual([
+      { igdbId: 1, status: "backlog" },
+      { igdbId: 2, status: "complete" },
+    ]);
+  });
+
+  it("answers nothing for no ids, and ignores ids that are not Catalog ids", async () => {
+    const userId = newUserId();
+    await addGame(userId, 1, "Alpha", "playing");
+
+    await expect(collectionFor(userId).statusesOf([])).resolves.toEqual([]);
+    await expect(collectionFor(userId).statusesOf(["1", -1, 1.5, { $gt: 0 }])).resolves.toEqual([]);
+  });
+});

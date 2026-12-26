@@ -83,6 +83,23 @@ describe("requests", () => {
     });
     expect(new Headers(calls[0].init.headers).get("Authorization")).toBe("Bearer tok");
   });
+
+  it("asks which Catalog titles are already in the Collection", async () => {
+    const statuses = [{ igdbId: 7, status: "backlog" }];
+    const { client, calls } = clientAnswering(() => json(200, statuses));
+
+    await expect(client.games.statusesOf([7, 8])).resolves.toEqual(statuses);
+    const url = new URL(calls[0].url, "http://vaulted.test");
+    expect(url.pathname).toBe("/api/games/statuses");
+    expect(url.searchParams.get("igdbIds")).toBe("7,8");
+  });
+
+  it("asks nothing when there are no Catalog titles", async () => {
+    const { client, calls } = clientAnswering(() => json(200, []));
+
+    await expect(client.games.statusesOf([])).resolves.toEqual([]);
+    expect(calls).toHaveLength(0);
+  });
 });
 
 describe("error messages", () => {

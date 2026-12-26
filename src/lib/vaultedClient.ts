@@ -6,6 +6,7 @@ import type {
   AuthSession,
   CollectionQuery,
   CollectionStats,
+  CollectionStatus,
   Game,
   GameChanges,
   GamePage,
@@ -146,6 +147,13 @@ export function createVaultedClient({ fetch, getToken, onSessionExpired }: Vault
         request<{ message: string }>("DELETE", `/api/games/${encodeURIComponent(game._id)}`, {
           fallback: `${game.title} wasn't removed. Try again.`,
         }, { keepalive: true }).then(() => undefined),
+      /** Which of these Catalog titles are already in the Collection, and with what Status. */
+      statusesOf: async (igdbIds: readonly number[]): Promise<CollectionStatus[]> => {
+        if (igdbIds.length === 0) return [];
+        return request<CollectionStatus[]>("GET", "/api/games/statuses", {
+          fallback: "Your Collection couldn't be checked. Try again.",
+        }, { query: { igdbIds: igdbIds.join(",") } });
+      },
       stats: async (): Promise<CollectionStats> => {
         const data = await request<unknown>("GET", "/api/games/stats", {
           fallback: "Your stats couldn't be loaded. Try again.",
