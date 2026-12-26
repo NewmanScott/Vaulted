@@ -73,7 +73,7 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md">
       <div className="p-6 sm:p-10">
-        <ModalHeader onClose={onClose}>Vault Access</ModalHeader>
+        <ModalHeader onClose={onClose}>Your Account</ModalHeader>
 
         <div className="mb-8 flex gap-2 rounded-full border border-white/5 bg-white/5 p-1">
           <button
