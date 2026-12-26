@@ -57,8 +57,29 @@ export async function retrieveGameFromSearch(page: Page, query: string, title: s
 
   expect(response.ok(), await response.text()).toBeTruthy();
 
-  await expect(page.getByRole("heading", { name: "Add Game" })).toBeHidden({ timeout: 15_000 });
+  await expectAddedInPalette(page, title);
+  await finishAddingGames(page);
   await expect(page.getByRole("heading", { name: title, level: 3 })).toBeVisible({ timeout: 15_000 });
+}
+
+/** The palette stays open after an Add, marking that row Added. */
+export async function expectAddedInPalette(page: Page, title: string) {
+  await expect(page.getByRole("button", { name: `${title} added to collection` })).toHaveText("Added ✓");
+  await expect(page.getByRole("heading", { name: "Add Game" })).toBeVisible();
+}
+
+/** Closes Add Game with its Done button. */
+export async function finishAddingGames(page: Page) {
+  await page.getByRole("dialog").getByRole("button", { name: "Done", exact: true }).click();
+  await expect(page.getByRole("heading", { name: "Add Game" })).toBeHidden({ timeout: 15_000 });
+}
+
+/** One search result's row in the Add Game palette. */
+export function searchResultRow(page: Page, title: string) {
+  return page
+    .getByRole("dialog")
+    .locator("div.grid")
+    .filter({ has: page.getByRole("heading", { name: title, exact: true, level: 3 }) });
 }
 
 export function statusTab(page: Page, label: string) {
@@ -137,7 +158,8 @@ export async function addGameWithStatus(page: Page, title: string, status: GameS
   ]);
 
   expect(response.ok(), await response.text()).toBeTruthy();
-  await expect(page.getByRole("heading", { name: "Add Game" })).toBeHidden({ timeout: 15_000 });
+  await expectAddedInPalette(page, title);
+  await finishAddingGames(page);
 }
 
 export async function editGame(
@@ -154,8 +176,8 @@ export async function editGame(
   await expect(editModal.getByRole("button", { name: "Save Changes" })).toBeVisible();
 
   if (updates.rating !== undefined) {
-    const ratingButton = updates.rating === null ? "NR" : String(updates.rating);
-    await editModal.getByRole("button", { name: ratingButton, exact: true }).click();
+    const ratingButton = updates.rating === null ? "Not rated" : `Rating ${updates.rating} of 10`;
+    await editModal.getByRole("radio", { name: ratingButton, exact: true }).click();
   }
 
   if (updates.status) {

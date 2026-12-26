@@ -88,6 +88,9 @@ const statusLabels = STATUS_OPTIONS.map((option) => option.label);
 
 const RATING_MESSAGE = `Rating must be a whole number from ${RATING_MIN} to ${RATING_MAX}, or ${NOT_RATED_LABEL}`;
 const STATUS_MESSAGE = `Status must be ${statusLabels.slice(0, -1).join(", ")} or ${statusLabels.at(-1)}`;
+/** More than any one Catalog search answers. */
+export const MAX_STATUS_LOOKUP = 100;
+
 const NOT_FOUND_MESSAGE = "Game not found";
 const DUPLICATE_MESSAGE = "This game is already in your collection";
 
@@ -156,6 +159,17 @@ export function collectionFor(userId: string) {
         }
         throw error;
       }
+    },
+
+    /**
+     * The Status of each of these Catalog ids that is already in the Collection; ids not in it are left out.
+     * Anything that isn't a Catalog id is ignored, and at most MAX_STATUS_LOOKUP ids are looked up.
+     */
+    async statusesOf(igdbIds: readonly unknown[]): Promise<{ igdbId: number; status: GameStatus }[]> {
+      const ids = igdbIds.filter(isCatalogId).slice(0, MAX_STATUS_LOOKUP);
+      if (ids.length === 0) return [];
+      const docs = await GameModel.find({ userId, igdbId: { $in: ids } }).select("igdbId status").lean();
+      return docs.map((doc) => ({ igdbId: doc.igdbId as number, status: doc.status as GameStatus }));
     },
 
     async update(id: string, changes: GameChanges) {

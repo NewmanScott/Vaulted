@@ -24,8 +24,8 @@ export function NavSelect({ value, onChange, options, ariaLabel, className }: Na
         className={cn(
           "w-full appearance-none cursor-pointer",
           "bg-white/5 border border-white/10 rounded-lg",
-          "min-h-10 pl-3 pr-8",
-          "text-[10px] font-bold uppercase tracking-widest text-ink/85",
+          "min-h-12 pl-3 pr-8",
+          "text-xs font-bold uppercase tracking-widest text-ink/85",
           "hover:text-white hover:border-white/20 hover:bg-white/[0.07]",
           "focus:border-white/30 focus:bg-white/[0.07]",
           "transition-colors",

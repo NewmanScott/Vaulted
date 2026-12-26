@@ -62,7 +62,7 @@ function UserMenu({
         type="button"
         onClick={() => setMenuOpen((open) => !open)}
         className={cn(
-          "min-h-10 max-w-[7rem] truncate rounded-full px-3 text-[10px] font-bold uppercase tracking-widest transition-colors sm:max-w-[10rem] sm:px-3",
+          "min-h-11 max-w-[7rem] truncate rounded-full px-3 text-xs font-bold uppercase tracking-widest transition-colors sm:max-w-[10rem] sm:px-3",
           menuOpen ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
         )}
         aria-expanded={menuOpen}
@@ -84,7 +84,7 @@ function UserMenu({
               setMenuOpen(false);
               onProfileClick();
             }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-[10px] font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
+            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
           >
             <User className="size-3.5" aria-hidden />
             Profile
@@ -96,7 +96,7 @@ function UserMenu({
               setMenuOpen(false);
               onStatsClick();
             }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-[10px] font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
+            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
           >
             <BarChart2 className="size-3.5" aria-hidden />
             Stats
@@ -108,7 +108,7 @@ function UserMenu({
               setMenuOpen(false);
               onLogout();
             }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-[10px] font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
+            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
           >
             <LogOut className="size-3.5" aria-hidden />
             Logout
@@ -152,7 +152,7 @@ export function Header({
               value={search}
               onChange={(e) => onSearch(e.target.value)}
               disabled={!user}
-              className="w-full rounded-lg border border-white/10 bg-white/5 min-h-10 py-2 pl-10 pr-4 text-sm transition-colors placeholder:text-subtle focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
+              className="w-full rounded-lg border border-white/10 bg-white/5 min-h-11 py-2 pl-10 pr-4 text-sm transition-colors placeholder:text-subtle focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
             />
           </div>
         </div>
@@ -170,7 +170,7 @@ export function Header({
                 type="button"
                 onClick={onAddClick}
                 aria-label="Add Game"
-                className="inline-flex min-h-10 items-center gap-1.5 rounded-lg bg-white px-4 text-[10px] font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:px-5 sm:text-xs"
+                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:px-5"
               >
                 <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
                 <span className="sm:hidden">Add</span>
@@ -181,7 +181,7 @@ export function Header({
             <button
               type="button"
               onClick={onLoginClick}
-              className="inline-flex min-h-10 items-center rounded-lg bg-white px-5 text-[10px] font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:text-xs"
+              className="inline-flex min-h-11 items-center rounded-lg bg-white px-5 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200"
             >
               Login
             </button>
@@ -199,7 +199,7 @@ export function Header({
             value={search}
             onChange={(e) => onSearch(e.target.value)}
             disabled={!user}
-            className="w-full rounded-lg border border-white/10 bg-white/5 min-h-10 py-2 pl-10 pr-4 text-sm transition-colors focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
+            className="w-full rounded-lg border border-white/10 bg-white/5 min-h-11 py-2 pl-10 pr-4 text-sm transition-colors focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
       </div>

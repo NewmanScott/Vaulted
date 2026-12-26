@@ -32,6 +32,17 @@ export function collectionRoutes(): Router {
     }
   });
 
+  // ?igdbIds=1,2,3 → the Status of each of those Catalog titles already in the Collection.
+  router.get("/statuses", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      const raw = typeof req.query.igdbIds === "string" ? req.query.igdbIds : "";
+      const ids = raw ? raw.split(",").map(Number) : [];
+      res.json(await collectionFor(req.userId!).statusesOf(ids));
+    } catch (error) {
+      sendError(res, error, "GET /api/games/statuses");
+    }
+  });
+
   router.get("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
       res.json(await collectionFor(req.userId!).list(req.query));

@@ -85,6 +85,12 @@ export interface NewGame {
   status: GameStatus;
 }
 
+/** A Catalog title already in the Collection, and its Status there. */
+export interface CollectionStatus {
+  igdbId: number;
+  status: GameStatus;
+}
+
 export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status">>;
 
 /** The signed-in user, as the server describes them. */

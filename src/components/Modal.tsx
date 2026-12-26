@@ -165,10 +165,10 @@ export const fieldInputClass =
   "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white transition-colors focus:border-white/30";
 
 export const primaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-5 text-[10px] font-black uppercase tracking-widest text-black transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-white/60";
+  "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-5 text-xs font-black uppercase tracking-widest text-black transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-white/60";
 
 export const secondaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-white/10 bg-white/5 px-5 text-[10px] font-black uppercase tracking-widest text-muted transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-11 items-center justify-center rounded-full border border-white/10 bg-white/5 px-5 text-xs font-black uppercase tracking-widest text-muted transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
 
 export function FormError({ children }: { children: ReactNode }) {
   return (

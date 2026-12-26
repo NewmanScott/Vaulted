@@ -52,7 +52,7 @@ export function SubNavigation({
                 aria-pressed={statusFilter === tab.value}
                 onClick={() => onFilterByStatus(tab.value)}
                 className={cn(
-                  "inline-flex min-h-9 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors",
+                  "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors",
                   statusFilter === tab.value
                     ? "bg-white/10 text-white"
                     : "text-muted hover:text-white"
@@ -97,7 +97,7 @@ export function SubNavigation({
                 aria-pressed={viewMode === "grid"}
                 onClick={() => onViewModeChange("grid")}
                 className={cn(
-                  "inline-flex size-9 items-center justify-center rounded-md transition-colors",
+                  "inline-flex size-11 items-center justify-center rounded-md transition-colors",
                   viewMode === "grid" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
                 )}
                 aria-label="Grid view"
@@ -109,7 +109,7 @@ export function SubNavigation({
                 aria-pressed={viewMode === "list"}
                 onClick={() => onViewModeChange("list")}
                 className={cn(
-                  "inline-flex size-9 items-center justify-center rounded-md transition-colors",
+                  "inline-flex size-11 items-center justify-center rounded-md transition-colors",
                   viewMode === "list" ? "bg-white/10 text-white" : "text-subtle hover:text-white"
                 )}
                 aria-label="List view"

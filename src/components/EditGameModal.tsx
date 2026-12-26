@@ -7,6 +7,7 @@ import { getRatingTextColor, isRated } from "../lib/rating";
 import { formatRating, formatReleaseYear } from "../lib/format";
 import { StatusSelector } from "./StatusSelector";
 import { RatingSelector } from "./RatingSelector";
+import { NoCover } from "./NoCover";
 import {
   FormError,
   Modal,
@@ -43,6 +44,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const [error, setError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const discardPromptId = useId();
+  const ratingLabelId = useId();
   const keepEditingRef = useRef<HTMLButtonElement>(null);
   /** Where focus was when the user tried to close, to go back to if they keep editing. */
   const focusBeforePrompt = useRef<HTMLElement | null>(null);
@@ -124,9 +126,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 referrerPolicy="no-referrer"
               />
             ) : (
-              <div className="flex h-full w-full items-center justify-center p-1 text-center text-[9px] font-bold uppercase text-subtle">
-                No cover
-              </div>
+              <NoCover iconClassName="size-6" />
             )}
           </div>
           <div className="min-w-0 flex-1">
@@ -150,10 +150,12 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
           </div>
 
           <div className="flex-1 space-y-7 p-5 sm:overflow-y-auto sm:px-8 sm:pb-6 sm:pt-0">
-            <fieldset>
-              <legend className={fieldLabelClass}>Rating</legend>
-              <RatingSelector rating={rating} onChange={setRating} />
-            </fieldset>
+            <div>
+              <p id={ratingLabelId} className={fieldLabelClass}>
+                Rating
+              </p>
+              <RatingSelector rating={rating} onChange={setRating} labelledBy={ratingLabelId} />
+            </div>
 
             <fieldset>
               <legend className={fieldLabelClass}>Status</legend>
@@ -167,7 +169,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 </label>
                 <span
                   id="edit-notes-count"
-                  className={cn("text-[10px] font-bold tabular-nums", atLimit ? "text-warn" : "text-subtle")}
+                  className={cn("text-xs font-bold tabular-nums", atLimit ? "text-warn" : "text-subtle")}
                 >
                   {notes.length}/{NOTES_MAX_LENGTH}
                 </span>
