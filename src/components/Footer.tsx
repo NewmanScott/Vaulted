@@ -9,6 +9,9 @@ interface FooterProps {
   onGoToPage: (page: number) => void;
 }
 
+const arrowClass =
+  "flex h-9 min-w-9 items-center justify-center px-2.5 text-muted transition-colors hover:bg-white/5 hover:text-ink disabled:cursor-not-allowed disabled:text-white/20 disabled:hover:bg-transparent";
+
 function getVisiblePages(current: number, total: number, max = 5): number[] {
   if (total <= max) {
     return Array.from({ length: total }, (_, i) => i + 1);
@@ -27,57 +30,55 @@ function getVisiblePages(current: number, total: number, max = 5): number[] {
 
 export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterProps) {
   const visiblePages = getVisiblePages(page, totalPages);
+  const summary =
+    total === 0
+      ? "No games"
+      : `Showing ${Math.min((page - 1) * limit + 1, total)}–${Math.min(page * limit, total)} of ${total} ${total === 1 ? "game" : "games"}`;
 
   return (
-    <footer className="shrink-0 border-t border-white/10 bg-canvas">
+    <footer className="shrink-0 border-t border-white/5 bg-canvas">
       <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-2 px-4 py-3 sm:h-16 sm:grid-cols-3 sm:px-6 sm:py-0 lg:px-10">
-      <p className="text-center text-[10px] uppercase tracking-widest tabular-nums text-subtle sm:text-left">
-        {total === 0
-          ? "No games"
-          : `Showing ${Math.min((page - 1) * limit + 1, total)}–${Math.min(page * limit, total)} of ${total} ${total === 1 ? "game" : "games"}`}
-      </p>
+        <p className="text-center text-xs tabular-nums text-subtle sm:text-left">{summary}</p>
 
-      <nav className="flex items-center justify-center gap-2" aria-label="Pagination">
-        <button
-          type="button"
-          onClick={() => onGoToPage(Math.max(1, page - 1))}
-          disabled={page <= 1}
-          className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
-          aria-label="Previous page"
-        >
-          <ChevronLeft className="size-4" aria-hidden />
-        </button>
-
-        <div className="flex items-center gap-1">
-          {visiblePages.map((pNum) => (
+        <nav className="flex justify-center" aria-label="Pagination">
+          <div className="flex items-center divide-x divide-white/5 overflow-hidden rounded-lg ring-1 ring-inset ring-white/10">
             <button
-              key={pNum}
               type="button"
-              onClick={() => onGoToPage(pNum)}
-              aria-current={page === pNum ? "page" : undefined}
-              aria-label={`Page ${pNum}`}
-              className={cn(
-                "flex size-10 items-center justify-center rounded text-xs font-bold tabular-nums transition-colors",
-                page === pNum ? "bg-white text-black" : "text-muted hover:bg-white/5 hover:text-white"
-              )}
+              onClick={() => onGoToPage(Math.max(1, page - 1))}
+              disabled={page <= 1}
+              aria-label="Previous page"
+              className={arrowClass}
             >
-              {pNum}
+              <ChevronLeft className="size-4" aria-hidden />
             </button>
-          ))}
-        </div>
+            {visiblePages.map((pNum) => (
+              <button
+                key={pNum}
+                type="button"
+                onClick={() => onGoToPage(pNum)}
+                aria-current={page === pNum ? "page" : undefined}
+                aria-label={`Page ${pNum}`}
+                className={cn(
+                  "flex h-9 min-w-9 items-center justify-center px-2.5 text-xs font-semibold tabular-nums transition-colors",
+                  page === pNum ? "bg-white/10 text-ink" : "text-muted hover:bg-white/5 hover:text-ink"
+                )}
+              >
+                {pNum}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={() => onGoToPage(Math.min(totalPages, page + 1))}
+              disabled={page >= totalPages}
+              aria-label="Next page"
+              className={arrowClass}
+            >
+              <ChevronRight className="size-4" aria-hidden />
+            </button>
+          </div>
+        </nav>
 
-        <button
-          type="button"
-          onClick={() => onGoToPage(Math.min(totalPages, page + 1))}
-          disabled={page >= totalPages}
-          className="flex size-10 items-center justify-center rounded border border-white/10 text-ink transition-colors hover:bg-white/5 disabled:cursor-not-allowed disabled:border-white/5 disabled:text-white/25 disabled:hover:bg-transparent"
-          aria-label="Next page"
-        >
-          <ChevronRight className="size-4" aria-hidden />
-        </button>
-      </nav>
-
-      <div className="hidden sm:block" />
+        <div className="hidden sm:block" />
       </div>
     </footer>
   );

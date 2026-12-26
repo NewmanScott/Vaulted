@@ -32,7 +32,7 @@ test.describe("Games", () => {
 
   test("filters games by status tab", async ({ page }) => {
     await openAddGameModal(page);
-    await page.getByPlaceholder("Search...").fill("Backlog");
+    await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Backlog");
     await expect(page.getByText("Backlog Game", { exact: true })).toBeVisible({ timeout: 10_000 });
     await searchResultStatus(page, "Backlog Game", "backlog").click();
     const retrieve = page.getByRole("button", { name: "Add Backlog Game to collection" });

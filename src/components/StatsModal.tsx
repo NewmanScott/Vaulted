@@ -3,7 +3,7 @@ import { useState, useEffect } from "react";
 import { Loader2 } from "lucide-react";
 import { CollectionStats } from "../types";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
-import { FormError, Modal, ModalHeader, fieldLabelClass } from "./Modal";
+import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
 
 interface StatsModalProps {
   isOpen: boolean;
@@ -12,7 +12,7 @@ interface StatsModalProps {
   onLoad: () => Promise<CollectionStats>;
 }
 
-const statCardClass = "rounded-xl border border-white/5 bg-white/[0.02] px-4 py-4 text-center";
+const statLabelClass = "text-xs font-medium text-subtle";
 
 function formatAverage(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
@@ -44,9 +44,11 @@ export function StatsModal({ isOpen, onClose, onLoad }: StatsModalProps) {
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
-      <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-10">
-        <ModalHeader onClose={onClose}>Stats</ModalHeader>
-
+      <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
+        <div className="mb-6 flex items-center justify-between gap-4">
+          <ModalTitle className="text-base font-semibold normal-case tracking-normal text-ink">Stats</ModalTitle>
+          <ModalCloseButton onClose={onClose} />
+        </div>
         {loading ? (
           <div className="flex flex-col items-center justify-center gap-3 py-16 text-subtle" role="status">
             <Loader2 className="size-6 animate-spin" aria-hidden />
@@ -55,48 +57,42 @@ export function StatsModal({ isOpen, onClose, onLoad }: StatsModalProps) {
         ) : error ? (
           <FormError>{error}</FormError>
         ) : stats ? (
-          <div className="space-y-8">
-            <dl className="grid grid-cols-2 gap-3 sm:gap-4">
+          <div className="space-y-7">
+            <dl className="grid grid-cols-2 gap-3">
               {[
                 ["Total Games", stats.totalGames],
                 ["Average Rating", formatAverage(stats.averageRating)],
                 ["Rated", stats.ratedCount],
                 ["With Notes", stats.withNotesCount],
               ].map(([label, value]) => (
-                <div key={label} className={statCardClass}>
-                  <dt className={fieldLabelClass}>{label}</dt>
-                  <dd>
-                    <p className="text-2xl font-bold tabular-nums text-white">{value}</p>
-                  </dd>
+                <div key={label} className="rounded-lg bg-white/[0.03] px-4 py-3.5 ring-1 ring-inset ring-white/5">
+                  <dt className={statLabelClass}>{label}</dt>
+                  <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{value}</dd>
                 </div>
               ))}
             </dl>
-
             <div>
-              <p className={fieldLabelClass}>By Status</p>
-              <div className="space-y-4">
+              <p className="mb-3 text-xs font-medium text-subtle">By Status</p>
+              <dl className="space-y-3">
                 {STATUS_OPTIONS.map(({ value, label }) => {
                   const count = stats.byStatus[value];
                   const pct = stats.totalGames > 0 ? (count / stats.totalGames) * 100 : 0;
                   return (
-                    <div key={value}>
-                      <div className="mb-1.5 flex items-center justify-between">
-                        <span className="text-[10px] font-bold uppercase tracking-widest text-muted">
-                          {label}
-                        </span>
-                        <span className="text-sm font-bold tabular-nums text-white">{count}</span>
-                      </div>
-                      <div className="h-1.5 overflow-hidden rounded-full bg-white/5" aria-hidden>
-                        <div className="h-full rounded-full bg-white/50" style={{ width: `${pct}%` }} />
-                      </div>
+                    <div key={value} className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
+                      <dt className="text-[13px] text-muted">{label}</dt>
+                      <dd className="flex items-center gap-3">
+                        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/5" aria-hidden>
+                          <div className="h-full rounded-full bg-white/60" style={{ width: `${pct}%` }} />
+                        </div>
+                        <span className="w-8 text-right text-[13px] font-semibold tabular-nums text-ink">{count}</span>
+                      </dd>
                     </div>
                   );
                 })}
-              </div>
+              </dl>
             </div>
-
             {(stats.topRated || stats.bottomRated) && (
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+              <dl className="divide-y divide-white/5 rounded-lg ring-1 ring-inset ring-white/5">
                 {(
                   [
                     ["Top Rated", stats.topRated],
@@ -104,20 +100,18 @@ export function StatsModal({ isOpen, onClose, onLoad }: StatsModalProps) {
                   ] as const
                 ).map(([label, game]) =>
                   game ? (
-                    <div key={label}>
-                      <p className={fieldLabelClass}>{label}</p>
-                      <div className="rounded-xl border border-white/5 bg-white/[0.02] px-4 py-3">
-                        <p className="truncate text-sm font-bold text-white" title={game.title}>
+                    <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
+                      <dt className={statLabelClass}>{label}</dt>
+                      <dd className="flex min-w-0 items-baseline gap-3">
+                        <p className="truncate text-[13px] font-semibold text-ink" title={game.title}>
                           {game.title}
                         </p>
-                        <p className="mt-1 text-[10px] font-bold uppercase tracking-widest tabular-nums text-subtle">
-                          {game.rating} / 10
-                        </p>
-                      </div>
+                        <p className="shrink-0 text-xs tabular-nums text-muted">{game.rating} / 10</p>
+                      </dd>
                     </div>
                   ) : null,
                 )}
-              </div>
+              </dl>
             )}
           </div>
         ) : null}
