@@ -1,6 +1,12 @@
 import mongoose from "mongoose";
 import { isValidGameStatus } from "../../src/lib/gameStatus.ts";
-import { NOTES_MAX_LENGTH, type CollectionStats, type GameStatus } from "../../src/types.ts";
+import {
+  NOTES_MAX_LENGTH,
+  type CollectionStats,
+  type GameStatus,
+  type SortOption,
+  type SortOrder,
+} from "../../src/types.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
 export type CollectionErrorCode = "not_found" | "duplicate" | "invalid";
@@ -40,6 +46,30 @@ export interface GameChanges {
   status?: unknown;
 }
 
+const SORT_FIELDS: readonly SortOption[] = ["addedAt", "rating", "title"];
+const SORT_ORDERS: readonly SortOrder[] = ["asc", "desc"];
+const PAGE_SIZES: readonly number[] = [10, 50, 100];
+
+function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
+  return allowed.includes(value as T) ? (value as T) : fallback;
+}
+
+function escapeRegex(text: string): string {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+/** Turns a raw list query into one that is always safe to run: anything unrecognised becomes its default. */
+function normaliseListQuery(query: ListQuery) {
+  const page = Math.floor(Number(query.page));
+  return {
+    sort: oneOf(SORT_FIELDS, query.sort, "addedAt"),
+    order: oneOf(SORT_ORDERS, query.order, "desc"),
+    page: Number.isFinite(page) && page >= 1 ? page : 1,
+    limit: oneOf(PAGE_SIZES, Number(query.limit), 10),
+    search: typeof query.search === "string" ? query.search : "",
+  };
+}
+
 const DUPLICATE_MESSAGE = "This game is already in your collection";
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -50,27 +80,30 @@ function isDuplicateKeyError(error: unknown): boolean {
 export function collectionFor(userId: string) {
   return {
     async list(query: ListQuery) {
-      const { page = 1, limit = 10, search = "", sort = "addedAt", order = "desc", status } = query;
+      const { status } = query;
+      const { sort, order, page, limit, search } = normaliseListQuery(query);
 
       const filter: Record<string, unknown> = { userId };
       if (search) {
-        filter.title = { $regex: search, $options: "i" };
+        filter.title = { $regex: escapeRegex(search), $options: "i" };
       }
       if (status && status !== "all" && isValidGameStatus(status)) {
         filter.status = status;
       }
 
-      const sortObj: Record<string, 1 | -1> = { [sort as string]: order === "desc" ? -1 : 1 };
-      const skip = (Number(page) - 1) * Number(limit);
+      // _id breaks ties (Games added in the same millisecond) in the same direction, so pages never overlap.
+      const direction = order === "desc" ? -1 : 1;
+      const sortObj: Record<string, 1 | -1> = { [sort]: direction, _id: direction };
+      const skip = (page - 1) * limit;
 
-      const docs = await GameModel.find(filter).sort(sortObj).skip(skip).limit(Number(limit)).lean();
+      const docs = await GameModel.find(filter).sort(sortObj).skip(skip).limit(limit).lean();
       const total = await GameModel.countDocuments(filter);
 
       return {
         games: docs.map((doc) => toGame(doc as Record<string, unknown>)),
         total,
-        pages: Math.ceil(total / Number(limit)),
-        currentPage: Number(page),
+        pages: Math.ceil(total / limit),
+        currentPage: page,
       };
     },
 

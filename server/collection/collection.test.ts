@@ -247,6 +247,114 @@ describe("list", () => {
 
     expect(result.games.map((game) => game.title)).toEqual(["Bravo"]);
   });
+
+  describe("falls back to the defaults (added-at descending, page 1, 10 per page)", () => {
+    async function addTwelveGamesInOrder(userId: string) {
+      for (let i = 1; i <= 12; i++) {
+        await addGame(userId, i, `Game ${String(i).padStart(2, "0")}`, "playing");
+      }
+    }
+    const newestFirstPage1 = ["12", "11", "10", "09", "08", "07", "06", "05", "04", "03"].map(
+      (n) => `Game ${n}`
+    );
+
+    it.each([
+      ["an unknown sort field", { sort: "password" }],
+      ["an unknown order", { order: "sideways" }],
+      ["a page of abc", { page: "abc" }],
+      ["a page of -3", { page: "-3" }],
+      ["a page size of 7", { limit: "7" }],
+    ])("for %s", async (_label, query) => {
+      const userId = newUserId();
+      await addTwelveGamesInOrder(userId);
+
+      const result = await collectionFor(userId).list(query);
+
+      expect(result.games.map((game) => game.title)).toEqual(newestFirstPage1);
+      expect(result.total).toBe(12);
+      expect(result.pages).toBe(2);
+      expect(result.currentPage).toBe(1);
+    });
+  });
+
+  describe("sorts by added-at, Rating and title in both directions", () => {
+    // Added in the order Bravo, Charlie, Alpha, rated 9, 3 and 6.
+    async function sortedTitles(sort: string, order: string) {
+      const userId = newUserId();
+      await addGame(userId, 1, "Bravo", "playing", { rating: 9 });
+      await addGame(userId, 2, "Charlie", "playing", { rating: 3 });
+      await addGame(userId, 3, "Alpha", "playing", { rating: 6 });
+      const result = await collectionFor(userId).list({ sort, order });
+      return result.games.map((game) => game.title);
+    }
+
+    it.each([
+      ["addedAt", "asc", ["Bravo", "Charlie", "Alpha"]],
+      ["addedAt", "desc", ["Alpha", "Charlie", "Bravo"]],
+      ["rating", "asc", ["Charlie", "Alpha", "Bravo"]],
+      ["rating", "desc", ["Bravo", "Alpha", "Charlie"]],
+      ["title", "asc", ["Alpha", "Bravo", "Charlie"]],
+      ["title", "desc", ["Charlie", "Bravo", "Alpha"]],
+    ])("by %s %s", async (sort, order, expected) => {
+      expect(await sortedTitles(sort, order)).toEqual(expected);
+    });
+  });
+
+  it.each([
+    [10, 10, 6],
+    [50, 50, 2],
+    [100, 60, 1],
+  ])("honours a page size of %i", async (limit, shown, pages) => {
+    const userId = newUserId();
+    await GameModel.insertMany(
+      Array.from({ length: 60 }, (_, i) => ({ userId, igdbId: i + 1, title: `Game ${i + 1}` }))
+    );
+
+    const result = await collectionFor(userId).list({ limit: String(limit) });
+
+    expect(result.games).toHaveLength(shown);
+    expect(result.total).toBe(60);
+    expect(result.pages).toBe(pages);
+  });
+
+  it("shows every Status for the filter all, and every Status for an unknown one", async () => {
+    const userId = newUserId();
+    await addGame(userId, 1, "Alpha", "playing");
+    await addGame(userId, 2, "Bravo", "dropped");
+
+    for (const status of ["all", "finished"]) {
+      const result = await collectionFor(userId).list({ status, sort: "title", order: "asc" });
+      expect(result.games.map((game) => game.title)).toEqual(["Alpha", "Bravo"]);
+    }
+  });
+
+  describe("searches titles literally, ignoring case", () => {
+    async function searchTitles(search: string) {
+      const userId = newUserId();
+      await addGame(userId, 1, "Half-Life (2004)", "playing");
+      await addGame(userId, 2, "Half-Life 2", "playing");
+      await addGame(userId, 3, "What.*Ever", "playing");
+      await addGame(userId, 4, "Whatever", "playing");
+      const result = await collectionFor(userId).list({ search, sort: "title", order: "asc" });
+      return result.games.map((game) => game.title);
+    }
+
+    it("finds a title containing brackets", async () => {
+      expect(await searchTitles("Half-Life (2004)")).toEqual(["Half-Life (2004)"]);
+    });
+
+    it("ignores case", async () => {
+      expect(await searchTitles("half-life (2004)")).toEqual(["Half-Life (2004)"]);
+    });
+
+    it("matches .* as those characters, not as a pattern", async () => {
+      expect(await searchTitles(".*")).toEqual(["What.*Ever"]);
+    });
+
+    it("matches a lone ( without erroring", async () => {
+      expect(await searchTitles("(")).toEqual(["Half-Life (2004)"]);
+    });
+  });
 });
 
 describe("add, update and remove", () => {
