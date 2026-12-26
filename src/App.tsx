@@ -160,6 +160,8 @@ export default function App() {
     } catch (err) {
       toasts.show({
         tone: "error",
+        // Another removal's Undo may be on screen; replacing it would delete that Game early.
+        wait: true,
         message: err instanceof VaultedClientError ? err.message : `${game.title} wasn't removed. Try again.`,
       });
     } finally {
@@ -176,7 +178,21 @@ export default function App() {
       return next;
     });
 
+  /**
+   * The removed card held focus (its Delete button opened the dialog), so focus moves to the card
+   * that takes its place, or the one before it; with no cards left, to the collection itself.
+   */
+  const moveFocusOffCard = (id: string) => {
+    const card = document.querySelector<HTMLElement>(`[data-game-id="${CSS.escape(id)}"]`);
+    const neighbour = (card?.nextElementSibling ?? card?.previousElementSibling) as HTMLElement | null;
+    requestAnimationFrame(() => {
+      const target = neighbour?.isConnected ? neighbour.querySelector<HTMLElement>("button") : null;
+      (target ?? document.querySelector<HTMLElement>("main"))?.focus();
+    });
+  };
+
   const handleRemoveGame = (game: Game) => {
+    moveFocusOffCard(game._id);
     hide(game._id);
     toasts.show({
       message: `Removed ${game.title}.`,
@@ -225,7 +241,7 @@ export default function App() {
       />
       </div>
 
-      <main className="flex-1 overflow-auto py-4 sm:py-6 lg:py-10">
+      <main tabIndex={-1} className="flex-1 overflow-auto py-4 outline-none sm:py-6 lg:py-10">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
           {error && (
             <div

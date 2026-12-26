@@ -24,6 +24,70 @@ async function removeFromCard(page: Page, title = TITLE) {
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 }
 
+const OTHER = "Stats Playing Game";
+
+test.describe("Removing one of several Games", () => {
+  test.beforeEach(async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("safe"));
+    await openAddGameModal(page);
+    await retrieveGameFromSearch(page, "Playwright", TITLE);
+    await openAddGameModal(page);
+    await retrieveGameFromSearch(page, "Stats Playing", OTHER);
+    await expect(card(page, OTHER)).toBeVisible();
+  });
+
+  test("moves focus to the next card after a keyboard Remove", async ({ page }) => {
+    await page.getByRole("button", { name: `Delete ${OTHER}` }).focus();
+    await page.keyboard.press("Enter");
+    await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).focus();
+    await page.keyboard.press("Enter");
+
+    await expect(card(page, OTHER)).toBeHidden();
+    await expect(page.getByRole("button", { name: `Edit ${TITLE}` })).toBeFocused();
+  });
+
+  test("a failed delete waits behind another Game's Undo instead of ending it", async ({ page }) => {
+    await page.route("**/api/games/**", (route) =>
+      route.request().method() === "DELETE"
+        ? route.fulfill({ status: 500, contentType: "application/json", body: JSON.stringify({ error: "Delete failed." }) })
+        : route.continue()
+    );
+    const failed = page.waitForResponse((res) => res.request().method() === "DELETE");
+
+    await removeFromCard(page, TITLE);
+    await removeFromCard(page, OTHER);
+    await failed;
+
+    const toast = page.getByRole("status");
+    await expect(toast.getByText(`Removed ${OTHER}.`)).toBeVisible();
+    await expect(toast.getByText("Delete failed.")).toBeHidden();
+
+    await toast.getByText(`Removed ${OTHER}.`).locator("..").getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(toast.getByText("Delete failed.")).toBeVisible();
+    await expect(card(page, OTHER)).toBeVisible();
+    await expect(card(page, TITLE)).toBeVisible();
+  });
+
+  test("keeps the cards on screen while the Collection refreshes", async ({ page }) => {
+    // Holds each Collection load long enough to see what the grid shows meanwhile.
+    await page.route(
+      (url) => url.pathname === "/api/games",
+      async (route) => {
+        if (route.request().method() === "GET") await new Promise((resolve) => setTimeout(resolve, 1500));
+        await route.continue();
+      }
+    );
+    await page.getByRole("button", { name: `Edit ${TITLE}` }).click();
+    await editDialog(page).getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText(`Saved ${TITLE}.`)).toBeVisible();
+    await page.waitForTimeout(300);
+    // Read once, mid-load: an auto-retrying assertion would just wait for the spinner to go.
+    expect(await page.getByText("Loading your games").count()).toBe(0);
+    expect(await card(page, OTHER).isVisible()).toBe(true);
+  });
+});
+
 test.describe("Removing a Game", () => {
   test.beforeEach(async ({ page }) => {
     await page.goto("/");

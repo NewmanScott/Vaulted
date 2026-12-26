@@ -13,6 +13,11 @@ export interface ToastOptions {
   /** How long the toast stays while not hovered or focused. */
   duration?: number;
   /**
+   * Wait while a toast with an action (such as Undo) is on screen, and show once it settles,
+   * instead of replacing it. For messages the user didn't just ask for, such as a late failure.
+   */
+  wait?: boolean;
+  /**
    * Runs once when the toast goes without its action being taken: it timed out, was dismissed,
    * was replaced by another toast, or was flushed. Not run when the action was taken.
    */
@@ -23,29 +28,51 @@ interface ActiveToast extends ToastOptions {
   id: number;
 }
 
-/** One toast at a time: showing a new one settles the old one first. */
+/** One toast at a time: showing a new one settles the old one first, unless the new one waits. */
 export function useToast() {
   const [toast, setToast] = useState<ActiveToast | null>(null);
   const current = useRef<ActiveToast | null>(null);
+  const waiting = useRef<ToastOptions[]>([]);
   const nextId = useRef(0);
 
-  const settle = useCallback((id: number, outcome: "expired" | "acted") => {
+  const present = useCallback((options: ToastOptions) => {
+    const next = { ...options, id: ++nextId.current };
+    current.current = next;
+    setToast(next);
+  }, []);
+
+  /** Takes the toast down and runs its outcome. Returns whether it was still the one on screen. */
+  const finish = useCallback((id: number, outcome: "expired" | "acted") => {
     const active = current.current;
-    if (!active || active.id !== id) return;
+    if (!active || active.id !== id) return false;
     current.current = null;
     setToast(null);
     if (outcome === "acted") active.action?.onAction();
     else active.onExpire?.();
+    return true;
   }, []);
+
+  /** Ends the toast on screen; a toast that was waiting takes its place. */
+  const settle = useCallback(
+    (id: number, outcome: "expired" | "acted") => {
+      if (!finish(id, outcome) || current.current) return;
+      const queued = waiting.current.shift();
+      if (queued) present(queued);
+    },
+    [finish, present]
+  );
 
   const show = useCallback(
     (options: ToastOptions) => {
-      if (current.current) settle(current.current.id, "expired");
-      const next = { ...options, id: ++nextId.current };
-      current.current = next;
-      setToast(next);
+      if (options.wait && current.current?.action) {
+        waiting.current.push(options);
+        return;
+      }
+      // Replaced, not settled: anything waiting stays queued behind the new toast.
+      if (current.current) finish(current.current.id, "expired");
+      present(options);
     },
-    [settle]
+    [finish, present]
   );
 
   /** Settles the toast on screen now, as if it timed out. */
