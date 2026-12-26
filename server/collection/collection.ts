@@ -46,18 +46,6 @@ function isDuplicateKeyError(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
 }
 
-/**
- * Gives every Game saved before Status existed the Status Playing, across all Collections.
- * Idempotent: run at startup, before anything reads Games. Returns how many Games it changed.
- */
-export async function migrateMissingStatuses(): Promise<number> {
-  const result = await GameModel.collection.updateMany(
-    { status: { $exists: false } },
-    { $set: { status: "playing" } }
-  );
-  return result.modifiedCount;
-}
-
 /** A handle on one user's Collection. Every operation is scoped to that user. */
 export function collectionFor(userId: string) {
   return {

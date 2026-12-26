@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
-import { collectionFor, migrateMissingStatuses } from "./collection.ts";
-import { GameModel } from "./gameModel.ts";
+import { collectionFor } from "./collection.ts";
+import { GameModel, migrateMissingStatuses } from "./gameModel.ts";
 import { GAME_STATUSES } from "../../src/types.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 
@@ -26,8 +26,16 @@ async function addGame(
   return game;
 }
 
-/** Stores a Game as it was saved before Status existed, bypassing the schema default. */
-async function addGameSavedBeforeStatus(userId: string, igdbId: number, title: string) {
+/**
+ * Stores a Game as it was saved before Status existed, bypassing the schema.
+ * Pass `stored` to give it a stored value that is not one of the four Statuses.
+ */
+async function addGameSavedBeforeStatus(
+  userId: string,
+  igdbId: number,
+  title: string,
+  stored: { status?: unknown } = {}
+) {
   await GameModel.collection.insertOne({
     userId: new mongoose.Types.ObjectId(userId),
     igdbId,
@@ -35,6 +43,7 @@ async function addGameSavedBeforeStatus(userId: string, igdbId: number, title: s
     rating: null,
     notes: "",
     addedAt: new Date(),
+    ...stored,
   });
 }
 
@@ -47,6 +56,25 @@ describe("migrating Games saved before Status existed", () => {
 
     const playing = await collectionFor(userId).list({ status: "playing" });
     expect(playing.games.map((game) => game.title)).toEqual(["Legacy"]);
+  });
+
+  it("gives Playing to a Game whose stored Status is null, empty or not one of the four", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Null", { status: null });
+    await addGameSavedBeforeStatus(userId, 2, "Empty", { status: "" });
+    await addGameSavedBeforeStatus(userId, 3, "Unknown", { status: "finished" });
+
+    expect(await migrateMissingStatuses()).toBe(3);
+
+    const all = await collectionFor(userId).list({ sort: "title", order: "asc" });
+    expect(all.games.map((game) => [game.title, game.status])).toEqual([
+      ["Empty", "playing"],
+      ["Null", "playing"],
+      ["Unknown", "playing"],
+    ]);
+    const stats = await collectionFor(userId).stats();
+    expect(stats.totalGames).toBe(3);
+    expect(stats.byStatus.playing).toBe(3);
   });
 
   it("changes nothing when run a second time, and leaves Games that have a Status alone", async () => {
@@ -87,25 +115,20 @@ describe("migrating Games saved before Status existed", () => {
     await addGame(userId, 3, "Planned", "backlog");
     await addGame(userId, 4, "Finished", "complete");
 
+    const collection = collectionFor(userId);
     async function countsByTab() {
-      const collection = collectionFor(userId);
-      const [playing, complete, backlog, dropped] = await Promise.all(
-        GAME_STATUSES.map((status) => collection.list({ status }))
-      );
-      return { playing: playing.total, complete: complete.total, backlog: backlog.total, dropped: dropped.total };
+      const lists = await Promise.all(GAME_STATUSES.map((status) => collection.list({ status })));
+      return Object.fromEntries(GAME_STATUSES.map((status, i) => [status, lists[i].total]));
     }
 
-    expect((await collectionFor(userId).stats()).byStatus).toEqual(await countsByTab());
+    expect((await collection.stats()).byStatus).toEqual(await countsByTab());
 
     await migrateMissingStatuses();
 
-    expect((await collectionFor(userId).stats()).byStatus).toEqual(await countsByTab());
-    expect((await collectionFor(userId).stats()).byStatus).toEqual({
-      playing: 2,
-      complete: 1,
-      backlog: 1,
-      dropped: 0,
-    });
+    const stats = await collection.stats();
+    expect(stats.byStatus).toEqual(await countsByTab());
+    expect(stats.byStatus).toEqual({ playing: 2, complete: 1, backlog: 1, dropped: 0 });
+    expect(stats.totalGames).toBe(4);
   });
 });
 
