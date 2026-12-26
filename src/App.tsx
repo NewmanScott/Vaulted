@@ -24,7 +24,7 @@ import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 import { Toaster, useToast } from "./components/Toast";
-import { STATUS_OPTIONS } from "./lib/gameStatus";
+import { STATUS_FILTERS, STATUS_OPTIONS } from "./lib/gameStatus";
 
 /** How long a removed Game can be brought back before it is deleted. */
 const UNDO_WINDOW_MS = 6000;
@@ -227,6 +227,39 @@ export default function App() {
     });
   };
 
+  // Shortcuts: / searches, A opens Add Game, 1–5 pick a Status filter.
+  // They stay out of the way while typing, while a dialog or menu has focus, and with modifier keys.
+  const filterByStatus = useRef(collection.filterByStatus);
+  filterByStatus.current = collection.filterByStatus;
+  useEffect(() => {
+    if (!user) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('input, textarea, select, [contenteditable=""], [contenteditable="true"], [role="dialog"], [role="menu"]')) return;
+      if (document.querySelector('[role="dialog"]')) return;
+
+      if (e.key === "/") {
+        const field = Array.from(document.querySelectorAll<HTMLInputElement>("input[data-collection-search]")).find(
+          (input) => input.offsetParent !== null
+        );
+        if (!field) return;
+        e.preventDefault();
+        field.focus();
+      } else if (e.key === "a" || e.key === "A") {
+        e.preventDefault();
+        setIsAddModalOpen(true);
+      } else if (/^[1-9]$/.test(e.key)) {
+        const filter = STATUS_FILTERS[Number(e.key) - 1];
+        if (!filter) return;
+        e.preventDefault();
+        filterByStatus.current(filter.value);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => document.removeEventListener("keydown", handleKeyDown);
+  }, [user]);
+
   if (authLoading) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-canvas text-xs text-subtle" role="status">
@@ -292,6 +325,7 @@ export default function App() {
               setIsEditModalOpen(true);
             }}
             onDelete={setGamePendingRemoval}
+            onAddClick={() => setIsAddModalOpen(true)}
           />
         </div>
       </main>
