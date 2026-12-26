@@ -134,7 +134,7 @@ export function GameCard({ game, mode, onEdit, onDelete }: GameCardProps) {
           type="button"
           onClick={onEdit}
           aria-label={`Edit ${game.title}`}
-          className="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/5 bg-raised text-left shadow-2xl hover:border-white/20"
+          className="relative block aspect-[3/4] w-full overflow-hidden rounded-xl border border-white/5 bg-raised text-left hover:border-white/20"
         >
           <Cover
             game={game}
