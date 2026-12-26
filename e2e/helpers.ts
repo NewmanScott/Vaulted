@@ -109,14 +109,12 @@ export function statsModal(page: Page) {
     .filter({ has: page.getByRole("heading", { name: "Stats", exact: true }) });
 }
 
-export async function openStatsModal(page: Page, username: string): Promise<CollectionStats> {
-  await openUserMenu(page, username);
-
+export async function openStatsModal(page: Page, _username?: string): Promise<CollectionStats> {
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes("/api/games/stats") && res.request().method() === "GET"
     ),
-    page.getByRole("menuitem", { name: "Stats" }).click(),
+    page.getByRole("banner").getByRole("button", { name: "Stats", exact: true }).click(),
   ]);
 
   expect(response.ok(), await response.text()).toBeTruthy();

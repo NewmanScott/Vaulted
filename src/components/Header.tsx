@@ -1,6 +1,6 @@
-import { useState, useRef, useEffect } from "react";
-import { Search, LogOut, User, BarChart2, Plus } from "lucide-react";
+import { Search, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
+import { usePopover } from "../lib/usePopover";
 
 interface HeaderProps {
   search: string;
@@ -13,108 +13,112 @@ interface HeaderProps {
   onLogout: () => void;
 }
 
+const MENU_ITEM =
+  "flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white";
+
 function UserMenu({
   username,
   onProfileClick,
-  onStatsClick,
   onLogout,
 }: {
   username: string;
   onProfileClick: () => void;
-  onStatsClick: () => void;
   onLogout: () => void;
 }) {
-  const [menuOpen, setMenuOpen] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  const buttonRef = useRef<HTMLButtonElement>(null);
-
-  const closeMenu = (restoreFocus = false) => {
-    setMenuOpen(false);
-    if (restoreFocus) buttonRef.current?.focus();
-  };
-
-  useEffect(() => {
-    if (!menuOpen) return;
-
-    const handleClickOutside = (e: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setMenuOpen(false);
-      }
-    };
-
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu(true);
-    };
-
-    document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleKeyDown);
-    menuRef.current?.querySelector<HTMLElement>('[role="menuitem"]')?.focus();
-    return () => {
-      document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [menuOpen]);
+  const { open, setOpen, rootRef, triggerRef } = usePopover((root) =>
+    root.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
+  );
 
   return (
-    <div ref={menuRef} className="relative">
+    <div ref={rootRef} className="relative">
       <button
-        ref={buttonRef}
+        ref={triggerRef}
         type="button"
-        onClick={() => setMenuOpen((open) => !open)}
+        onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "min-h-11 max-w-[7rem] truncate rounded-full px-3 text-xs font-bold uppercase tracking-widest transition-colors sm:max-w-[10rem] sm:px-3",
-          menuOpen ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
+          "group inline-flex min-h-11 items-center gap-2 rounded-full pl-1.5 pr-2 transition-colors sm:pr-3 md:pr-2 lg:pr-3",
+          open ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
         )}
-        aria-expanded={menuOpen}
+        aria-label={`Account: ${username}`}
+        aria-expanded={open}
         aria-haspopup="menu"
       >
-        {username}
+        <span
+          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-white/15 bg-raised text-xs font-bold uppercase text-ink"
+          aria-hidden
+        >
+          {username.charAt(0)}
+        </span>
+        <span className="hidden max-w-[8rem] truncate text-xs font-bold uppercase tracking-widest sm:block md:hidden lg:block" aria-hidden>
+          {username}
+        </span>
+        <ChevronDown
+          className={cn("size-3.5 shrink-0 text-subtle transition-transform group-hover:text-white", open && "rotate-180 text-white")}
+          aria-hidden
+        />
       </button>
 
-      {menuOpen && (
+      {open && (
         <div className="absolute right-0 top-full z-50 pt-2">
           <div
             role="menu"
             className="min-w-[9rem] overflow-hidden rounded-xl border border-white/10 bg-raised py-1 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
           >
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenuOpen(false);
-              onProfileClick();
-            }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
-          >
-            <User className="size-3.5" aria-hidden />
-            Profile
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenuOpen(false);
-              onStatsClick();
-            }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
-          >
-            <BarChart2 className="size-3.5" aria-hidden />
-            Stats
-          </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              setMenuOpen(false);
-              onLogout();
-            }}
-            className="flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white"
-          >
-            <LogOut className="size-3.5" aria-hidden />
-            Logout
-          </button>
+            <p className="truncate border-b border-white/5 px-4 pb-2 pt-1.5 text-xs text-subtle sm:hidden md:block lg:hidden">{username}</p>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onProfileClick();
+              }}
+              className={MENU_ITEM}
+            >
+              <User className="size-3.5" aria-hidden />
+              Profile
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                setOpen(false);
+                onLogout();
+              }}
+              className={MENU_ITEM}
+            >
+              <LogOut className="size-3.5" aria-hidden />
+              Logout
+            </button>
           </div>
         </div>
+      )}
+    </div>
+  );
+}
+
+function SearchField({ search, onSearch, enabled, placeholder }: { search: string; onSearch: (s: string) => void; enabled: boolean; placeholder: string }) {
+  return (
+    <div className="relative">
+      <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
+      <input
+        type="search"
+        data-collection-search
+        aria-label="Search your collection"
+        aria-keyshortcuts={enabled ? "/" : undefined}
+        placeholder={placeholder}
+        value={search}
+        onChange={(e) => onSearch(e.target.value)}
+        disabled={!enabled}
+        className="peer w-full rounded-lg border border-white/10 bg-white/5 min-h-11 py-2 pl-10 pr-10 text-sm transition-colors placeholder:text-subtle focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
+      />
+      {enabled && (
+        <kbd
+          className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-white/15 px-1.5 font-sans text-xs leading-5 text-subtle peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden [@media(hover:hover)]:block"
+          aria-hidden
+          title="Press / to search"
+        >
+          /
+        </kbd>
       )}
     </div>
   );
@@ -143,34 +147,34 @@ export function Header({
         <span className="hidden h-6 w-px shrink-0 bg-white/10 md:block" aria-hidden />
 
         <div className="hidden min-w-0 max-w-[520px] flex-1 md:block">
-          <div className="relative">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-            <input
-              type="search"
-              aria-label="Search your collection"
-              placeholder={user ? "Search your collection…" : "Log in to search your collection"}
-              value={search}
-              onChange={(e) => onSearch(e.target.value)}
-              disabled={!user}
-              className="w-full rounded-lg border border-white/10 bg-white/5 min-h-11 py-2 pl-10 pr-4 text-sm transition-colors placeholder:text-subtle focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
-            />
-          </div>
+          <SearchField
+            search={search}
+            onSearch={onSearch}
+            enabled={user !== null}
+            placeholder={user ? "Search your collection…" : "Log in to search your collection"}
+          />
         </div>
 
-        <div className="ml-auto flex shrink-0 items-center gap-1.5 sm:gap-3">
+        <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {user ? (
             <>
-              <UserMenu
-                username={user.username}
-                onProfileClick={onProfileClick}
-                onStatsClick={onStatsClick}
-                onLogout={onLogout}
-              />
+              <button
+                type="button"
+                onClick={onStatsClick}
+                aria-label="Stats"
+                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white sm:px-3 md:px-2 lg:px-3"
+              >
+                <BarChart2 className="size-4" aria-hidden />
+                <span className="hidden sm:inline md:hidden lg:inline">Stats</span>
+              </button>
+              <UserMenu username={user.username} onProfileClick={onProfileClick} onLogout={onLogout} />
               <button
                 type="button"
                 onClick={onAddClick}
                 aria-label="Add Game"
-                className="inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:px-5"
+                aria-keyshortcuts="a"
+                title="Add Game (A)"
+                className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:ml-2 sm:px-5"
               >
                 <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
                 <span className="sm:hidden">Add</span>
@@ -189,17 +193,13 @@ export function Header({
         </div>
       </div>
 
-      <div className="border-t border-white/5 px-4 pb-3 md:hidden sm:px-6">
-        <div className="relative mx-auto w-full max-w-md">
-          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-subtle" aria-hidden />
-          <input
-            type="search"
-            aria-label="Search your collection"
+      <div className="border-t border-white/5 px-4 pb-3 pt-3 md:hidden sm:px-6">
+        <div className="mx-auto w-full max-w-md">
+          <SearchField
+            search={search}
+            onSearch={onSearch}
+            enabled={user !== null}
             placeholder={user ? "Search your collection…" : "Log in to search"}
-            value={search}
-            onChange={(e) => onSearch(e.target.value)}
-            disabled={!user}
-            className="w-full rounded-lg border border-white/10 bg-white/5 min-h-11 py-2 pl-10 pr-4 text-sm transition-colors focus:border-white/30 disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
       </div>
