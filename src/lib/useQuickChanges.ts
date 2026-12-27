@@ -2,7 +2,8 @@ import { useCallback, useRef, useState } from "react";
 import type { Game, GameChanges, StatusFilter } from "../types";
 import type { ToastOptions } from "../components/Toast";
 import { vaulted, VaultedClientError } from "./vaultedClient";
-import { describeQuickChange, type QuickValues } from "./quickChange";
+import { localToday } from "./gameDates";
+import { describeQuickChange, quickValues, valuesAfter, type QuickValues } from "./quickChange";
 
 interface QuickChangeDeps {
   showToast: (options: ToastOptions) => void;
@@ -71,14 +72,11 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
   /** `game` is the Game as its card shows it. */
   const change = async (game: Game, changes: GameChanges, { hold = false }: QuickChangeOptions = {}) => {
     const id = game._id;
-    const before = holds.current.get(id) ?? { status: game.status, rating: game.rating };
+    const before = holds.current.get(id) ?? quickValues(game);
     if (hold) holds.current.set(id, before);
     else holds.current.delete(id);
 
-    const after: QuickValues = {
-      status: changes.status ?? game.status,
-      rating: "rating" in changes ? (changes.rating ?? null) : game.rating,
-    };
+    const after = valuesAfter(game, changes, localToday());
     setOverride(id, after);
 
     try {
@@ -98,7 +96,7 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
   /** The follow-up closed with nothing more to change: the Game may leave the view now. */
   const release = async (game: Game) => {
     if (!holds.current.delete(game._id)) return;
-    await settle(game._id, { status: game.status, rating: game.rating });
+    await settle(game._id, quickValues(game));
   };
 
   const apply = useCallback(

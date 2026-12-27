@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { describeQuickChange } from "./quickChange";
+import { describeQuickChange, valuesAfter } from "./quickChange";
 
 describe("describeQuickChange", () => {
   it("names a new Status", () => {
@@ -36,5 +36,22 @@ describe("describeQuickChange", () => {
     expect(describeQuickChange("Hades", { status: "playing", rating: null }, { status: "complete", rating: null })).toBe(
       "Marked Hades Complete."
     );
+  });
+});
+
+describe("valuesAfter", () => {
+  const playing = { status: "playing", rating: 6, startedOn: "2026-03-01", finishedOn: null } as const;
+
+  it("shows the dates a new Status sets, and keeps the Rating", () => {
+    expect(valuesAfter(playing, { status: "complete" }, "2026-03-10")).toEqual({
+      status: "complete",
+      rating: 6,
+      startedOn: "2026-03-01",
+      finishedOn: "2026-03-10",
+    });
+  });
+
+  it("changes only the Rating when only the Rating changes, including to Not rated", () => {
+    expect(valuesAfter(playing, { rating: null }, "2026-03-10")).toEqual({ ...playing, rating: null });
   });
 });

@@ -1,6 +1,7 @@
 import { clearToken, getToken } from "./auth";
 import { AUTH_ERRORS } from "./authValidation";
 import { isCollectionStats } from "./collectionStats";
+import { localToday } from "./gameDates";
 import type {
   Account,
   AuthSession,
@@ -30,6 +31,8 @@ export class VaultedClientError extends Error {
 export interface VaultedClientDeps {
   fetch: (input: string, init?: RequestInit) => Promise<Response>;
   getToken: () => string | null;
+  /** The day it is where the player is, as YYYY-MM-DD. The server dates Status changes by it. */
+  today: () => string;
   /** Called when the server rejects the session token. */
   onSessionExpired: () => void;
 }
@@ -69,7 +72,7 @@ function describeFailure(status: number, data: unknown, failure: Failure): strin
   return serverMessage(data) ?? failure.fallback;
 }
 
-export function createVaultedClient({ fetch, getToken, onSessionExpired }: VaultedClientDeps) {
+export function createVaultedClient({ fetch, getToken, today, onSessionExpired }: VaultedClientDeps) {
   async function request<T>(
     method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
@@ -136,12 +139,12 @@ export function createVaultedClient({ fetch, getToken, onSessionExpired }: Vault
         }),
       add: (game: NewGame) =>
         request<Game>("POST", "/api/games", { fallback: `${game.title} wasn't added. Try again.` }, {
-          body: game,
+          body: { ...game, today: today() },
         }),
       update: (id: string, changes: GameChanges) =>
         request<Game>("PATCH", `/api/games/${encodeURIComponent(id)}`, {
           fallback: "Your changes weren't saved. Try again.",
-        }, { body: changes }),
+        }, { body: { ...changes, today: today() } }),
       // keepalive lets a removal sent as the page closes still reach the server.
       remove: (game: Pick<Game, "_id" | "title">) =>
         request<{ message: string }>("DELETE", `/api/games/${encodeURIComponent(game._id)}`, {
@@ -181,6 +184,7 @@ export const LOGOUT_EVENT = "vaulted:logout";
 export const vaulted: VaultedClient = createVaultedClient({
   fetch: (input, init) => window.fetch(input, init),
   getToken,
+  today: localToday,
   onSessionExpired: () => {
     clearToken();
     window.dispatchEvent(new Event(LOGOUT_EVENT));

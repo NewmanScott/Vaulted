@@ -6,7 +6,13 @@ export const GAME_STATUSES = ["playing", "complete", "backlog", "dropped"] as co
 export type GameStatus = (typeof GAME_STATUSES)[number];
 export type StatusFilter = "all" | GameStatus;
 
-export interface Game {
+/** Calendar days in the player's own time zone, as YYYY-MM-DD, or null when not known. */
+export interface GameDates {
+  startedOn: string | null;
+  finishedOn: string | null;
+}
+
+export interface Game extends GameDates {
   _id: string;
   igdbId: number;
   title: string;
@@ -93,7 +99,7 @@ export interface CollectionStatus {
   status: GameStatus;
 }
 
-export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status">>;
+export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status" | keyof GameDates>>;
 
 /** The signed-in user, as the server describes them. */
 export interface Account extends UserProfile {

@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
-import { collectionFor } from "./collection.ts";
+import { collectionFor, type GameChanges } from "./collection.ts";
 import { GameModel, migrateMissingStatuses } from "./gameModel.ts";
 import { GAME_STATUSES } from "../../src/types.ts";
 import { useTestDatabase } from "../testDatabase.ts";
@@ -514,5 +514,121 @@ describe("statusesOf", () => {
 
     await expect(collectionFor(userId).statusesOf([])).resolves.toEqual([]);
     await expect(collectionFor(userId).statusesOf(["1", -1, 1.5, { $gt: 0 }])).resolves.toEqual([]);
+  });
+});
+
+describe("Started and Finished", () => {
+  const empty = { startedOn: null, finishedOn: null };
+
+  it.each([
+    ["playing", { startedOn: "2026-03-10", finishedOn: null }],
+    ["complete", empty],
+    ["backlog", empty],
+    ["dropped", empty],
+  ])("dates a Game added as %s", async (status, dates) => {
+    const collection = collectionFor(newUserId());
+
+    await expect(
+      collection.add({ igdbId: 1, title: "Alpha", status, today: "2026-03-10" })
+    ).resolves.toMatchObject(dates);
+    expect((await collection.list({})).games[0]).toMatchObject(dates);
+  });
+
+  /** A Backlog Game with no dates, and a way to change it on a given day. */
+  async function backlogGame() {
+    const collection = collectionFor(newUserId());
+    const game = await collection.add({ igdbId: 1, title: "Alpha", status: "backlog", today: "2026-03-01" });
+    return { collection, update: (changes: GameChanges) => collection.update(String(game._id), changes) };
+  }
+
+  it("follows a Game from Backlog to Playing to Complete and back", async () => {
+    const { update } = await backlogGame();
+
+    await expect(update({ status: "playing", today: "2026-03-10" })).resolves.toMatchObject({
+      startedOn: "2026-03-10",
+      finishedOn: null,
+    });
+    await expect(update({ status: "complete", today: "2026-03-20" })).resolves.toMatchObject({
+      startedOn: "2026-03-10",
+      finishedOn: "2026-03-20",
+    });
+    // Playing again keeps the first Started, and leaving Complete clears Finished.
+    await expect(update({ status: "playing", today: "2026-04-01" })).resolves.toMatchObject({
+      startedOn: "2026-03-10",
+      finishedOn: null,
+    });
+  });
+
+  it("changes no date when the Status sent is the one the Game already has", async () => {
+    const collection = collectionFor(newUserId());
+    const game = await collection.add({ igdbId: 1, title: "Alpha", status: "complete", today: "2026-03-01" });
+
+    await expect(
+      collection.update(String(game._id), { status: "complete", rating: 9, today: "2026-03-10" })
+    ).resolves.toMatchObject(empty);
+  });
+
+  it("keeps empty dates on a Game saved before they existed", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Legacy", { status: "playing" });
+    const collection = collectionFor(userId);
+    const [game] = (await collection.list({})).games;
+
+    expect(game).toMatchObject(empty);
+    await expect(collection.update(String(game._id), { rating: 5, today: "2026-03-10" })).resolves.toMatchObject(empty);
+  });
+
+  it("saves the dates it is given over the ones a Status change would set", async () => {
+    const { update } = await backlogGame();
+
+    await expect(
+      update({ status: "complete", startedOn: "2025-12-24", finishedOn: "2026-01-02", today: "2026-03-10" })
+    ).resolves.toMatchObject({ startedOn: "2025-12-24", finishedOn: "2026-01-02" });
+    await expect(
+      update({ status: "playing", startedOn: null, finishedOn: null, today: "2026-03-10" })
+    ).resolves.toMatchObject(empty);
+  });
+
+  it.each(["2026-02-30", "2026-13-01", "10/03/2026", "2026-03-10T00:00:00Z", "", 20260310, { $gt: "" }])(
+    "rejects %j as a date, with a clear message",
+    async (value) => {
+      const { collection, update } = await backlogGame();
+
+      await expect(update({ startedOn: value })).rejects.toMatchObject({
+        code: "invalid",
+        message: "Started must be a valid date",
+      });
+      await expect(update({ finishedOn: value })).rejects.toMatchObject({
+        code: "invalid",
+        message: "Finished must be a valid date",
+      });
+      await expect(update({ status: "playing", today: value })).rejects.toMatchObject({
+        code: "invalid",
+        message: "Today must be a valid date",
+      });
+      expect((await collection.list({})).games[0]).toMatchObject({ status: "backlog", ...empty });
+    }
+  );
+
+  it("rejects a Finished date before Started, whichever of the two is sent", async () => {
+    const { update } = await backlogGame();
+    const outOfOrder = { code: "invalid", message: "Finished can't be before Started" };
+
+    await expect(update({ startedOn: "2026-03-10", finishedOn: "2026-03-09" })).rejects.toMatchObject(outOfOrder);
+    await update({ startedOn: "2026-03-10", finishedOn: "2026-03-10" });
+    await expect(update({ finishedOn: "2026-03-09" })).rejects.toMatchObject(outOfOrder);
+    await expect(update({ startedOn: "2026-03-11" })).rejects.toMatchObject(outOfOrder);
+  });
+
+  it("keeps the dates in step with Status when changes arrive together", async () => {
+    const { update } = await backlogGame();
+
+    await Promise.all(
+      ["playing", "complete", "dropped", "complete", "playing"].map((status) => update({ status, today: "2026-03-10" }))
+    );
+    const game = await update({});
+
+    expect(game.startedOn).toBe("2026-03-10");
+    expect(game.finishedOn).toBe(game.status === "complete" ? "2026-03-10" : null);
   });
 });

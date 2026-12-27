@@ -9,7 +9,7 @@ The set of Games one user has added. Every Game belongs to exactly one user's Co
 _Avoid_: Library, vault, list
 
 **Game**:
-An entry in a Collection: a title from the Catalog plus the user's own Status, Rating and Notes for it.
+An entry in a Collection: a title from the Catalog plus the user's own Status, Rating, Started and Finished dates and Notes for it.
 _Avoid_: Item, entry, record
 
 **Catalog**:
@@ -23,6 +23,14 @@ _Avoid_: State, progress, "Completed" (the filter label, not the Status)
 **Rating**:
 The user's score for a Game, a whole number from 0 to 10, or Not rated.
 _Avoid_: Score, stars, review
+
+**Started**:
+The day the user began playing a Game, a calendar day in their own time zone, or empty when not known. Becoming Playing sets it to today if it is empty.
+_Avoid_: Start date, begun, "Added" (when the Game joined the Collection)
+
+**Finished**:
+The day the user completed a Game, a calendar day in their own time zone, or empty when not known. Becoming Complete sets it to today and leaving Complete clears it; a Game added straight to Complete has none until the user fills it in.
+_Avoid_: End date, completion date, "Completed" (the filter label)
 
 **Notes**:
 Free text the user keeps on a Game, up to 500 characters.
