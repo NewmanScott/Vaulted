@@ -21,7 +21,7 @@
       "unrated": { "role": "data", "displayName": "Unrated", "canonical": "rgb(75, 85, 99)", "tonalRamp": ["#111827", "#1f2937", "#374151", "#4b5563", "#6b7280", "#9ca3af", "#d1d5db", "#f3f4f6"] }
     },
     "typographyMeta": {
-      "wordmark": { "displayName": "Wordmark", "purpose": "The product name in the header beside the diamond mark, uppercase. Used once. The name may change; the treatment stays." },
+      "wordmark": { "displayName": "Wordmark", "purpose": "The product name in the header beside the vault door mark, uppercase. Used once. The name may change; the treatment stays." },
       "title": { "displayName": "Title", "purpose": "Game titles on cards and rows, empty-state headings. Sentence case." },
       "body": { "displayName": "Body", "purpose": "Inputs, search, error banner text." },
       "note": { "displayName": "Note", "purpose": "Notes on cards and rows, in Muted." },

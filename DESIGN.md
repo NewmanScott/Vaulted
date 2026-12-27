@@ -201,7 +201,7 @@ A monochrome dark palette with a single data scale (Rating) as its only built-in
 **Font:** the system sans-serif stack (`ui-sans-serif, system-ui, sans-serif`, Tailwind's `font-sans`). There is no display or mono face; hierarchy comes from weight, case and tracking, not from a second family. Numerals in Ratings, years and counts use tabular figures.
 
 ### Hierarchy
-- **Wordmark** (700, 20px on sm and up, 16px on phones, tracking -0.05em, uppercase): The product name in the header, beside the diamond mark. Used once. The name may change; the treatment stays.
+- **Wordmark** (700, 20px on sm and up, 16px on phones, tracking -0.05em, uppercase): The product name in the header, beside the vault door mark. Used once. The name may change; the treatment stays.
 - **Title** (700, 14px, tracking -0.025em, sentence case): Game titles on cards and rows, empty-state headings.
 - **Body** (400, 14px): Inputs, search, error banner text.
 - **Note** (400, 11px, line-height 1.625, Muted): Notes on cards and rows.
@@ -239,7 +239,7 @@ Depth is tonal. Surfaces step up from Canvas (#0a0a0a) to Surface (#0f0f0f) to R
 
 Two shape families. **Pills** (fully rounded) are for things you press or choose: buttons, Status chips, the search field, the user menu trigger, the round delete button on covers. **Soft rectangles** are for containers, rounded by size: 4px for badges, Rating cells and list thumbnails; 6px for small inline buttons and layout-toggle cells; 8px for list rows, selects and the layout toggle; 12px for cover cards, text inputs and menus; 16px for modal panels; 24px for the empty-state panel.
 
-Borders are 1px translucent white everywhere. The one heavier line is the 2px underline on the active Status filter tab. The logo is a white rounded square holding a black square rotated 45° (a diamond); it is the only rotated form.
+Borders are 1px translucent white everywhere. The one heavier line is the 2px underline on the active Status filter tab. The logo is the door to a bank vault, drawn in black and white only: a round white door in a white frame, six locking bolts bridging the gap between them, and a black spoked wheel handle at the center. It is 28px on phones and 32px from 640px. The favicon is the same door simplified for 16px, with four bolts, a cross-shaped handle and a black outer edge that keeps it visible on light tab bars.
 
 ## Components
 
