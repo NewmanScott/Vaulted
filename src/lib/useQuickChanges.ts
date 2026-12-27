@@ -29,30 +29,37 @@ export interface QuickChangeOptions {
 export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }: QuickChangeDeps) {
   /** Values shown on a card until the page is loaded again after the change. */
   const [overrides, setOverrides] = useState<Readonly<Record<string, QuickValues>>>({});
+  /** The values each Game's newest unsettled change set. An older change must not touch them. */
+  const latest = useRef(new Map<string, QuickValues>());
   /** Games held in view during a follow-up, with their values from before it began. */
   const holds = useRef(new Map<string, QuickValues>());
   // The filter can change while a save is out; the latest one decides whether a card leaves.
   const filter = useRef(statusFilter);
   filter.current = statusFilter;
 
-  const setOverride = (id: string, values: QuickValues) => setOverrides((all) => ({ ...all, [id]: values }));
-  const clearOverride = (id: string) =>
-    setOverrides((all) => {
-      if (!(id in all)) return all;
-      const { [id]: _dropped, ...rest } = all;
-      return rest;
-    });
+  const setOverride = (id: string, values: QuickValues) => {
+    latest.current.set(id, values);
+    setOverrides((all) => ({ ...all, [id]: values }));
+  };
+  /** Compared by identity: each change makes its own object, even when the values are equal. */
+  const isLatest = (id: string, values: QuickValues) => latest.current.get(id) === values;
+  /** Clears the values one change set, unless a newer change has replaced them. */
+  const clearOverride = (id: string, values: QuickValues) => {
+    if (!isLatest(id, values)) return;
+    latest.current.delete(id);
+    setOverrides(({ [id]: _dropped, ...rest }) => rest);
+  };
 
   /** Loads the page again now that the server has the change; the card may leave a filtered view. */
   const settle = async (id: string, values: QuickValues) => {
-    if (filter.current !== "all" && filter.current !== values.status) onLeaving(id);
+    if (isLatest(id, values) && filter.current !== "all" && filter.current !== values.status) onLeaving(id);
     await refresh();
-    clearOverride(id);
+    clearOverride(id, values);
   };
 
-  const failed = async (id: string, err: unknown, fallback: string) => {
-    holds.current.delete(id);
-    clearOverride(id);
+  const failed = async (id: string, values: QuickValues, err: unknown, fallback: string) => {
+    if (isLatest(id, values)) holds.current.delete(id);
+    clearOverride(id, values);
     showToast({ tone: "error", message: err instanceof VaultedClientError ? err.message : fallback });
     await refresh();
   };
@@ -63,7 +70,7 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
     try {
       await vaulted.games.update(game._id, before);
     } catch (err) {
-      await failed(game._id, err, `${game.title} wasn't changed back. Try again.`);
+      await failed(game._id, before, err, `${game.title} wasn't changed back. Try again.`);
       return;
     }
     await settle(game._id, before);
@@ -82,21 +89,22 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
     try {
       await vaulted.games.update(id, changes);
     } catch (err) {
-      await failed(id, err, `${game.title} wasn't changed. Try again.`);
+      await failed(id, after, err, `${game.title} wasn't changed. Try again.`);
       return;
     }
 
     showToast({
       message: describeQuickChange(game.title, before, after),
-      action: { label: "Undo", onAction: () => void revert(game, before) },
+      action: { label: "Undo", onAction: () => void revert(game, { ...before }) },
     });
     if (!hold) await settle(id, after);
   };
 
   /** The follow-up closed with nothing more to change: the Game may leave the view now. */
   const release = async (game: Game) => {
-    if (!holds.current.delete(game._id)) return;
-    await settle(game._id, quickValues(game));
+    const held = latest.current.get(game._id);
+    if (!holds.current.delete(game._id) || !held) return;
+    await settle(game._id, held);
   };
 
   const apply = useCallback(

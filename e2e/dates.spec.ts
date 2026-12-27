@@ -93,6 +93,48 @@ test.describe("Started and Finished", () => {
     await expectDates(page, TODAY, "");
   });
 
+  test("a slow refresh from one change never replaces the values of a newer one", async ({ page }) => {
+    await start(page, "backlog");
+    // Each refresh reads the Collection at once, but its answer waits here.
+    let answerFirst!: () => void;
+    let answerRest!: () => void;
+    const first = new Promise<void>((resolve) => (answerFirst = resolve));
+    const rest = new Promise<void>((resolve) => (answerRest = resolve));
+    let refreshes = 0;
+    await page.route("**/api/games?*", async (route) => {
+      const response = await route.fetch();
+      // Counted once read, so the first one is sure to hold Playing and not the change after it.
+      await (++refreshes === 1 ? first : rest);
+      await route.fulfill({ response });
+    });
+    const complete = page.getByRole("button", { name: `Status: Complete. Change Status of ${TITLE}` });
+
+    await changeOnCard(page, "Playing");
+    await expect.poll(() => refreshes).toBe(1);
+    await changeOnCard(page, "Complete");
+    const refreshed = page.waitForResponse((res) => res.url().includes("/api/games?"));
+    answerFirst();
+    await (await refreshed).finished();
+    // Time for a wrong value to be drawn; the card should not change, so there is nothing to wait for.
+    await page.waitForTimeout(200);
+    await expect(page.getByRole("dialog", { name: `Rating for ${TITLE}` })).toBeVisible();
+    await expect(complete).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect.poll(() => refreshes).toBe(2);
+    await expect(complete).toBeVisible();
+    await openEdit(page);
+    await expect(editDialog(page).getByRole("button", { name: "Complete", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await expectDates(page, TODAY, TODAY);
+    await page.keyboard.press("Escape");
+
+    const last = page.waitForResponse((res) => res.url().includes("/api/games?"));
+    answerRest();
+    await (await last).finished();
+    await page.waitForTimeout(200);
+    await expect(complete).toBeVisible();
+  });
+
   test("Undo puts the dates back exactly as they were", async ({ page }) => {
     await start(page, "complete");
     await openEdit(page);
