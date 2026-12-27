@@ -1,5 +1,6 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect, useId, useRef } from "react";
+import { ChevronDown } from "lucide-react";
 import { Game, GameChanges, GameDates, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
@@ -36,6 +37,7 @@ function savedValues(game: Game) {
     status: game.status,
     startedOn: game.startedOn,
     finishedOn: game.finishedOn,
+    platformId: game.platformId,
   };
 }
 
@@ -49,6 +51,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const [rating, setRating] = useState<number | null>(saved.rating);
   const [notes, setNotes] = useState(saved.notes);
   const [status, setStatus] = useState<GameStatus>(saved.status);
+  const [platformId, setPlatformId] = useState<number | null>(saved.platformId);
   /** Dates the user cleared before picking a Status here: empty, so the new Status may fill them in. */
   const [clearedDates, setClearedDates] = useState<Partial<GameDates>>({});
   /** Dates the user has set here. They win over what Status sets; the others follow it. */
@@ -68,11 +71,12 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     setRating(values.rating);
     setNotes(values.notes);
     setStatus(values.status);
+    setPlatformId(values.platformId);
     setClearedDates({});
     setEditedDates({});
     setError(null);
     setConfirmingDiscard(false);
-  }, [game._id, game.rating, game.notes, game.status, game.startedOn, game.finishedOn]);
+  }, [game._id, game.rating, game.notes, game.status, game.startedOn, game.finishedOn, game.platformId]);
 
   // Worked out from the saved Game each time, so a mis-tapped Status leaves nothing behind.
   const dates: GameDates = {
@@ -104,6 +108,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     rating !== saved.rating ||
     notes !== saved.notes ||
     status !== saved.status ||
+    platformId !== saved.platformId ||
     dates.startedOn !== saved.startedOn ||
     dates.finishedOn !== saved.finishedOn;
 
@@ -155,7 +160,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     setIsSubmitting(true);
     setError(null);
     try {
-      await onUpdate(game._id, { rating, notes, status, ...dates });
+      await onUpdate(game._id, { rating, notes, status, platformId, ...dates });
     } catch (err) {
       setError(err instanceof VaultedClientError ? err.message : "Your changes weren't saved. Try again.");
     } finally {
@@ -241,6 +246,45 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 </div>
               ))}
             </div>
+
+            {game.availablePlatforms.length > 0 ? (
+              <div>
+                <label htmlFor="edit-platform" className={fieldLabelClass}>
+                  Platform
+                </label>
+                <div className="relative">
+                  <select
+                    id="edit-platform"
+                    value={platformId ?? ""}
+                    onChange={(e) => setPlatformId(e.target.value ? Number(e.target.value) : null)}
+                    className={cn(fieldInputClass, "cursor-pointer appearance-none pr-10 [color-scheme:dark]")}
+                  >
+                    <option value="">Not set</option>
+                    {game.availablePlatforms.map(({ id, name }) => (
+                      <option key={id} value={id}>
+                        {name}
+                      </option>
+                    ))}
+                  </select>
+                  <ChevronDown
+                    className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-subtle"
+                    aria-hidden
+                  />
+                </div>
+              </div>
+            ) : (
+              <div>
+                <p className={fieldLabelClass}>Platform</p>
+                <p className="text-sm text-muted">No platforms are known for this game.</p>
+              </div>
+            )}
+
+            {game.genres.length > 0 && (
+              <div>
+                <p className={fieldLabelClass}>Genres</p>
+                <p className="text-sm text-ink">{game.genres.map(({ name }) => name).join(", ")}</p>
+              </div>
+            )}
 
             <div>
               <div className="mb-3 flex items-center justify-between">

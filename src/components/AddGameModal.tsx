@@ -165,6 +165,8 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
         title: game.title,
         coverUrl: game.coverUrl,
         releaseYear: game.releaseYear,
+        genres: game.genres,
+        platforms: game.platforms,
         status,
       });
       setInCollection((prev) => ({ ...prev, [game.igdbId]: status }));

@@ -35,8 +35,13 @@ describe("IGDB Catalog search", () => {
         name: "The Witcher 3: Wild Hunt",
         cover: { url: "//images.igdb.com/igdb/image/upload/t_thumb/co1wyy.jpg" },
         first_release_date: 1431993600, // 2015-05-19
+        genres: [
+          { id: 12, name: "Role-playing (RPG)" },
+          { id: 31, name: "Adventure" },
+        ],
+        platforms: [{ id: 6, name: "PC (Microsoft Windows)" }],
       },
-      { id: 7, name: "No Cover Or Date" },
+      { id: 7, name: "Only A Name" },
     ]);
     const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
 
@@ -46,9 +51,21 @@ describe("IGDB Catalog search", () => {
         title: "The Witcher 3: Wild Hunt",
         coverUrl: "https://images.igdb.com/igdb/image/upload/t_cover_big_2x/co1wyy.jpg",
         releaseYear: 2015,
+        genres: [
+          { id: 12, name: "Role-playing (RPG)" },
+          { id: 31, name: "Adventure" },
+        ],
+        platforms: [{ id: 6, name: "PC (Microsoft Windows)" }],
       },
-      { igdbId: 7, title: "No Cover Or Date", coverUrl: null, releaseYear: null },
+      { igdbId: 7, title: "Only A Name", coverUrl: null, releaseYear: null, genres: [], platforms: [] },
     ]);
+  });
+
+  it("leaves out genres and platforms IGDB gives no name for", async () => {
+    const igdb = fakeIgdb([{ id: 7, name: "Gaps", genres: [99, { id: 31, name: "Adventure" }], platforms: [{ id: 6 }] }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.search("gaps")).toMatchObject([{ genres: [{ id: 31, name: "Adventure" }], platforms: [] }]);
   });
 
   it("escapes quotes and backslashes in the query", async () => {
@@ -58,7 +75,7 @@ describe("IGDB Catalog search", () => {
     await catalog.search('Say "hi" \\ bye');
 
     expect(igdb.gameRequests()[0]?.body).toBe(
-      'search "Say \\"hi\\" \\\\ bye"; fields name, cover.url, first_release_date; limit 10;'
+      'search "Say \\"hi\\" \\\\ bye"; fields name, cover.url, first_release_date, genres.name, platforms.name; limit 10;'
     );
   });
 

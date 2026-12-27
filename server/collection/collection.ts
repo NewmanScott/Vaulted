@@ -10,6 +10,7 @@ import {
   RATING_MIN,
   SORT_OPTIONS,
   SORT_ORDERS,
+  type CatalogTag,
   type CollectionQuery,
   type CollectionStats,
   type GameDates,
@@ -45,6 +46,9 @@ export interface NewGame {
   title?: unknown;
   coverUrl?: unknown;
   releaseYear?: unknown;
+  /** Left out, either list is empty. */
+  genres?: unknown;
+  platforms?: unknown;
   status?: unknown;
   /** The day it is where the player is, for the dates a Status sets. Without it they stay empty. */
   today?: unknown;
@@ -54,6 +58,8 @@ export interface GameChanges {
   rating?: unknown;
   notes?: unknown;
   status?: unknown;
+  /** The Catalog id of one of the platforms the Game is available on; null clears it. */
+  platformId?: unknown;
   /** A date sent here is saved as sent, over what the Status change would set; null clears it. */
   startedOn?: unknown;
   finishedOn?: unknown;
@@ -98,6 +104,7 @@ const statusLabels = STATUS_OPTIONS.map((option) => option.label);
 
 const RATING_MESSAGE = `Rating must be a whole number from ${RATING_MIN} to ${RATING_MAX}, or ${NOT_RATED_LABEL}`;
 const STATUS_MESSAGE = `Status must be ${statusLabels.slice(0, -1).join(", ")} or ${statusLabels.at(-1)}`;
+const PLATFORM_MESSAGE = "Platform must be one this game is available on";
 const DATE_ORDER_MESSAGE = "Finished can't be before Started";
 /** More than any one Catalog search answers. */
 export const MAX_STATUS_LOOKUP = 100;
@@ -116,6 +123,17 @@ function assertCalendarDay(label: string, value: unknown): asserts value is stri
   if (!isCalendarDay(value)) {
     throw new CollectionError("invalid", `${label} must be a valid date`);
   }
+}
+
+/** Checks a list of Genres or platforms from the Catalog, keeping only each one's id and name. */
+function parseCatalogTags(label: string, value: unknown): CatalogTag[] {
+  if (value === undefined) return [];
+  const isTag = (tag: Partial<CatalogTag> | null) =>
+    isCatalogId(tag?.id) && typeof tag?.name === "string" && Boolean(tag.name.trim());
+  if (!Array.isArray(value) || !value.every(isTag)) {
+    throw new CollectionError("invalid", `${label} must be a list of Catalog ids and names`);
+  }
+  return value.map(({ id, name }) => ({ id, name }));
 }
 
 function isDuplicateKeyError(error: unknown): boolean {
@@ -162,6 +180,8 @@ export function collectionFor(userId: string) {
         throw new CollectionError("invalid", STATUS_MESSAGE);
       }
       if (today !== undefined) assertCalendarDay("Today", today);
+      const genres = parseCatalogTags("Genres", game.genres);
+      const availablePlatforms = parseCatalogTags("Platforms", game.platforms);
 
       const existing = await GameModel.findOne({ userId, igdbId });
       if (existing) {
@@ -175,6 +195,9 @@ export function collectionFor(userId: string) {
           title: title.trim(),
           coverUrl,
           releaseYear,
+          genres,
+          availablePlatforms,
+          platformId: availablePlatforms.length === 1 ? availablePlatforms[0].id : null,
           status,
           // Only Started: a Game added straight to Complete was finished on some day we don't know.
           startedOn: status === "playing" ? (today ?? null) : null,
@@ -201,8 +224,8 @@ export function collectionFor(userId: string) {
 
     async update(id: string, changes: GameChanges) {
       assertCouldBeGameId(id);
-      const { rating, notes, status, startedOn, finishedOn, today } = changes;
-      const updates: { rating?: number | null; notes?: string; status?: GameStatus } = {};
+      const { rating, notes, status, platformId, startedOn, finishedOn, today } = changes;
+      const updates: { rating?: number | null; notes?: string; status?: GameStatus; platformId?: number | null } = {};
       const sentDates: Partial<GameDates> = {};
 
       if (rating !== undefined) {
@@ -247,6 +270,11 @@ export function collectionFor(userId: string) {
           throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
         }
         const current = toGame(stored as Record<string, unknown>);
+        if (platformId !== undefined) {
+          const platform = current.availablePlatforms.find(({ id }) => id === platformId);
+          if (platformId !== null && !platform) throw new CollectionError("invalid", PLATFORM_MESSAGE);
+          updates.platformId = platform?.id ?? null;
+        }
         const dates = {
           ...datesAfterStatusChange(current, updates.status ?? current.status, today ?? null),
           ...sentDates,
