@@ -18,19 +18,48 @@ test.describe("Pagination", () => {
   test("changing the sort on page 2 shows page 1", async ({ page }) => {
     await page.goto("/");
     await registerAccount(page, uniqueUsername("pages"));
-    await seedGames(page, 11);
+    await seedGames(page, 13);
     await page.reload();
 
     const pagination = page.getByRole("navigation", { name: "Pagination" });
     await pagination.getByRole("button", { name: "Page 2" }).click();
     await expect(pagination.getByRole("button", { name: "Page 2" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByText("Showing 11–11 of 11 games")).toBeVisible();
+    await expect(page.getByText("Showing 13–13 of 13 games")).toBeVisible();
 
     await page.getByRole("combobox", { name: "Sort collection" }).selectOption({ label: "A–Z" });
 
     await expect(pagination.getByRole("button", { name: "Page 1" })).toHaveAttribute("aria-current", "page");
-    await expect(page.getByText("Showing 1–10 of 11 games")).toBeVisible();
+    await expect(page.getByText("Showing 1–12 of 13 games")).toBeVisible();
     await expect(page.getByRole("heading", { name: "Game 01", level: 3 })).toBeVisible();
-    await expect(page.getByRole("heading", { name: "Game 11", level: 3 })).toBeHidden();
+    await expect(page.getByRole("heading", { name: "Game 13", level: 3 })).toBeHidden();
+  });
+
+  test("a full page ends in a complete row at 1, 2 and 3 columns", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("rows"));
+    await seedGames(page, 13);
+    await page.reload();
+    await expect(page.getByText("Showing 1–12 of 13 games")).toBeVisible();
+
+    const titles = page.getByRole("heading", { name: /^Game \d+$/, level: 3 });
+    /** How many cards sit on each row, top to bottom. */
+    const cardsPerRow = () =>
+      titles.evaluateAll((headings) => {
+        const rows = new Map<number, number>();
+        for (const heading of headings) {
+          const top = Math.round(heading.getBoundingClientRect().top);
+          rows.set(top, (rows.get(top) ?? 0) + 1);
+        }
+        return [...rows.values()];
+      });
+
+    for (const { width, rows } of [
+      { width: 390, rows: Array(12).fill(1) },
+      { width: 800, rows: Array(6).fill(2) },
+      { width: 1400, rows: Array(4).fill(3) },
+    ]) {
+      await page.setViewportSize({ width, height: 900 });
+      await expect.poll(cardsPerRow, { message: `cards per row at ${width}px` }).toEqual(rows);
+    }
   });
 });

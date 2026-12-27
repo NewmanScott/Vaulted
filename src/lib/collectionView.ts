@@ -1,4 +1,4 @@
-import type { Game, GameStatus, SortOption, SortOrder, StatusFilter } from "../types";
+import { DEFAULT_PAGE_SIZE, type Game, type GameStatus, type SortOption, type SortOrder, type StatusFilter } from "../types";
 
 /** What the collection view shows: the query the user has chosen and the page of Games it loaded. */
 export interface CollectionViewState {
@@ -33,7 +33,7 @@ export const initialCollectionView: CollectionViewState = {
   order: "desc",
   status: "all",
   page: 1,
-  limit: 10,
+  limit: DEFAULT_PAGE_SIZE,
   games: [],
   total: 0,
   loading: false,
