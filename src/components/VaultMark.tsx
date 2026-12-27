@@ -7,9 +7,9 @@ export function VaultMark({ className }: { className?: string }) {
       <path d="M2 16h28M23 3.88L9 28.12M9 3.88l14 24.24" stroke="#fff" strokeWidth="3.5" />
       {/* Door */}
       <circle cx="16" cy="16" r="10.5" fill="#fff" />
-      {/* Wheel handle */}
-      <circle cx="16" cy="16" r="4.75" stroke="#000" strokeWidth="1.75" />
-      <path d="M16 7.75v16.5M23.14 11.87L8.86 20.13M8.86 11.87l14.28 8.26" stroke="#000" strokeWidth="1.75" />
+      {/* Wheel handle: spokes only outside the ring, because gaps inside it blur at 28px */}
+      <path d="M16 7.75v16.5M23.14 11.87L8.86 20.13M8.86 11.87l14.28 8.26" stroke="#000" strokeWidth="2" />
+      <circle cx="16" cy="16" r="3.75" fill="#fff" stroke="#000" strokeWidth="2.5" />
     </svg>
   );
 }

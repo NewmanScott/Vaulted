@@ -239,7 +239,7 @@ Depth is tonal. Surfaces step up from Canvas (#0a0a0a) to Surface (#0f0f0f) to R
 
 Two shape families. **Pills** (fully rounded) are for things you press or choose: buttons, Status chips, the search field, the user menu trigger, the round delete button on covers. **Soft rectangles** are for containers, rounded by size: 4px for badges, Rating cells and list thumbnails; 6px for small inline buttons and layout-toggle cells; 8px for list rows, selects and the layout toggle; 12px for cover cards, text inputs and menus; 16px for modal panels; 24px for the empty-state panel.
 
-Borders are 1px translucent white everywhere. The one heavier line is the 2px underline on the active Status filter tab. The logo is the door to a bank vault, drawn in black and white only: a round white door in a white frame, six locking bolts bridging the gap between them, and a black spoked wheel handle at the center. It is 28px on phones and 32px from 640px. The favicon is the same door simplified for 16px, with four bolts, a cross-shaped handle and a black outer edge that keeps it visible on light tab bars.
+Borders are 1px translucent white everywhere. The one heavier line is the 2px underline on the active Status filter tab. The logo is the one shape outside both families, the door to a bank vault drawn in black and white only: a round white door in a white frame, six locking bolts bridging the gap between them, and a black wheel handle at the center, an open ring with six spokes. It is 28px on phones and 32px from 640px. The favicon is the same door simplified for 16px, with four bolts, a cross-shaped handle and a black outer edge that keeps it visible on light tab bars.
 
 ## Components
 
