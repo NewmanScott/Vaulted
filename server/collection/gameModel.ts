@@ -13,6 +13,9 @@ const gameSchema = new mongoose.Schema(
     rating: { type: Number, default: null, min: RATING_MIN, max: RATING_MAX },
     notes: { type: String, default: "", maxlength: NOTES_MAX_LENGTH },
     status: { type: String, enum: [...GAME_STATUSES], default: "playing" },
+    // Calendar days as YYYY-MM-DD, not Dates: they name a day where the player is, whatever the time zone.
+    startedOn: { type: String, default: null },
+    finishedOn: { type: String, default: null },
     addedAt: { type: Date, default: Date.now },
     releaseYear: { type: Number },
   },
@@ -41,6 +44,8 @@ export function toGame(doc: Record<string, unknown>) {
     rating: doc.rating ?? null,
     notes: (doc.notes ?? doc.description ?? "").toString().slice(0, NOTES_MAX_LENGTH),
     status: doc.status as GameStatus,
+    startedOn: (doc.startedOn ?? null) as string | null,
+    finishedOn: (doc.finishedOn ?? null) as string | null,
     releaseYear: doc.releaseYear ?? doc.year ?? null,
     addedAt: doc.addedAt ?? doc.createdAt,
     createdAt: doc.createdAt,

@@ -23,7 +23,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 |------|----------------|
 | **Auth** | Register, login, session restore, logout |
 | **Profile** | Save name, email, date of birth per user |
-| **Collection** | Add games from IGDB search, edit rating/notes/status, delete entries |
+| **Collection** | Add games from IGDB search, edit rating/notes/status and started/finished dates, delete entries |
 | **Stats** | Collection summary with status breakdown, averages, top/bottom rated |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
@@ -88,7 +88,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add game to collection |
-| `PATCH` | `/api/games/:id` | Update rating, notes, status |
+| `PATCH` | `/api/games/:id` | Update rating, notes, status, started and finished dates |
 | `DELETE` | `/api/games/:id` | Remove game |
 | `GET` | `/api/health` | Server + DB health check |
 

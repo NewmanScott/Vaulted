@@ -1,5 +1,6 @@
 import mongoose from "mongoose";
 import { NOT_RATED_LABEL } from "../../src/lib/format.ts";
+import { datesAfterStatusChange, isCalendarDay } from "../../src/lib/gameDates.ts";
 import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
 import {
   DEFAULT_PAGE_SIZE,
@@ -11,6 +12,7 @@ import {
   SORT_ORDERS,
   type CollectionQuery,
   type CollectionStats,
+  type GameDates,
   type GameStatus,
 } from "../../src/types.ts";
 import { GameModel, toGame } from "./gameModel.ts";
@@ -44,12 +46,19 @@ export interface NewGame {
   coverUrl?: unknown;
   releaseYear?: unknown;
   status?: unknown;
+  /** The day it is where the player is, for the dates a Status sets. Without it they stay empty. */
+  today?: unknown;
 }
 
 export interface GameChanges {
   rating?: unknown;
   notes?: unknown;
   status?: unknown;
+  /** A date sent here is saved as sent, over what the Status change would set; null clears it. */
+  startedOn?: unknown;
+  finishedOn?: unknown;
+  /** The day it is where the player is, for the dates a Status change sets. Without it they stay as they are. */
+  today?: unknown;
 }
 
 /** The value if it is one of the allowed ones, otherwise the fallback. */
@@ -89,6 +98,7 @@ const statusLabels = STATUS_OPTIONS.map((option) => option.label);
 
 const RATING_MESSAGE = `Rating must be a whole number from ${RATING_MIN} to ${RATING_MAX}, or ${NOT_RATED_LABEL}`;
 const STATUS_MESSAGE = `Status must be ${statusLabels.slice(0, -1).join(", ")} or ${statusLabels.at(-1)}`;
+const DATE_ORDER_MESSAGE = "Finished can't be before Started";
 /** More than any one Catalog search answers. */
 export const MAX_STATUS_LOOKUP = 100;
 
@@ -99,6 +109,12 @@ const DUPLICATE_MESSAGE = "This game is already in your collection";
 function assertCouldBeGameId(id: string): void {
   if (!mongoose.isObjectIdOrHexString(id)) {
     throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
+  }
+}
+
+function assertCalendarDay(label: string, value: unknown): asserts value is string {
+  if (!isCalendarDay(value)) {
+    throw new CollectionError("invalid", `${label} must be a valid date`);
   }
 }
 
@@ -137,7 +153,7 @@ export function collectionFor(userId: string) {
     },
 
     async add(game: NewGame) {
-      const { igdbId, title, coverUrl, releaseYear, status } = game;
+      const { igdbId, title, coverUrl, releaseYear, status, today } = game;
 
       if (!isCatalogId(igdbId) || typeof title !== "string" || !title.trim()) {
         throw new CollectionError("invalid", "A Catalog id and a title are required");
@@ -145,6 +161,7 @@ export function collectionFor(userId: string) {
       if (!isValidGameStatus(status)) {
         throw new CollectionError("invalid", STATUS_MESSAGE);
       }
+      if (today !== undefined) assertCalendarDay("Today", today);
 
       const existing = await GameModel.findOne({ userId, igdbId });
       if (existing) {
@@ -152,7 +169,16 @@ export function collectionFor(userId: string) {
       }
 
       try {
-        const doc = await new GameModel({ userId, igdbId, title: title.trim(), coverUrl, releaseYear, status }).save();
+        const doc = await new GameModel({
+          userId,
+          igdbId,
+          title: title.trim(),
+          coverUrl,
+          releaseYear,
+          status,
+          // Only Started: a Game added straight to Complete was finished on some day we don't know.
+          startedOn: status === "playing" ? (today ?? null) : null,
+        }).save();
         return toGame(doc.toObject() as Record<string, unknown>);
       } catch (error) {
         if (isDuplicateKeyError(error)) {
@@ -175,8 +201,9 @@ export function collectionFor(userId: string) {
 
     async update(id: string, changes: GameChanges) {
       assertCouldBeGameId(id);
-      const { rating, notes, status } = changes;
+      const { rating, notes, status, startedOn, finishedOn, today } = changes;
       const updates: { rating?: number | null; notes?: string; status?: GameStatus } = {};
+      const sentDates: Partial<GameDates> = {};
 
       if (rating !== undefined) {
         if (rating === null) {
@@ -202,16 +229,45 @@ export function collectionFor(userId: string) {
         }
         updates.status = status;
       }
-
-      const doc = await GameModel.findOneAndUpdate(
-        { _id: id, userId },
-        { $set: updates },
-        { returnDocument: "after", runValidators: true }
-      );
-      if (!doc) {
-        throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
+      if (startedOn !== undefined) {
+        if (startedOn !== null) assertCalendarDay("Started", startedOn);
+        sentDates.startedOn = startedOn;
       }
-      return toGame(doc.toObject() as Record<string, unknown>);
+      if (finishedOn !== undefined) {
+        if (finishedOn !== null) assertCalendarDay("Finished", finishedOn);
+        sentDates.finishedOn = finishedOn;
+      }
+      if (today !== undefined) assertCalendarDay("Today", today);
+
+      // The dates depend on the Status being left, so the write only lands if the Game still has the
+      // Status and dates read here. If another change got in first, this reads again and starts over.
+      for (;;) {
+        const stored = await GameModel.findOne({ _id: id, userId }).lean();
+        if (!stored) {
+          throw new CollectionError("not_found", NOT_FOUND_MESSAGE);
+        }
+        const current = toGame(stored as Record<string, unknown>);
+        const dates = {
+          ...datesAfterStatusChange(current, updates.status ?? current.status, today ?? null),
+          ...sentDates,
+        };
+        if (dates.startedOn && dates.finishedOn && dates.finishedOn < dates.startedOn) {
+          throw new CollectionError("invalid", DATE_ORDER_MESSAGE);
+        }
+
+        const doc = await GameModel.findOneAndUpdate(
+          {
+            _id: id,
+            userId,
+            status: current.status ?? null,
+            startedOn: current.startedOn,
+            finishedOn: current.finishedOn,
+          },
+          { $set: { ...updates, ...dates } },
+          { returnDocument: "after", runValidators: true }
+        );
+        if (doc) return toGame(doc.toObject() as Record<string, unknown>);
+      }
     },
 
     async remove(id: string): Promise<void> {

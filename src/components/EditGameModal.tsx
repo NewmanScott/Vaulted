@@ -1,9 +1,10 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect, useId, useRef } from "react";
-import { Game, GameChanges, GameStatus, NOTES_MAX_LENGTH } from "../types";
+import { Game, GameChanges, GameDates, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { getRatingTextColor, isRated } from "../lib/rating";
+import { datesAfterStatusChange, localToday } from "../lib/gameDates";
 import { formatRating, formatReleaseYear } from "../lib/format";
 import { StatusSelector } from "./StatusSelector";
 import { RatingSelector } from "./RatingSelector";
@@ -32,19 +33,29 @@ function savedValues(game: Game) {
     rating: isRated(game.rating) ? game.rating : null,
     notes: game.notes.slice(0, NOTES_MAX_LENGTH),
     status: game.status,
+    startedOn: game.startedOn,
+    finishedOn: game.finishedOn,
   };
 }
+
+const DATE_FIELDS: { key: keyof GameDates; label: string }[] = [
+  { key: "startedOn", label: "Started" },
+  { key: "finishedOn", label: "Finished" },
+];
 
 export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModalProps) {
   const saved = savedValues(game);
   const [rating, setRating] = useState<number | null>(saved.rating);
   const [notes, setNotes] = useState(saved.notes);
   const [status, setStatus] = useState<GameStatus>(saved.status);
+  /** Dates the user has set here. The others follow Status, from the Game as saved. */
+  const [editedDates, setEditedDates] = useState<Partial<GameDates>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
   const discardPromptId = useId();
   const ratingLabelId = useId();
+  const dateInputs = useRef<Partial<Record<keyof GameDates, HTMLInputElement | null>>>({});
   const keepEditingRef = useRef<HTMLButtonElement>(null);
   /** Where focus was when the user tried to close, to go back to if they keep editing. */
   const focusBeforePrompt = useRef<HTMLElement | null>(null);
@@ -54,11 +65,27 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     setRating(values.rating);
     setNotes(values.notes);
     setStatus(values.status);
+    setEditedDates({});
     setError(null);
     setConfirmingDiscard(false);
-  }, [game._id, game.rating, game.notes, game.status]);
+  }, [game._id, game.rating, game.notes, game.status, game.startedOn, game.finishedOn]);
 
-  const isDirty = rating !== saved.rating || notes !== saved.notes || status !== saved.status;
+  const dates: GameDates = { ...datesAfterStatusChange(saved, status, localToday()), ...editedDates };
+
+  const changeStatus = (next: GameStatus) => {
+    // Leaving Complete clears Finished, even one typed here.
+    if (status === "complete" && next !== "complete") {
+      setEditedDates(({ finishedOn: _cleared, ...rest }) => rest);
+    }
+    setStatus(next);
+  };
+
+  const isDirty =
+    rating !== saved.rating ||
+    notes !== saved.notes ||
+    status !== saved.status ||
+    dates.startedOn !== saved.startedOn ||
+    dates.finishedOn !== saved.finishedOn;
 
   // Reloading or closing the tab would lose the changes too, so the browser asks first.
   useEffect(() => {
@@ -97,10 +124,17 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
 
   const handleSave = async () => {
     if (isSubmitting) return;
+    // A half-typed date reads as empty; saving it would clear the date without a word.
+    const incomplete = DATE_FIELDS.find(({ key }) => dateInputs.current[key]?.validity.badInput);
+    if (incomplete) {
+      setError(`${incomplete.label} isn't a complete date. Finish it or clear it.`);
+      dateInputs.current[incomplete.key]?.focus();
+      return;
+    }
     setIsSubmitting(true);
     setError(null);
     try {
-      await onUpdate(game._id, { rating, notes, status });
+      await onUpdate(game._id, { rating, notes, status, ...dates });
     } catch (err) {
       setError(err instanceof VaultedClientError ? err.message : "Your changes weren't saved. Try again.");
     } finally {
@@ -159,8 +193,33 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
 
             <fieldset>
               <legend className={fieldLabelClass}>Status</legend>
-              <StatusSelector value={status} onChange={setStatus} />
+              <StatusSelector value={status} onChange={changeStatus} />
             </fieldset>
+
+            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+              {DATE_FIELDS.map(({ key, label }) => (
+                <div key={key}>
+                  <label htmlFor={`edit-${key}`} className={fieldLabelClass}>
+                    {label}
+                  </label>
+                  <input
+                    ref={(input) => {
+                      dateInputs.current[key] = input;
+                    }}
+                    id={`edit-${key}`}
+                    type="date"
+                    // Keeps the year to four digits.
+                    max="9999-12-31"
+                    value={dates[key] ?? ""}
+                    onChange={(e) => {
+                      const value = e.target.value || null;
+                      setEditedDates((edited) => ({ ...edited, [key]: value }));
+                    }}
+                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-ink transition-colors focus:border-white/30"
+                  />
+                </div>
+              ))}
+            </div>
 
             <div>
               <div className="mb-3 flex items-center justify-between">

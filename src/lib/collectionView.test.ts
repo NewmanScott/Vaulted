@@ -113,6 +113,8 @@ function game(title: string): Game {
     rating: null,
     notes: "",
     status: "playing",
+    startedOn: null,
+    finishedOn: null,
     releaseYear: null,
     addedAt: "2026-01-01T00:00:00.000Z",
     createdAt: "2026-01-01T00:00:00.000Z",

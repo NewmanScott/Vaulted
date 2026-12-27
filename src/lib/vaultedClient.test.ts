@@ -24,6 +24,7 @@ function clientAnswering(
       return respond(call);
     },
     getToken: () => token,
+    today: () => "2026-03-10",
     onSessionExpired: () => {
       sessionExpiries++;
     },
@@ -49,6 +50,8 @@ const someGame = {
   rating: null,
   notes: "",
   status: "playing",
+  startedOn: null,
+  finishedOn: null,
   releaseYear: 2019,
   addedAt: "2026-01-01T00:00:00.000Z",
   createdAt: "2026-01-01T00:00:00.000Z",
@@ -111,13 +114,22 @@ describe("error messages", () => {
     status: "backlog",
   } as const;
 
-  it("sends the Game to add as JSON", async () => {
+  it("sends the Game to add as JSON, with the day it is for the player", async () => {
     const { client, calls } = clientAnswering(() => json(201, someGame));
 
     expect(await client.games.add(newGame)).toEqual(someGame);
     expect(calls[0].init.method).toBe("POST");
     expect(new Headers(calls[0].init.headers).get("Content-Type")).toBe("application/json");
-    expect(JSON.parse(String(calls[0].init.body))).toEqual(newGame);
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ ...newGame, today: "2026-03-10" });
+  });
+
+  it("sends the day it is for the player with every change to a Game", async () => {
+    const { client, calls } = clientAnswering(() => json(200, someGame));
+
+    await client.games.update("g1", { status: "complete" });
+
+    expect(calls[0].init.method).toBe("PATCH");
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ status: "complete", today: "2026-03-10" });
   });
 
   it("uses the server's message when it gives one", async () => {
