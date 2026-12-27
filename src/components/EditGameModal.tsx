@@ -275,7 +275,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
             ) : (
               <div>
                 <p className={fieldLabelClass}>Platform</p>
-                <p className="text-sm text-muted">No platforms are known for this game.</p>
+                <p className="text-sm text-muted">No available platforms are known for this game.</p>
               </div>
             )}
 

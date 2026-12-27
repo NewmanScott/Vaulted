@@ -181,7 +181,7 @@ export function collectionFor(userId: string) {
       }
       if (today !== undefined) assertCalendarDay("Today", today);
       const genres = parseCatalogTags("Genres", game.genres);
-      const availablePlatforms = parseCatalogTags("Platforms", game.platforms);
+      const availablePlatforms = parseCatalogTags("Available platforms", game.platforms);
 
       const existing = await GameModel.findOne({ userId, igdbId });
       if (existing) {

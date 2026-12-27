@@ -683,7 +683,7 @@ describe("Genres and Platform", () => {
     });
     await expect(added({ platforms: list })).rejects.toMatchObject({
       code: "invalid",
-      message: "Platforms must be a list of Catalog ids and names",
+      message: "Available platforms must be a list of Catalog ids and names",
     });
   });
 

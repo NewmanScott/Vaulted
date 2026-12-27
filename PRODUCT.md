@@ -23,17 +23,17 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 ## Operating Context
 
 - Players use it on desktop and on phones, often in short visits right after starting or finishing a game.
-- Games come from the Catalog (currently IGDB): title, cover art and release year. Players search it when adding a Game.
+- Games come from the Catalog (currently IGDB): title, cover art, release year, Genres and available platforms. Players search it when adding a Game.
 - Each user's data is private to their account (JWT sessions, per-user Collections).
 
 ## Capabilities and Constraints
 
 - **Auth:** register, log in, restore session, log out.
 - **Profile:** name, email and date of birth per user.
-- **Collection:** add Games from Catalog search, edit Status, Rating, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
+- **Collection:** add Games from Catalog search, edit Status, Rating, Platform, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
 - **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views.
 - **Stats:** counts by Status, Rating average, highest- and lowest-rated Game, how many Games have Notes.
-- **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Status, Rating, Started, Finished, Notes, Stats. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" in UI copy.
+- **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Status, Rating, Platform, Genre, Started, Finished, Notes, Stats. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" in UI copy.
 - **Stack:** React 19, TypeScript, Tailwind CSS v4, Motion, Lucide icons, on an Express + MongoDB backend.
 
 ## Brand Commitments

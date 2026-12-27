@@ -62,7 +62,7 @@ test.describe("Platform and Genres", () => {
 
   test("a Game with no known platforms says so, offers no choice and can still be edited", async ({ page }) => {
     await addAndEdit(page, NONE);
-    await expect(dialog(page).getByText("No platforms are known for this game.")).toBeVisible();
+    await expect(dialog(page).getByText("No available platforms are known for this game.")).toBeVisible();
     await expect(platform(page)).toHaveCount(0);
 
     await dialog(page).getByLabel("Notes").fill("Still editable");

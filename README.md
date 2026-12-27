@@ -88,7 +88,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add game to collection |
-| `PATCH` | `/api/games/:id` | Update rating, notes, status, started and finished dates |
+| `PATCH` | `/api/games/:id` | Update rating, notes, status, platform, started and finished dates |
 | `DELETE` | `/api/games/:id` | Remove game |
 | `GET` | `/api/health` | Server + DB health check |
 
