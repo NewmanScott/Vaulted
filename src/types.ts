@@ -47,6 +47,7 @@ export type SortOption = (typeof SORT_OPTIONS)[number];
 export const SORT_ORDERS = ["asc", "desc"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
 export const PAGE_SIZES = [10, 50, 100] as const;
+export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
 
 export interface CollectionStats {
   totalGames: number;

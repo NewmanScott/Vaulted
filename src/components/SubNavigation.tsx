@@ -2,7 +2,7 @@ import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { Grid2X2, List, SlidersHorizontal } from "lucide-react";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
-import { ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
+import { PAGE_SIZES, ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
 import { STATUS_FILTERS } from "../lib/gameStatus";
 import { NavSelect } from "./NavSelect";
 
@@ -17,8 +17,6 @@ interface SubNavigationProps {
   statusFilter: StatusFilter;
   onFilterByStatus: (status: StatusFilter) => void;
 }
-
-const PAGE_SIZES = [10, 50, 100];
 
 const LAYOUTS: { value: ViewMode; label: string; Icon: typeof Grid2X2 }[] = [
   { value: "grid", label: "Grid", Icon: Grid2X2 },

@@ -2,6 +2,7 @@ import mongoose from "mongoose";
 import { NOT_RATED_LABEL } from "../../src/lib/format.ts";
 import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
 import {
+  DEFAULT_PAGE_SIZE,
   NOTES_MAX_LENGTH,
   PAGE_SIZES,
   RATING_MAX,
@@ -68,7 +69,7 @@ function normaliseListQuery(query: ListQuery): CollectionQuery {
     sort: oneOf(SORT_OPTIONS, query.sort, "addedAt"),
     order: oneOf(SORT_ORDERS, query.order, "desc"),
     page: Number.isFinite(page) && page >= 1 ? page : 1,
-    limit: oneOf(PAGE_SIZES, Number(query.limit), 10),
+    limit: oneOf(PAGE_SIZES, Number(query.limit), DEFAULT_PAGE_SIZE),
     search: typeof query.search === "string" ? query.search : "",
     status: isValidGameStatus(query.status) ? query.status : "all",
   };
