@@ -14,6 +14,7 @@ import {
   Modal,
   ModalCloseButton,
   ModalTitle,
+  fieldInputClass,
   fieldLabelClass,
   primaryButtonClass,
   secondaryButtonClass,
@@ -48,7 +49,9 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const [rating, setRating] = useState<number | null>(saved.rating);
   const [notes, setNotes] = useState(saved.notes);
   const [status, setStatus] = useState<GameStatus>(saved.status);
-  /** Dates the user has set here. The others follow Status, from the Game as saved. */
+  /** Dates the user cleared before picking a Status here: empty, so the new Status may fill them in. */
+  const [clearedDates, setClearedDates] = useState<Partial<GameDates>>({});
+  /** Dates the user has set here. They win over what Status sets; the others follow it. */
   const [editedDates, setEditedDates] = useState<Partial<GameDates>>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -65,20 +68,37 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
     setRating(values.rating);
     setNotes(values.notes);
     setStatus(values.status);
+    setClearedDates({});
     setEditedDates({});
     setError(null);
     setConfirmingDiscard(false);
   }, [game._id, game.rating, game.notes, game.status, game.startedOn, game.finishedOn]);
 
-  const dates: GameDates = { ...datesAfterStatusChange(saved, status, localToday()), ...editedDates };
+  // Worked out from the saved Game each time, so a mis-tapped Status leaves nothing behind.
+  const dates: GameDates = {
+    ...datesAfterStatusChange({ ...saved, ...clearedDates }, status, localToday()),
+    ...editedDates,
+  };
 
   const changeStatus = (next: GameStatus) => {
-    // Leaving Complete clears Finished, even one typed here.
-    if (status === "complete" && next !== "complete") {
-      setEditedDates(({ finishedOn: _cleared, ...rest }) => rest);
+    if (next === status) return;
+    const cleared = { ...clearedDates };
+    const edited = { ...editedDates };
+    for (const { key } of DATE_FIELDS) {
+      if (edited[key] === null) {
+        cleared[key] = null;
+        delete edited[key];
+      }
     }
+    // Leaving Complete clears Finished, even one typed here.
+    if (status === "complete") delete edited.finishedOn;
+    setClearedDates(cleared);
+    setEditedDates(edited);
     setStatus(next);
   };
+
+  /** The date field holding a half-typed date, if any. The browser reports its value as empty. */
+  const findIncompleteDate = () => DATE_FIELDS.find(({ key }) => dateInputs.current[key]?.validity.badInput);
 
   const isDirty =
     rating !== saved.rating ||
@@ -89,8 +109,9 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
 
   // Reloading or closing the tab would lose the changes too, so the browser asks first.
   useEffect(() => {
-    if (!isDirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    const warn = (e: BeforeUnloadEvent) => {
+      if (isDirty || findIncompleteDate()) e.preventDefault();
+    };
     window.addEventListener("beforeunload", warn);
     return () => window.removeEventListener("beforeunload", warn);
   }, [isDirty]);
@@ -102,7 +123,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   /** Every way out (Escape, backdrop, close button, Cancel) comes here: unsaved changes are never dropped silently. */
   const requestClose = () => {
     if (isSubmitting) return;
-    if (!isDirty) {
+    if (!isDirty && !findIncompleteDate()) {
       onClose();
       return;
     }
@@ -124,8 +145,8 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
 
   const handleSave = async () => {
     if (isSubmitting) return;
-    // A half-typed date reads as empty; saving it would clear the date without a word.
-    const incomplete = DATE_FIELDS.find(({ key }) => dateInputs.current[key]?.validity.badInput);
+    // Saving a half-typed date would clear it without a word.
+    const incomplete = findIncompleteDate();
     if (incomplete) {
       setError(`${incomplete.label} isn't a complete date. Finish it or clear it.`);
       dateInputs.current[incomplete.key]?.focus();
@@ -215,7 +236,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                       const value = e.target.value || null;
                       setEditedDates((edited) => ({ ...edited, [key]: value }));
                     }}
-                    className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-ink transition-colors focus:border-white/30"
+                    className={fieldInputClass}
                   />
                 </div>
               ))}

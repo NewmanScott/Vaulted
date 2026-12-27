@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername } from "./helpers";
+import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
 import type { GameStatus } from "../src/types";
 
 const TITLE = "Stats Playing Game";
@@ -27,10 +27,6 @@ async function expectDates(page: Page, startedOn: string, finishedOn: string) {
 
 async function pickInEdit(page: Page, status: string) {
   await editDialog(page).getByRole("button", { name: status, exact: true }).click();
-}
-
-function waitForPatch(page: Page) {
-  return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");
 }
 
 async function save(page: Page) {
@@ -185,6 +181,38 @@ test.describe("Started and Finished", () => {
       "Started isn't a complete date. Finish it or clear it."
     );
     await expect(started(page)).toBeFocused();
+  });
+
+  test("a half-typed date asks before it is discarded", async ({ page }) => {
+    await start(page, "backlog");
+    await openEdit(page);
+    await started(page).focus();
+    await page.keyboard.type("0102");
+    await page.keyboard.press("Escape");
+    await expect(editDialog(page).getByText("Discard changes?")).toBeVisible();
+  });
+
+  test("a date cleared before a Status change is filled in by it, and one cleared after stays empty", async ({ page }) => {
+    await start(page, "backlog");
+    await openEdit(page);
+    await started(page).fill("2024-01-01");
+    await saveAndReload(page);
+    await openEdit(page);
+
+    await started(page).fill("");
+    await pickInEdit(page, "Playing");
+    await expectDates(page, TODAY, "");
+    await pickInEdit(page, "Backlog");
+    await expectDates(page, "", "");
+
+    await finished(page).fill("2026-01-02");
+    await finished(page).fill("");
+    await pickInEdit(page, "Complete");
+    await expectDates(page, "", TODAY);
+    await finished(page).fill("");
+    await saveAndReload(page);
+    await openEdit(page);
+    await expectDates(page, "", "");
   });
 
   test("the date fields fit on a phone", async ({ page }) => {

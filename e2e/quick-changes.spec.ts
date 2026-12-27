@@ -1,5 +1,5 @@
 ﻿import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername } from "./helpers";
+import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
 
 const TITLE = "Stats Playing Game";
 
@@ -22,10 +22,6 @@ async function showStatus(page: Page, label: string, status: string) {
     page.getByRole("group", { name: "Filter by status" }).getByRole("button", { name: label, exact: true }).click(),
   ]);
   await expect(page.getByText("Loading your games")).toHaveCount(0);
-}
-
-function waitForPatch(page: Page) {
-  return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");
 }
 
 test.describe("Quick changes from the card", () => {

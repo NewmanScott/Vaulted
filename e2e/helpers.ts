@@ -160,6 +160,11 @@ export async function addGameWithStatus(page: Page, title: string, status: GameS
   await finishAddingGames(page);
 }
 
+/** Waits for a change to a Game to reach the server and be answered. */
+export function waitForPatch(page: Page) {
+  return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");
+}
+
 export async function editGame(
   page: Page,
   title: string,
@@ -187,9 +192,7 @@ export async function editGame(
   }
 
   const [response] = await Promise.all([
-    page.waitForResponse(
-      (res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH"
-    ),
+    waitForPatch(page),
     editModal.getByRole("button", { name: "Save Changes" }).click(),
   ]);
 
