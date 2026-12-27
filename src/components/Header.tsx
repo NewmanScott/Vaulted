@@ -1,6 +1,7 @@
 import { Search, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
+import { VaultMark } from "./VaultMark";
 
 interface HeaderProps {
   search: string;
@@ -138,9 +139,7 @@ export function Header({
     <header className="shrink-0 border-b border-white/10 bg-surface">
       <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-10">
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
-          <div className="flex size-7 shrink-0 items-center justify-center rounded-sm bg-white sm:size-8" aria-hidden>
-            <div className="h-3.5 w-3.5 rotate-45 bg-black sm:h-4 sm:w-4" />
-          </div>
+          <VaultMark className="size-7 shrink-0 sm:size-8" />
           <h1 className="truncate text-base font-bold uppercase tracking-tighter sm:text-xl">Vaulted</h1>
         </div>
 
