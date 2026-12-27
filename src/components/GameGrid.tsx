@@ -1,5 +1,6 @@
 import { Library, Loader2, Plus } from "lucide-react";
-import { Game, StatusFilter, ViewMode } from "../types";
+import { Game, GameChanges, StatusFilter, ViewMode } from "../types";
+import type { QuickChangeOptions } from "../lib/useQuickChanges";
 import { STATUS_FILTERS } from "../lib/gameStatus";
 import { GameCard } from "./GameCard";
 import { cn } from "../lib/utils";
@@ -13,6 +14,8 @@ interface GameGridProps {
   statusFilter: StatusFilter;
   onEdit: (game: Game) => void;
   onDelete: (game: Game) => void;
+  onQuickChange: (game: Game, changes: GameChanges, options?: QuickChangeOptions) => void;
+  onReleaseHold: (game: Game) => void;
   onAddClick: () => void;
 }
 
@@ -31,7 +34,19 @@ function emptyMessage({ isLoggedIn, search, statusFilter }: Pick<GameGridProps, 
   return { title: "Your collection is empty.", hint: "Search the catalog for a game you're playing, finished or want to play.", canAdd: true };
 }
 
-export function GameGrid({ loading, games, viewMode, isLoggedIn, search, statusFilter, onEdit, onDelete, onAddClick }: GameGridProps) {
+export function GameGrid({
+  loading,
+  games,
+  viewMode,
+  isLoggedIn,
+  search,
+  statusFilter,
+  onEdit,
+  onDelete,
+  onQuickChange,
+  onReleaseHold,
+  onAddClick,
+}: GameGridProps) {
   if (loading) {
     return (
       <div className="flex flex-col items-center justify-center gap-3 py-32 text-subtle" role="status">
@@ -78,6 +93,8 @@ export function GameGrid({ loading, games, viewMode, isLoggedIn, search, statusF
           mode={viewMode}
           onEdit={() => onEdit(game)}
           onDelete={() => onDelete(game)}
+          onQuickChange={(changes, options) => onQuickChange(game, changes, options)}
+          onReleaseHold={() => onReleaseHold(game)}
         />
       ))}
     </div>

@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from "react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { useCollectionView } from "./lib/useCollectionView";
+import { useQuickChanges } from "./lib/useQuickChanges";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import {
   AuthSession,
@@ -51,7 +52,17 @@ export default function App() {
 
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
   const { page, search, sort, order, limit, status: statusFilter, loading, error } = view;
-  const games = view.games.filter((game) => !hiddenIds.has(game._id));
+  const quickChanges = useQuickChanges({
+    showToast: toasts.show,
+    refresh: collection.refresh,
+    statusFilter,
+    // Focus moves off the card only if it was there: a card left mid-batch shouldn't steal it.
+    onLeaving: (id) => {
+      const card = document.querySelector(`[data-game-id="${CSS.escape(id)}"]`);
+      if (card?.contains(document.activeElement)) moveFocusOffCard(id);
+    },
+  });
+  const games = quickChanges.apply(view.games.filter((game) => !hiddenIds.has(game._id)));
   const total = view.total - (view.games.length - games.length);
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
@@ -325,6 +336,8 @@ export default function App() {
               setIsEditModalOpen(true);
             }}
             onDelete={setGamePendingRemoval}
+            onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
+            onReleaseHold={(game) => void quickChanges.release(game)}
             onAddClick={() => setIsAddModalOpen(true)}
           />
         </div>
