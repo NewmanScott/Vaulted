@@ -65,7 +65,7 @@ describe("requests", () => {
       search: "outer",
       sort: "title",
       order: "asc",
-      limit: 10,
+      limit: 12,
       status: "all",
     });
 
@@ -78,7 +78,7 @@ describe("requests", () => {
       search: "outer",
       sort: "title",
       order: "asc",
-      limit: "10",
+      limit: "12",
       status: "all",
     });
     expect(new Headers(calls[0].init.headers).get("Authorization")).toBe("Bearer tok");
@@ -193,7 +193,7 @@ describe("expired sessions", () => {
     );
 
     const error = await failureOf(client.games.list({
-      page: 1, search: "", sort: "addedAt", order: "desc", limit: 10, status: "all",
+      page: 1, search: "", sort: "addedAt", order: "desc", limit: 12, status: "all",
     }));
 
     expect(error.status).toBe(401);

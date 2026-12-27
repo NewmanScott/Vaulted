@@ -46,7 +46,8 @@ export const SORT_OPTIONS = ["addedAt", "rating", "title"] as const;
 export type SortOption = (typeof SORT_OPTIONS)[number];
 export const SORT_ORDERS = ["asc", "desc"] as const;
 export type SortOrder = (typeof SORT_ORDERS)[number];
-export const PAGE_SIZES = [10, 50, 100] as const;
+/** Each fills complete rows of the card grid at 1, 2 and 3 columns. The first is the default. */
+export const PAGE_SIZES = [12, 48, 96] as const;
 export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
 
 export interface CollectionStats {

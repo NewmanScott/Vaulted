@@ -45,8 +45,11 @@ test.describe("Navigation", () => {
     await view.click();
     await expect(view).toHaveAttribute("aria-expanded", "true");
 
-    await page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "50" }).click();
-    await expect(page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "50" })).toHaveAttribute("aria-pressed", "true");
+    const pageSizes = page.getByRole("group", { name: "Games per page" });
+    await expect(pageSizes.getByRole("button")).toHaveText(["12", "48", "96"]);
+    await expect(pageSizes.getByRole("button", { name: "12" })).toHaveAttribute("aria-pressed", "true");
+    await pageSizes.getByRole("button", { name: "48" }).click();
+    await expect(pageSizes.getByRole("button", { name: "48" })).toHaveAttribute("aria-pressed", "true");
     await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" }).click();
     await expect(page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
 

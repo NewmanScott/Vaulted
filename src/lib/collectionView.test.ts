@@ -31,9 +31,9 @@ describe("collectionViewReducer", () => {
   });
 
   it("changing the page size goes back to page 1", () => {
-    const state = collectionViewReducer(onPage(2), { type: "pageSizeChanged", limit: 50 });
+    const state = collectionViewReducer(onPage(2), { type: "pageSizeChanged", limit: 48 });
 
-    expect(state.limit).toBe(50);
+    expect(state.limit).toBe(48);
     expect(state.page).toBe(1);
   });
 
@@ -51,7 +51,7 @@ describe("collectionViewReducer", () => {
     let state = collectionViewReducer(initialCollectionView, { type: "searched", search: "mario" });
     state = collectionViewReducer(state, { type: "sortedBy", sort: "title", order: "asc" });
     state = collectionViewReducer(state, { type: "filteredByStatus", status: "dropped" });
-    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 100 });
+    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 96 });
     state = collectionViewReducer(state, { type: "wentToPage", page: 4 });
 
     state = collectionViewReducer(state, { type: "loggedOut" });
@@ -62,7 +62,7 @@ describe("collectionViewReducer", () => {
       order: "desc",
       status: "all",
       page: 1,
-      limit: 10,
+      limit: 12,
       games: [],
       total: 0,
       loading: false,
