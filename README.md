@@ -151,7 +151,7 @@ Builds the static frontend and bundled server. On Render, env vars replace a loc
 2. Create a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster and copy the `mongodb+srv://...` connection string.
 3. In [Render](https://render.com) → **New → Blueprint** → connect the repo (uses [`render.yaml`](render.yaml)),  
    **or** **New → Web Service** with:
-   - **Build command:** `npm install && npm run build`
+   - **Build command:** `npm install --include=dev && npm run build`
    - **Start command:** `npm start`
    - **Health check path:** `/api/health`
 4. Set these environment variables in the Render dashboard:
