@@ -54,6 +54,13 @@ function useQuickControls(game: Game, onQuickChange: GameCardProps["onQuickChang
     followingUp.current = false;
     releaseHold.current();
   }, [ratingPopover.open]);
+  // A refresh can take the card out of a filtered view mid follow-up; the hold must not outlive it.
+  useEffect(
+    () => () => {
+      if (followingUp.current) releaseHold.current();
+    },
+    []
+  );
 
   const status = <StatusMenu title={game.title} status={game.status} onChange={changeStatus} />;
   const rating = (children: ReactNode) => (

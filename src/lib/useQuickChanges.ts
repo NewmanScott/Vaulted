@@ -33,6 +33,8 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
   const latest = useRef(new Map<string, QuickValues>());
   /** Games held in view during a follow-up, with their values from before it began. */
   const holds = useRef(new Map<string, QuickValues>());
+  /** Changes the server hasn't answered yet. */
+  const saving = useRef(new Set<QuickValues>());
   // The filter can change while a save is out; the latest one decides whether a card leaves.
   const filter = useRef(statusFilter);
   filter.current = statusFilter;
@@ -52,7 +54,8 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
 
   /** Loads the page again now that the server has the change; the card may leave a filtered view. */
   const settle = async (id: string, values: QuickValues) => {
-    if (isLatest(id, values) && filter.current !== "all" && filter.current !== values.status) onLeaving(id);
+    const { status } = latest.current.get(id) ?? values;
+    if (filter.current !== "all" && filter.current !== status) onLeaving(id);
     await refresh();
     clearOverride(id, values);
   };
@@ -64,7 +67,9 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
     await refresh();
   };
 
-  const revert = async (game: Game, before: QuickValues) => {
+  const revert = async (game: Game, previous: QuickValues) => {
+    // Its own object, since the toasts of a hold and its follow-up share one `before`.
+    const before = { ...previous };
     holds.current.delete(game._id);
     setOverride(game._id, before);
     try {
@@ -86,24 +91,28 @@ export function useQuickChanges({ showToast, refresh, statusFilter, onLeaving }:
     const after = valuesAfter(game, changes, localToday());
     setOverride(id, after);
 
+    saving.current.add(after);
     try {
       await vaulted.games.update(id, changes);
     } catch (err) {
       await failed(id, after, err, `${game.title} wasn't changed. Try again.`);
       return;
+    } finally {
+      saving.current.delete(after);
     }
 
     showToast({
       message: describeQuickChange(game.title, before, after),
-      action: { label: "Undo", onAction: () => void revert(game, { ...before }) },
+      action: { label: "Undo", onAction: () => void revert(game, before) },
     });
-    if (!hold) await settle(id, after);
+    // A hold released while this was saving left the settling to here.
+    if (!hold || (isLatest(id, after) && !holds.current.has(id))) await settle(id, after);
   };
 
   /** The follow-up closed with nothing more to change: the Game may leave the view now. */
   const release = async (game: Game) => {
     const held = latest.current.get(game._id);
-    if (!holds.current.delete(game._id) || !held) return;
+    if (!holds.current.delete(game._id) || !held || saving.current.has(held)) return;
     await settle(game._id, held);
   };
 

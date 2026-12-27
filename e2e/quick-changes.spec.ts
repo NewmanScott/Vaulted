@@ -1,5 +1,5 @@
 ﻿import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, editGame, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
 
 const TITLE = "Stats Playing Game";
 
@@ -160,6 +160,50 @@ test.describe("Quick changes from the card", () => {
     await pickStatus(page, "Dropped");
     await expect(page.getByText("The latest change failed.")).toBeVisible();
     await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Backlog. Change Status of ${TITLE}`);
+  });
+
+  test("a card that leaves mid follow-up doesn't hide a later edit", async ({ page }) => {
+    await showStatus(page, "Playing", "playing");
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let refreshes = 0;
+    await page.route("**/api/games?*", async (route) => {
+      const response = await route.fetch();
+      if (++refreshes === 1) await answered;
+      await route.fulfill({ response });
+    });
+
+    await pickStatus(page, "Backlog");
+    await expect.poll(() => refreshes).toBe(1);
+    await Promise.all([waitForPatch(page), pickStatus(page, "Complete")]);
+    answer();
+    await expect(card(page)).toBeHidden();
+
+    await showStatus(page, "All Games", "all");
+    await editGame(page, TITLE, { status: "dropped" });
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Dropped. Change Status of ${TITLE}`);
+  });
+
+  test("closing the Rating follow-up before Complete has saved keeps the card on Complete", async ({ page }) => {
+    let save!: () => void;
+    const saved = new Promise<void>((resolve) => (save = resolve));
+    await page.route("**/api/games/*", async (route) => {
+      if (route.request().method() === "PATCH") await saved;
+      await route.fallback();
+    });
+
+    await pickStatus(page, "Complete");
+    await expect(page.getByRole("dialog", { name: `Rating for ${TITLE}` })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Time for a wrong value to be drawn; the card should not change, so there is nothing to wait for.
+    await page.waitForTimeout(500);
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Complete. Change Status of ${TITLE}`);
+
+    const refreshed = page.waitForResponse((res) => res.url().includes("/api/games?"));
+    save();
+    await (await refreshed).finished();
+    await expect(page.getByText(`Marked ${TITLE} Complete.`)).toBeVisible();
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Complete. Change Status of ${TITLE}`);
   });
 
   test("the list view shows year · Status and both controls", async ({ page }) => {
