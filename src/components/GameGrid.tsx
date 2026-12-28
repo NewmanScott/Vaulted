@@ -38,7 +38,7 @@ function emptyMessage({
   if (isFiltered) {
     return {
       title: query ? `No games match "${query}" and your filters` : "No games match your filters",
-      hint: "Your Platform and Genre filters are hiding games.",
+      hint: "Your Platform and Genre filters may be hiding games.",
       canAdd: false,
     };
   }

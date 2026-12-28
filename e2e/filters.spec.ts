@@ -106,6 +106,22 @@ test.describe("Platform and Genre filters", () => {
     await expect(platform(page).locator("option")).toHaveText(["Any Platform", "PC (Microsoft Windows)"]);
   });
 
+  test("keeps focus when a filter goes away with its last choice", async ({ page }) => {
+    await seed(page, [{ title: "Alpha", platforms: [SWITCH] }]);
+    await platform(page).selectOption("Nintendo Switch");
+    await page.getByRole("button", { name: "Edit Alpha" }).click();
+    const edit = page.getByRole("dialog", { name: "Alpha" });
+    await edit.getByRole("combobox", { name: "Platform", exact: true }).selectOption("Not set");
+    await edit.getByRole("button", { name: "Save Changes" }).click();
+    await expect(page.getByText("No games match your filters")).toBeVisible();
+
+    await platform(page).focus();
+    await page.keyboard.press("A");
+    await expect(platform(page)).toHaveCount(0);
+    await expect(page.locator("main")).toBeFocused();
+    await expectTitles(page, ["Alpha"]);
+  });
+
   test("goes back a page when the last Game on the last page leaves", async ({ page }) => {
     await seed(page, Array.from({ length: 13 }, (_, n) => ({ title: `Game ${n + 1}`, platforms: [SWITCH] })));
     await platform(page).selectOption("Nintendo Switch");

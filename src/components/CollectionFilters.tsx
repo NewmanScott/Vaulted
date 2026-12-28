@@ -22,12 +22,18 @@ function TagFilter({ name, choices, selected, onSelect }: TagFilterProps) {
   const tags = selected && !choices.some(({ id }) => id === selected.id) ? [selected, ...choices] : choices;
   if (tags.length === 0) return null;
 
+  const select = (value: string) => {
+    onSelect(tags.find(({ id }) => String(id) === value) ?? null);
+    // With no choices left this filter goes away once cleared, so focus moves to the collection.
+    if (!value && choices.length === 0) document.querySelector<HTMLElement>("main")?.focus();
+  };
+
   return (
     <NavSelect
       ariaLabel={`Filter by ${name}`}
       value={String(selected?.id ?? "")}
       options={[{ value: "", label: `Any ${name}` }, ...tags.map((tag) => ({ value: String(tag.id), label: tag.name }))]}
-      onChange={(value) => onSelect(tags.find(({ id }) => String(id) === value) ?? null)}
+      onChange={select}
       className="min-w-28 flex-1 sm:w-52 sm:flex-none"
     />
   );
