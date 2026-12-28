@@ -13,7 +13,7 @@ export interface IgdbCatalogOptions {
   clientId: string;
   clientSecret: string;
   post: HttpPost;
-  /** Clock for token expiry, in milliseconds. Defaults to `Date.now`. */
+  /** Clock for token expiry and the rate limit, in milliseconds. Defaults to `Date.now`. */
   now?: () => number;
 }
 
@@ -21,6 +21,9 @@ const TOKEN_URL = "https://id.twitch.tv/oauth2/token";
 const GAMES_URL = "https://api.igdb.com/v4/games";
 /** Refresh the token this long before IGDB says it expires. */
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
+/** IGDB allows four requests per second. */
+const REQUEST_INTERVAL_MS = 250;
+const GAME_FIELDS = "fields name, cover.url, first_release_date, genres.name, platforms.name;";
 
 interface IgdbGame {
   id: number;
@@ -65,6 +68,7 @@ export function createIgdbCatalog({
 }: IgdbCatalogOptions): Catalog {
   let token: string | null = null;
   let tokenExpiry = 0;
+  let nextRequestAt = 0;
 
   async function accessToken(): Promise<string> {
     const requestedAt = now();
@@ -84,19 +88,31 @@ export function createIgdbCatalog({
     return token;
   }
 
+  /** Waits for the next free request slot. Slots are spaced out, so callers at the same moment queue up. */
+  async function requestSlot(): Promise<void> {
+    const requestedAt = now();
+    const slot = Math.max(requestedAt, nextRequestAt);
+    nextRequestAt = slot + REQUEST_INTERVAL_MS;
+    if (slot > requestedAt) await new Promise((resolve) => setTimeout(resolve, slot - requestedAt));
+  }
+
+  async function queryGames(query: string): Promise<CatalogResult[]> {
+    if (!clientId || !clientSecret) {
+      throw new Error("IGDB credentials missing");
+    }
+
+    const headers = { "Client-ID": clientId, Authorization: `Bearer ${await accessToken()}` };
+    await requestSlot();
+    const { data } = await post(GAMES_URL, query, { headers });
+
+    return (data as IgdbGame[]).map(toCatalogResult);
+  }
+
   return {
-    async search(query) {
-      if (!clientId || !clientSecret) {
-        throw new Error("IGDB credentials missing");
-      }
-
-      const { data } = await post(
-        GAMES_URL,
-        `search "${escapeIgdbSearch(query)}"; fields name, cover.url, first_release_date, genres.name, platforms.name; limit 10;`,
-        { headers: { "Client-ID": clientId, Authorization: `Bearer ${await accessToken()}` } }
-      );
-
-      return (data as IgdbGame[]).map(toCatalogResult);
+    search: (query) => queryGames(`search "${escapeIgdbSearch(query)}"; ${GAME_FIELDS} limit 10;`),
+    async lookup(igdbIds) {
+      if (igdbIds.length === 0) return [];
+      return queryGames(`where id = (${igdbIds.join(",")}); ${GAME_FIELDS} limit ${igdbIds.length};`);
     },
   };
 }

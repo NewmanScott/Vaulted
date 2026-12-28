@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { createFakeCatalog } from "./fakeCatalog.ts";
 
-describe("fake Catalog search", () => {
+describe("fake Catalog", () => {
   const catalog = createFakeCatalog([
     { igdbId: 1, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
     { igdbId: 2, title: "Stats Backlog Game", coverUrl: null, releaseYear: 2022, genres: [], platforms: [] },
@@ -22,6 +22,12 @@ describe("fake Catalog search", () => {
 
   it("returns nothing when no title matches", async () => {
     expect(await catalog.search("Zelda")).toEqual([]);
+  });
+
+  it("looks titles up by Catalog id, leaving out ids it doesn't have", async () => {
+    const results = await catalog.lookup([3, 99, 1]);
+
+    expect(results.map((r) => r.title).sort()).toEqual(["Backlog Game", "Vault Bottom Pick"]);
   });
 });
 

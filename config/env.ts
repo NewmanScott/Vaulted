@@ -42,16 +42,23 @@ export function selectedCatalogAdapter(): CatalogAdapter {
   return catalogAdapterFor(config.catalogAdapterEnv, config.isProd);
 }
 
+/** The env vars that are unset and needed to reach the database and the Catalog. */
+export function missingDataEnv(
+  values: Pick<typeof config, "mongodbUri" | "igdbClientId" | "igdbClientSecret">,
+  adapter: CatalogAdapter
+): string[] {
+  const missing: string[] = [];
+  if (!values.mongodbUri) missing.push("MONGODB_URI");
+  if (adapter === "igdb" && !values.igdbClientId) missing.push("IGDB_CLIENT_ID");
+  if (adapter === "igdb" && !values.igdbClientSecret) missing.push("IGDB_CLIENT_SECRET");
+  return missing;
+}
+
 /** The production env vars that are unset. The fake Catalog is refused in production, so IGDB is always required there. */
 export function missingProductionEnv(
   values: Pick<typeof config, "jwtSecret" | "mongodbUri" | "igdbClientId" | "igdbClientSecret">
 ): string[] {
-  const missing: string[] = [];
-  if (!values.jwtSecret) missing.push("JWT_SECRET");
-  if (!values.mongodbUri) missing.push("MONGODB_URI");
-  if (!values.igdbClientId) missing.push("IGDB_CLIENT_ID");
-  if (!values.igdbClientSecret) missing.push("IGDB_CLIENT_SECRET");
-  return missing;
+  return [...(values.jwtSecret ? [] : ["JWT_SECRET"]), ...missingDataEnv(values, "igdb")];
 }
 
 function envStatus(value: string): string {

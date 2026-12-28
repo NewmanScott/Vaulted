@@ -37,7 +37,7 @@ The one platform the user plays a Game on, picked from its available platforms (
 _Avoid_: Console, system, "Platforms" (say available platforms for the Catalog's list)
 
 **Genre**:
-A kind of game the Catalog files a title under, such as Adventure. A Game keeps the Genres its title had when it was added; the user can't change them.
+A kind of game the Catalog files a title under, such as Adventure. A Game keeps the Genres its title had when it was added, or when they were filled in later for a Game added before Vaulted kept them; the user can't change them.
 _Avoid_: Category, type
 
 **Notes**:

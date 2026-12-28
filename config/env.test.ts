@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { catalogAdapterFor, missingProductionEnv } from "./env.ts";
+import { catalogAdapterFor, missingDataEnv, missingProductionEnv } from "./env.ts";
 
 describe("catalogAdapterFor", () => {
   it("defaults to IGDB", () => {
@@ -41,5 +41,17 @@ describe("missingProductionEnv", () => {
 
   it("reports nothing when everything is set", () => {
     expect(missingProductionEnv(complete)).toEqual([]);
+  });
+});
+
+describe("missingDataEnv", () => {
+  const nothing = { mongodbUri: "", igdbClientId: "", igdbClientSecret: "" };
+
+  it("requires a database and Catalog credentials", () => {
+    expect(missingDataEnv(nothing, "igdb")).toEqual(["MONGODB_URI", "IGDB_CLIENT_ID", "IGDB_CLIENT_SECRET"]);
+  });
+
+  it("requires no credentials for the fake Catalog", () => {
+    expect(missingDataEnv(nothing, "fake")).toEqual(["MONGODB_URI"]);
   });
 });

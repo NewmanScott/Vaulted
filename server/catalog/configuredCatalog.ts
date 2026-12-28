@@ -12,6 +12,7 @@ export function configuredCatalog(): Catalog {
   return createIgdbCatalog({
     clientId: config.igdbClientId,
     clientSecret: config.igdbClientSecret,
-    post: (url, body, options) => axios.post(url, body, options),
+    // Without a timeout, a stalled request would hang its caller for good.
+    post: (url, body, options) => axios.post(url, body, { ...options, timeout: 30_000 }),
   });
 }

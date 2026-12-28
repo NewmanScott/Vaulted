@@ -109,7 +109,7 @@ function isRating(value: unknown): value is number {
 }
 
 /** A Catalog id is a positive whole number. */
-function isCatalogId(value: unknown): value is number {
+export function isCatalogId(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) > 0;
 }
 
