@@ -3,6 +3,7 @@ import { flushSync } from "react-dom";
 import { Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
+import { downloadGames, type ExportFormat } from "./lib/collectionExport";
 import { useCollectionView } from "./lib/useCollectionView";
 import { useQuickChanges } from "./lib/useQuickChanges";
 import { getToken, setToken, clearToken } from "./lib/auth";
@@ -128,6 +129,23 @@ export default function App() {
 
   const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
+
+  const latestHiddenIds = useRef(hiddenIds);
+  latestHiddenIds.current = hiddenIds;
+  const handleExport = async (format: ExportFormat) => {
+    try {
+      const everyGame = await vaulted.games.all();
+      // The latest ones: a removal may have been undone while the Games were loading.
+      downloadGames(everyGame.filter((game) => !latestHiddenIds.current.has(game._id)), format);
+    } catch (err) {
+      toasts.show({
+        tone: "error",
+        // A removal's Undo may be on screen; replacing it would delete that Game early.
+        wait: true,
+        message: err instanceof VaultedClientError ? err.message : "Your Collection couldn't be exported. Try again.",
+      });
+    }
+  };
 
   const suggestGame = (mode: SuggestionMode, after?: string) =>
     vaulted.games.suggest({ mode, after, exclude: hiddenIds });
@@ -323,6 +341,7 @@ export default function App() {
         onAddClick={() => setIsAddModalOpen(true)}
         onProfileClick={() => setIsProfileModalOpen(true)}
         onStatsClick={() => setIsStatsModalOpen(true)}
+        onExport={(format) => void handleExport(format)}
         onLogout={handleLogout}
       />
 

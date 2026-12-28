@@ -1066,3 +1066,33 @@ describe("suggesting what to play next", () => {
     expect(suggestion.game?.title).toBe("Only");
   });
 });
+
+describe("reading every Game", () => {
+  it("gives the whole Collection, oldest added first, past the largest page", async () => {
+    const userId = newUserId();
+    await GameModel.insertMany(
+      Array.from({ length: 100 }, (_, i) => ({
+        userId,
+        igdbId: i + 1,
+        title: `Game ${i + 1}`,
+        // Stored newest first, so the order can't come from the order of saving.
+        addedAt: new Date(Date.UTC(2026, 0, 100 - i)),
+      }))
+    );
+
+    const games = await collectionFor(userId).everyGame();
+
+    expect(games).toHaveLength(100);
+    expect(games[0].title).toBe("Game 100");
+    expect(games[99].title).toBe("Game 1");
+  });
+
+  it("never includes another user's Games, and is empty for an empty Collection", async () => {
+    const userId = newUserId();
+    await addGame(userId, 1, "Mine", "playing");
+    await addGame(newUserId(), 2, "Theirs", "playing");
+
+    expect((await collectionFor(userId).everyGame()).map((game) => game.title)).toEqual(["Mine"]);
+    expect(await collectionFor(newUserId()).everyGame()).toEqual([]);
+  });
+});

@@ -56,6 +56,7 @@ const PROFILE_MISSING = "The profile service isn't reachable. Restart the server
 const STATS_MISSING = "The stats service isn't reachable. Restart the server and try again.";
 const YEAR_IN_REVIEW_MISSING = "Year in review isn't reachable. Restart the server and try again.";
 const FILTERS_MISSING = "Platform and Genre filters aren't reachable. Restart the server and try again.";
+const EXPORT_MISSING = "Export isn't reachable. Restart the server and try again.";
 const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
@@ -146,6 +147,16 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         request<GamePage>("GET", "/api/games", { fallback: "Your games couldn't be loaded. Try again." }, {
           query: { ...query },
         }),
+      /** Every Game in the Collection, earliest added first, for an export. */
+      all: async (): Promise<Game[]> => {
+        const data = await request<Game[] | undefined>("GET", "/api/games/all", {
+          fallback: "Your Collection couldn't be exported. Try again.",
+          notFound: EXPORT_MISSING,
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, EXPORT_MISSING);
+        return data;
+      },
       /** The Platforms and Genres the Collection can be filtered by. */
       filterChoices: async (): Promise<FilterChoices> => {
         const data = await request<FilterChoices | undefined>("GET", "/api/games/filter-choices", {

@@ -35,6 +35,7 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 - **Stats:** counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, how many Games have Notes.
 - **Year in review:** opened from Stats; the Complete Games finished in one year, by month, with the highest-rated and the average days from Started to Finished.
 - **Suggestion:** opened from the Backlog filter; one Backlog Game to play next, at random or by longest wait, which the player can start or swap for another.
+- **Export:** from the user menu; every Game in the Collection as a CSV or JSON file, whatever filters are active.
 - **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Status, Rating, Platform, Genre, Started, Finished, Notes, Suggestion, Stats, Year in review. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" (except in the name Year in review) in UI copy.
 - **Stack:** React 19, TypeScript, Tailwind CSS v4, Motion, Lucide icons, on an Express + MongoDB backend.
 

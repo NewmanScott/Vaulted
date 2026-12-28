@@ -1,18 +1,5 @@
-import { test, expect, type Page } from "@playwright/test";
-import { registerAccount, uniqueUsername } from "./helpers";
-
-/** Adds `count` Games straight through the API, titled "Game 01", "Game 02", … */
-async function seedGames(page: Page, count: number) {
-  const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
-  for (let n = 1; n <= count; n++) {
-    const title = `Game ${String(n).padStart(2, "0")}`;
-    const response = await page.request.post("/api/games", {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { igdbId: 900_000 + n, title, coverUrl: null, releaseYear: null, status: "playing" },
-    });
-    expect(response.ok(), await response.text()).toBeTruthy();
-  }
-}
+import { test, expect } from "@playwright/test";
+import { registerAccount, seedGames, uniqueUsername } from "./helpers";
 
 test.describe("Pagination", () => {
   test("changing the sort on page 2 shows page 1", async ({ page }) => {

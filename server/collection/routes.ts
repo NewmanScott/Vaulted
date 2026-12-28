@@ -48,6 +48,14 @@ export function collectionRoutes(): Router {
     }
   });
 
+  router.get("/all", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await collectionFor(req.userId!).everyGame());
+    } catch (error) {
+      sendError(res, error, "GET /api/games/all");
+    }
+  });
+
   // ?mode=random|longest&after=<id just shown>&exclude=<id>,<id>
   router.get("/suggestion", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {

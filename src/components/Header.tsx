@@ -1,4 +1,5 @@
-import { Search, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
+import { Search, Download, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
+import type { ExportFormat } from "../lib/collectionExport";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
 import { VaultMark } from "./VaultMark";
@@ -11,6 +12,7 @@ interface HeaderProps {
   onAddClick: () => void;
   onProfileClick: () => void;
   onStatsClick: () => void;
+  onExport: (format: ExportFormat) => void;
   onLogout: () => void;
 }
 
@@ -20,13 +22,15 @@ const MENU_ITEM =
 function UserMenu({
   username,
   onProfileClick,
+  onExport,
   onLogout,
 }: {
   username: string;
   onProfileClick: () => void;
+  onExport: (format: ExportFormat) => void;
   onLogout: () => void;
 }) {
-  const { open, setOpen, rootRef, triggerRef } = usePopover((root) =>
+  const { open, setOpen, close, rootRef, triggerRef } = usePopover((root) =>
     root.querySelector<HTMLElement>('[role="menuitem"]')?.focus()
   );
 
@@ -78,6 +82,21 @@ function UserMenu({
               <User className="size-3.5" aria-hidden />
               Profile
             </button>
+            {(["csv", "json"] as const).map((format) => (
+              <button
+                key={format}
+                type="button"
+                role="menuitem"
+                onClick={() => {
+                  close(true);
+                  onExport(format);
+                }}
+                className={MENU_ITEM}
+              >
+                <Download className="size-3.5" aria-hidden />
+                Export {format.toUpperCase()}
+              </button>
+            ))}
             <button
               type="button"
               role="menuitem"
@@ -133,6 +152,7 @@ export function Header({
   onAddClick,
   onProfileClick,
   onStatsClick,
+  onExport,
   onLogout,
 }: HeaderProps) {
   return (
@@ -166,7 +186,7 @@ export function Header({
                 <BarChart2 className="size-4" aria-hidden />
                 <span className="hidden sm:inline md:hidden lg:inline">Stats</span>
               </button>
-              <UserMenu username={user.username} onProfileClick={onProfileClick} onLogout={onLogout} />
+              <UserMenu username={user.username} onProfileClick={onProfileClick} onExport={onExport} onLogout={onLogout} />
               <button
                 type="button"
                 onClick={onAddClick}
