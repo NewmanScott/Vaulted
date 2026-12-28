@@ -9,11 +9,11 @@ The set of Games one user has added. Every Game belongs to exactly one user's Co
 _Avoid_: Library, vault, list
 
 **Game**:
-An entry in a Collection: a title from the Catalog plus the user's own Status, Rating, Started and Finished dates and Notes for it.
+An entry in a Collection: a title from the Catalog with its Genres and available platforms, plus the user's own Status, Rating, Platform, Started and Finished dates and Notes for it.
 _Avoid_: Item, entry, record
 
 **Catalog**:
-The external source of game titles, cover art and release years that users search when adding a Game. Currently IGDB.
+The external source of game titles, cover art, release years, Genres and available platforms that users search when adding a Game. Currently IGDB.
 _Avoid_: IGDB (when meaning the role, not the provider), database
 
 **Status**:
@@ -31,6 +31,14 @@ _Avoid_: Start date, begun, "Added" (when the Game joined the Collection)
 **Finished**:
 The day the user completed a Game, a calendar day in their own time zone, or empty when not known. Becoming Complete sets it to today and leaving Complete clears it; a Game added straight to Complete has none until the user fills it in.
 _Avoid_: End date, completion date, "Completed" (the filter label)
+
+**Platform**:
+The one platform the user plays a Game on, picked from its available platforms (those the Catalog lists the title as released on), or empty. A Game added with exactly one available platform gets it as its Platform.
+_Avoid_: Console, system, "Platforms" (say available platforms for the Catalog's list)
+
+**Genre**:
+A kind of game the Catalog files a title under, such as Adventure. A Game keeps the Genres its title had when it was added; the user can't change them.
+_Avoid_: Category, type
 
 **Notes**:
 Free text the user keeps on a Game, up to 500 characters.

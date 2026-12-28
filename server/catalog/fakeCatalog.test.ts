@@ -3,9 +3,9 @@ import { createFakeCatalog } from "./fakeCatalog.ts";
 
 describe("fake Catalog search", () => {
   const catalog = createFakeCatalog([
-    { igdbId: 1, title: "Backlog Game", coverUrl: null, releaseYear: 2020 },
-    { igdbId: 2, title: "Stats Backlog Game", coverUrl: null, releaseYear: 2022 },
-    { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024 },
+    { igdbId: 1, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
+    { igdbId: 2, title: "Stats Backlog Game", coverUrl: null, releaseYear: 2022, genres: [], platforms: [] },
+    { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
   ]);
 
   it("matches titles as a substring, ignoring case", async () => {
@@ -16,7 +16,7 @@ describe("fake Catalog search", () => {
 
   it("returns the full Catalog result for a match", async () => {
     expect(await catalog.search("vault")).toEqual([
-      { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024 },
+      { igdbId: 3, title: "Vault Bottom Pick", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
     ]);
   });
 
@@ -43,5 +43,13 @@ describe("default fake Catalog fixtures", () => {
     const results = await createFakeCatalog().search(title);
 
     expect(results.map((r) => r.title)).toContain(title);
+  });
+
+  it("have titles with no platforms, one and several", async () => {
+    const platformCount = async (title: string) => (await createFakeCatalog().search(title))[0].platforms.length;
+
+    expect(await platformCount("Vault Bottom Pick")).toBe(0);
+    expect(await platformCount("Stats Refresh Game")).toBe(1);
+    expect(await platformCount("Playwright Test Game")).toBeGreaterThan(1);
   });
 });

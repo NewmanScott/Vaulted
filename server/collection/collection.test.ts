@@ -632,3 +632,93 @@ describe("Started and Finished", () => {
     expect(game.finishedOn).toBe(game.status === "complete" ? "2026-03-10" : null);
   });
 });
+
+describe("Genres and Platform", () => {
+  const PUZZLE = { id: 9, name: "Puzzle" };
+  const PC = { id: 6, name: "PC (Microsoft Windows)" };
+  const SWITCH = { id: 130, name: "Nintendo Switch" };
+
+  async function added(lists: { genres?: unknown; platforms?: unknown }) {
+    const collection = collectionFor(newUserId());
+    const game = await collection.add({ igdbId: 1, title: "Alpha", status: "backlog", ...lists });
+    return {
+      saved: async () => (await collection.list({})).games[0],
+      update: (changes: GameChanges) => collection.update(String(game._id), changes),
+    };
+  }
+
+  it("keeps the title's Genres and available platforms", async () => {
+    const { saved } = await added({ genres: [PUZZLE], platforms: [PC, SWITCH] });
+
+    const game = await saved();
+    expect(game.genres).toEqual([PUZZLE]);
+    expect(game.availablePlatforms).toEqual([PC, SWITCH]);
+  });
+
+  it.each([
+    ["none", [], null],
+    ["one", [SWITCH], 130],
+    ["several", [PC, SWITCH], null],
+  ])("fills in Platform only when it is the sole one available: %s", async (_, platforms, platformId) => {
+    const { saved } = await added({ platforms });
+
+    expect((await saved()).platformId).toBe(platformId);
+  });
+
+  it.each([
+    { list: null },
+    { list: "Puzzle" },
+    { list: { id: 9, name: "Puzzle" } },
+    { list: ["Puzzle"] },
+    { list: [null] },
+    { list: [{ id: 9 }] },
+    { list: [{ name: "Puzzle" }] },
+    { list: [{ id: "9", name: "Puzzle" }] },
+    { list: [{ id: 0, name: "Puzzle" }] },
+    { list: [{ id: 9, name: " " }] },
+  ])("rejects a malformed list of Genres or platforms, with a clear message: %j", async ({ list }) => {
+    await expect(added({ genres: list })).rejects.toMatchObject({
+      code: "invalid",
+      message: "Genres must be a list of Catalog ids and names",
+    });
+    await expect(added({ platforms: list })).rejects.toMatchObject({
+      code: "invalid",
+      message: "Available platforms must be a list of Catalog ids and names",
+    });
+  });
+
+  it("sets and clears Platform, and leaves it alone when it isn't sent", async () => {
+    const { saved, update } = await added({ platforms: [PC, SWITCH] });
+
+    await expect(update({ platformId: 130 })).resolves.toMatchObject({ platformId: 130 });
+    await update({ rating: 7 });
+    expect((await saved()).platformId).toBe(130);
+    await expect(update({ platformId: null })).resolves.toMatchObject({ platformId: null });
+    expect((await saved()).platformId).toBeNull();
+  });
+
+  it.each([167, "130", { $gt: 0 }, 0])("rejects %j as a Platform that isn't available for the Game", async (platformId) => {
+    const { saved, update } = await added({ platforms: [PC, SWITCH] });
+
+    await expect(update({ platformId, rating: 7 })).rejects.toMatchObject({
+      code: "invalid",
+      message: "Platform must be one this game is available on",
+    });
+    expect(await saved()).toMatchObject({ platformId: null, rating: null });
+  });
+
+  it("loads and edits a Game saved before they existed", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Legacy", { status: "playing" });
+    const collection = collectionFor(userId);
+    const [game] = (await collection.list({})).games;
+    const empty = { genres: [], availablePlatforms: [], platformId: null };
+
+    expect(game).toMatchObject(empty);
+    await expect(collection.update(String(game._id), { rating: 5, platformId: null })).resolves.toMatchObject({
+      ...empty,
+      rating: 5,
+    });
+    await expect(collection.update(String(game._id), { platformId: 6 })).rejects.toMatchObject({ code: "invalid" });
+  });
+});

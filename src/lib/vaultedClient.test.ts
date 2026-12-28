@@ -111,8 +111,10 @@ describe("error messages", () => {
     title: "Outer Wilds",
     coverUrl: null,
     releaseYear: 2019,
-    status: "backlog",
-  } as const;
+    genres: [{ id: 31, name: "Adventure" }],
+    platforms: [{ id: 6, name: "PC (Microsoft Windows)" }],
+    status: "backlog" as const,
+  };
 
   it("sends the Game to add as JSON, with the day it is for the player", async () => {
     const { client, calls } = clientAnswering(() => json(201, someGame));

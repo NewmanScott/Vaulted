@@ -145,6 +145,8 @@ export default function App() {
       title: gameData.title,
       coverUrl: gameData.coverUrl,
       releaseYear: gameData.releaseYear,
+      genres: gameData.genres,
+      platforms: gameData.platforms,
       status,
     });
     addedThisVisit.current.push({ title: gameData.title, status });

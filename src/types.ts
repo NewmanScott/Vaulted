@@ -12,6 +12,12 @@ export interface GameDates {
   finishedOn: string | null;
 }
 
+/** A Genre or platform as the Catalog lists it, with the Catalog's own id. */
+export interface CatalogTag {
+  id: number;
+  name: string;
+}
+
 export interface Game extends GameDates {
   _id: string;
   igdbId: number;
@@ -21,6 +27,11 @@ export interface Game extends GameDates {
   notes: string;
   status: GameStatus;
   releaseYear: number | null;
+  genres: CatalogTag[];
+  /** The platforms the title was released on; empty when none are known. */
+  availablePlatforms: CatalogTag[];
+  /** The Catalog id of the Platform the player plays it on, one of the available ones, or null. */
+  platformId: number | null;
   addedAt: string;
   createdAt: string;
   updatedAt: string;
@@ -31,6 +42,8 @@ export interface IGDBGame {
   title: string;
   coverUrl: string | null;
   releaseYear: number | null;
+  genres: CatalogTag[];
+  platforms: CatalogTag[];
   status?: GameStatus;
 }
 
@@ -90,6 +103,9 @@ export interface NewGame {
   title: string;
   coverUrl: string | null;
   releaseYear: number | null;
+  genres: CatalogTag[];
+  /** Every platform the title was released on. */
+  platforms: CatalogTag[];
   status: GameStatus;
 }
 
@@ -99,7 +115,7 @@ export interface CollectionStatus {
   status: GameStatus;
 }
 
-export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status" | keyof GameDates>>;
+export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status" | "platformId" | keyof GameDates>>;
 
 /** The signed-in user, as the server describes them. */
 export interface Account extends UserProfile {

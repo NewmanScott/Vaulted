@@ -1,4 +1,5 @@
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
+import type { CatalogTag } from "../../src/types.ts";
 import type { Catalog, CatalogResult } from "./catalog.ts";
 
 /** The slice of an HTTP client the IGDB adapter needs. `axios.post` satisfies it. */
@@ -26,6 +27,16 @@ interface IgdbGame {
   name: string;
   cover?: { url?: string };
   first_release_date?: number;
+  genres?: IgdbTag[];
+  platforms?: IgdbTag[];
+}
+
+/** A bare id when IGDB can't expand the reference. */
+type IgdbTag = number | { id: number; name?: string };
+
+/** Drops tags without a name: there would be nothing to show for them. */
+function toTags(tags: IgdbTag[] = []): CatalogTag[] {
+  return tags.flatMap((tag) => (typeof tag === "object" && tag.name ? [{ id: tag.id, name: tag.name }] : []));
 }
 
 function escapeIgdbSearch(query: string): string {
@@ -40,6 +51,8 @@ function toCatalogResult(game: IgdbGame): CatalogResult {
     releaseYear: game.first_release_date
       ? new Date(game.first_release_date * 1000).getUTCFullYear()
       : null,
+    genres: toTags(game.genres),
+    platforms: toTags(game.platforms),
   };
 }
 
@@ -79,7 +92,7 @@ export function createIgdbCatalog({
 
       const { data } = await post(
         GAMES_URL,
-        `search "${escapeIgdbSearch(query)}"; fields name, cover.url, first_release_date; limit 10;`,
+        `search "${escapeIgdbSearch(query)}"; fields name, cover.url, first_release_date, genres.name, platforms.name; limit 10;`,
         { headers: { "Client-ID": clientId, Authorization: `Bearer ${await accessToken()}` } }
       );
 

@@ -2,7 +2,12 @@ import mongoose from "mongoose";
 import { config } from "../../config/env.ts";
 import { isDatabaseConnected } from "../database.ts";
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
-import { GAME_STATUSES, NOTES_MAX_LENGTH, RATING_MAX, RATING_MIN, type GameStatus } from "../../src/types.ts";
+import { GAME_STATUSES, NOTES_MAX_LENGTH, RATING_MAX, RATING_MIN, type CatalogTag, type GameStatus } from "../../src/types.ts";
+
+const catalogTagSchema = new mongoose.Schema(
+  { id: { type: Number, required: true }, name: { type: String, required: true } },
+  { _id: false }
+);
 
 const gameSchema = new mongoose.Schema(
   {
@@ -18,6 +23,9 @@ const gameSchema = new mongoose.Schema(
     finishedOn: { type: String, default: null },
     addedAt: { type: Date, default: Date.now },
     releaseYear: { type: Number },
+    genres: [catalogTagSchema],
+    availablePlatforms: [catalogTagSchema],
+    platformId: { type: Number, default: null },
   },
   { timestamps: true, collection: config.mongodbCollection }
 );
@@ -47,6 +55,9 @@ export function toGame(doc: Record<string, unknown>) {
     startedOn: (doc.startedOn ?? null) as string | null,
     finishedOn: (doc.finishedOn ?? null) as string | null,
     releaseYear: doc.releaseYear ?? doc.year ?? null,
+    genres: (doc.genres ?? []) as CatalogTag[],
+    availablePlatforms: (doc.availablePlatforms ?? []) as CatalogTag[],
+    platformId: (doc.platformId ?? null) as number | null,
     addedAt: doc.addedAt ?? doc.createdAt,
     createdAt: doc.createdAt,
     updatedAt: doc.updatedAt,

@@ -1,3 +1,5 @@
+import type { CatalogTag } from "../../src/types.ts";
+
 /** A title found in the Catalog, before any user adds it to their Collection as a Game. */
 export interface CatalogResult {
   /** The Catalog's id for the title. Named for IGDB to match the API's wire format and the stored Game. */
@@ -5,6 +7,10 @@ export interface CatalogResult {
   title: string;
   coverUrl: string | null;
   releaseYear: number | null;
+  /** Empty when the Catalog lists none. */
+  genres: CatalogTag[];
+  /** Every platform the title was released on; empty when the Catalog lists none. */
+  platforms: CatalogTag[];
 }
 
 /** The external source of game titles that users search when adding a Game. */
