@@ -1,7 +1,7 @@
 import { VaultedClientError } from "../lib/vaultedClient";
-import { useState, useEffect, type ReactNode } from "react";
+import { useId, useState, useEffect, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
-import { CollectionStats } from "../types";
+import type { BreakdownRow, CollectionStats } from "../types";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { FormError, Modal, ModalCloseButton, ModalTitle, secondaryButtonClass } from "./Modal";
 
@@ -42,6 +42,61 @@ export function CountRow({ label, count, max }: { label: string; count: number; 
         </div>
         <span className="w-8 text-right text-[13px] font-semibold tabular-nums text-ink">{count}</span>
       </dd>
+    </div>
+  );
+}
+
+const TOP_ROWS = 5;
+
+interface BreakdownProps {
+  name: "Platform" | "Genre";
+  rows: BreakdownRow[];
+  /** What the player needs to know to read the counts. */
+  note?: string;
+}
+
+/** Games and Rating average for each Platform or Genre: the top few, then the rest on request. */
+function Breakdown({ name, rows, note }: BreakdownProps) {
+  const [showAll, setShowAll] = useState(false);
+  const noteId = useId();
+  if (rows.length === 0) return null;
+
+  const named = rows.filter((row) => row.id !== null);
+  const shown = showAll ? rows : rows.filter((row) => row.id === null || named.indexOf(row) < TOP_ROWS);
+
+  return (
+    <div>
+      <table className="w-full text-[13px]" aria-describedby={note && noteId}>
+        <caption className="mb-2 text-left text-xs font-medium text-subtle">By {name}</caption>
+        <thead>
+          <tr className="text-xs text-subtle">
+            <th scope="col" className="py-1 text-left font-medium">{name}</th>
+            <th scope="col" className="py-1 pl-3 text-right font-medium">Games</th>
+            <th scope="col" className="py-1 pl-3 text-right font-medium">Average Rating</th>
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-white/5">
+          {shown.map((row) => (
+            <tr key={row.id}>
+              <th scope="row" className="py-2 text-left font-normal text-muted">{row.name}</th>
+              <td className="py-2 pl-3 text-right font-semibold tabular-nums text-ink">{row.count}</td>
+              <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums text-muted">
+                {row.averageRating !== null && formatAverage(row.averageRating)}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      {note && (
+        <p id={noteId} className="mt-2 text-xs text-subtle">
+          {note}
+        </p>
+      )}
+      {named.length > TOP_ROWS && (
+        <button type="button" onClick={() => setShowAll(!showAll)} className={`${secondaryButtonClass} mt-3 w-full`}>
+          {showAll ? `Show fewer ${name}s` : `Show all ${named.length} ${name}s`}
+        </button>
+      )}
     </div>
   );
 }
@@ -99,6 +154,12 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                 ))}
               </dl>
             </div>
+            <Breakdown name="Platform" rows={stats.byPlatform} />
+            <Breakdown
+              name="Genre"
+              rows={stats.byGenre}
+              note="A Game with several Genres counts once in each, so these can add up to more than your total."
+            />
             {(stats.topRated || stats.bottomRated) && (
               <dl className="divide-y divide-white/5 rounded-lg ring-1 ring-inset ring-white/5">
                 {(

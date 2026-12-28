@@ -11,6 +11,7 @@ import {
   RATING_MIN,
   SORT_OPTIONS,
   SORT_ORDERS,
+  type BreakdownRow,
   type CatalogTag,
   type CollectionQuery,
   type CollectionStats,
@@ -162,6 +163,45 @@ function parseCatalogTags(label: string, value: unknown): CatalogTag[] {
 
 function isDuplicateKeyError(error: unknown): boolean {
   return Boolean(error && typeof error === "object" && "code" in error && error.code === 11000);
+}
+
+function toOneDecimal(value: number): number {
+  return Math.round(value * 10) / 10;
+}
+
+/** Counts and averages one user's Games by the Catalog tags the `tags` expression gives for each. */
+async function breakdownBy(userId: mongoose.Types.ObjectId, tags: object | string): Promise<BreakdownRow[]> {
+  const rows = await GameModel.aggregate<BreakdownRow>([
+    { $match: { userId } },
+    // Oldest first, so $last names a renamed tag as the Game added last does.
+    { $sort: { _id: 1 } },
+    // $setUnion drops a tag listed twice, which would count its Game twice.
+    { $project: { rating: 1, tag: { $setUnion: [tags] } } },
+    { $unwind: { path: "$tag", preserveNullAndEmptyArrays: true } },
+    {
+      $group: {
+        _id: { $ifNull: ["$tag.id", null] },
+        name: { $last: "$tag.name" },
+        count: { $sum: 1 },
+        averageRating: {
+          $avg: {
+            $cond: [
+              { $and: [{ $gte: ["$rating", RATING_MIN] }, { $lte: ["$rating", RATING_MAX] }] },
+              "$rating",
+              null,
+            ],
+          },
+        },
+      },
+    },
+    { $project: { _id: 0, id: "$_id", name: { $ifNull: ["$name", "Not set"] }, count: 1, averageRating: 1 } },
+  ]);
+  return rows
+    .map((row) => ({ ...row, averageRating: row.averageRating === null ? null : toOneDecimal(row.averageRating) }))
+    .sort(
+      (a, b) =>
+        Number(a.id === null) - Number(b.id === null) || b.count - a.count || a.name.localeCompare(b.name)
+    );
 }
 
 /** A handle on one user's Collection. Every operation is scoped to that user. */
@@ -373,7 +413,7 @@ export function collectionFor(userId: string) {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingAgg, topRated, bottomRated, withNotesCount] = await Promise.all([
+      const [totalGames, statusAgg, ratingAgg, topRated, bottomRated, withNotesCount, byPlatform, byGenre] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
@@ -386,6 +426,10 @@ export function collectionFor(userId: string) {
         GameModel.findOne(ratedMatch).sort({ rating: -1, title: 1 }).select("title rating").lean(),
         GameModel.findOne(ratedMatch).sort({ rating: 1, title: 1 }).select("title rating").lean(),
         GameModel.countDocuments({ ...match, notes: { $regex: /\S/ } }),
+        breakdownBy(match.userId, {
+          $filter: { input: "$availablePlatforms", cond: { $eq: ["$$this.id", "$platformId"] } },
+        }),
+        breakdownBy(match.userId, "$genres"),
       ]);
 
       const byStatus: Record<GameStatus, number> = { playing: 0, complete: 0, backlog: 0, dropped: 0 };
@@ -398,7 +442,7 @@ export function collectionFor(userId: string) {
 
       const ratedCount: number = ratingAgg[0]?.count ?? 0;
       const averageRating =
-        ratedCount > 0 ? Math.round((ratingAgg[0].averageRating as number) * 10) / 10 : null;
+        ratedCount > 0 ? toOneDecimal(ratingAgg[0].averageRating as number) : null;
 
       return {
         totalGames,
@@ -411,6 +455,8 @@ export function collectionFor(userId: string) {
           ? { title: bottomRated.title as string, rating: bottomRated.rating as number }
           : null,
         withNotesCount,
+        byPlatform,
+        byGenre,
       };
     },
 
@@ -450,7 +496,7 @@ export function collectionFor(userId: string) {
           .map(({ days, ...summary }) => ({
             ...summary,
             averageDays: days.length
-              ? Math.round((days.reduce((sum, count) => sum + count, 0) / days.length) * 10) / 10
+              ? toOneDecimal(days.reduce((sum, count) => sum + count, 0) / days.length)
               : null,
           })),
         undatedCount,

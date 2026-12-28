@@ -241,6 +241,11 @@ describe("Stats", () => {
     topRated: { title: "Outer Wilds", rating: 8 },
     bottomRated: { title: "Outer Wilds", rating: 8 },
     withNotesCount: 0,
+    byPlatform: [
+      { id: 130, name: "Nintendo Switch", count: 1, averageRating: 8 },
+      { id: null, name: "Not set", count: 1, averageRating: null },
+    ],
+    byGenre: [{ id: null, name: "Not set", count: 2, averageRating: 8 }],
   };
 
   it("returns the Stats of the Collection", async () => {
@@ -254,6 +259,19 @@ describe("Stats", () => {
     const { client } = clientAnswering(
       () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
     );
+
+    const error = await failureOf(client.games.stats());
+
+    expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
+  });
+
+  it.each([
+    ["has no Platform breakdown", { ...stats, byPlatform: undefined }],
+    ["has no Genre breakdown", { ...stats, byGenre: undefined }],
+    ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", averageRating: null }] }],
+    ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1 }] }],
+  ])("says the stats service is missing when the answer %s", async (_, answer) => {
+    const { client } = clientAnswering(() => json(200, answer));
 
     const error = await failureOf(client.games.stats());
 
