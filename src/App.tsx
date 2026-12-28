@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { flushSync } from "react-dom";
 import { Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
@@ -26,6 +27,7 @@ import { SuggestGameModal } from "./components/SuggestGameModal";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
+import { CollectionFilters } from "./components/CollectionFilters";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 import { secondaryButtonClass } from "./components/Modal";
@@ -58,7 +60,8 @@ export default function App() {
   const addedThisVisit = useRef<{ title: string; status: GameStatus }[]>([]);
 
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
-  const { page, search, sort, order, limit, status: statusFilter, loading, error } = view;
+  const { page, search, sort, order, limit, status: statusFilter, platform, genre, choices, loading, error } = view;
+  const isFiltered = platform !== null || genre !== null;
   const quickChanges = useQuickChanges({
     showToast: toasts.show,
     refresh: collection.refresh,
@@ -174,31 +177,45 @@ export default function App() {
 
     const what = added.length === 1 ? added[0].title : `${added.length} Games`;
     const statuses = new Set(added.map((game) => game.status));
+    // Showing what was added turns these off, which should not go unsaid.
+    const cleared = isFiltered ? " Platform and Genre filters cleared." : "";
     const allGames = { label: "All Games", onAction: () => collection.filterByStatus("all") };
 
     if (statuses.size === 1) {
       const [status] = statuses;
       toasts.show(
         statusFilter !== status
-          ? { message: `Added ${what}. Showing ${statusLabel(status)}.`, action: allGames }
-          : { message: `Added ${what} to ${statusLabel(status)}.` }
+          ? { message: `Added ${what}. Showing ${statusLabel(status)}.${cleared}`, action: allGames }
+          : { message: `Added ${what} to ${statusLabel(status)}.${cleared}` }
       );
       void collection.showAddedGame(status);
-    } else if (statusFilter === "all") {
+    } else if (statusFilter === "all" && !isFiltered) {
       toasts.show({ message: `Added ${what}.` });
       void collection.refresh();
     } else {
-      toasts.show({ message: `Added ${what}. Showing All Games.` });
-      collection.filterByStatus("all");
+      toasts.show({ message: `Added ${what}. Showing All Games.${cleared}` });
+      void collection.showAddedGame("all");
     }
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
     const saved = await vaulted.games.update(id, updates);
-    setIsEditModalOpen(false);
+    // Closed at once, since closing puts focus back on the card, which may be about to leave.
+    flushSync(() => {
+      setIsEditModalOpen(false);
+      setSelectedGame(null);
+    });
     toasts.show({ message: `Saved ${saved.title}.` });
-    setSelectedGame(null);
+    const leaves =
+      (statusFilter !== "all" && saved.status !== statusFilter) || (platform !== null && saved.platformId !== platform.id);
+    if (leaves) moveFocusOffCard(id);
     await collection.refresh();
+  };
+
+  /** The button that clears the filters goes away with them, so focus moves to the collection. */
+  const clearFilters = () => {
+    collection.clearFilters();
+    document.querySelector<HTMLElement>("main")?.focus();
   };
 
   /** Sends the delete once the Undo window closes. If it fails, the refresh brings the Game back. */
@@ -339,12 +356,22 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && statusFilter === "backlog" && (
-            <div className="mb-4 flex sm:mb-6">
-              <button type="button" onClick={() => setIsSuggestOpen(true)} className={secondaryButtonClass}>
-                <Shuffle className="mr-2 size-3.5" aria-hidden />
-                Suggest a Game
-              </button>
+          {user && (
+            <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden sm:mb-6">
+              <CollectionFilters
+                choices={choices}
+                platform={platform}
+                genre={genre}
+                onFilterByPlatform={collection.filterByPlatform}
+                onFilterByGenre={collection.filterByGenre}
+                onClear={clearFilters}
+              />
+              {statusFilter === "backlog" && (
+                <button type="button" onClick={() => setIsSuggestOpen(true)} className={secondaryButtonClass}>
+                  <Shuffle className="mr-2 size-3.5" aria-hidden />
+                  Suggest a Game
+                </button>
+              )}
             </div>
           )}
           <GameGrid
@@ -354,6 +381,8 @@ export default function App() {
             isLoggedIn={user !== null}
             search={search}
             statusFilter={statusFilter}
+            isFiltered={isFiltered}
+            onClearFilters={clearFilters}
             onEdit={(game) => {
               setSelectedGame(game);
               setIsEditModalOpen(true);

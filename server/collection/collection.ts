@@ -14,6 +14,7 @@ import {
   type CatalogTag,
   type CollectionQuery,
   type CollectionStats,
+  type FilterChoices,
   type GameDates,
   type GameStatus,
   type YearInReview,
@@ -42,6 +43,8 @@ export interface ListQuery {
   sort?: unknown;
   order?: unknown;
   status?: unknown;
+  platform?: unknown;
+  genre?: unknown;
 }
 
 /** Raw suggestion query, as it arrives from the request. */
@@ -90,6 +93,12 @@ function escapeRegex(text: string): string {
   return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
+/** A Catalog id as a query string carries it, or null when it isn't one. */
+function catalogIdFrom(value: unknown): number | null {
+  const id = Number(value);
+  return isCatalogId(id) ? id : null;
+}
+
 /** Turns a raw list query into one that is always safe to run: anything unrecognised becomes its default. */
 function normaliseListQuery(query: ListQuery): CollectionQuery {
   const page = Math.floor(Number(query.page));
@@ -100,6 +109,8 @@ function normaliseListQuery(query: ListQuery): CollectionQuery {
     limit: oneOf(PAGE_SIZES, Number(query.limit), DEFAULT_PAGE_SIZE),
     search: typeof query.search === "string" ? query.search : "",
     status: isValidGameStatus(query.status) ? query.status : "all",
+    platform: catalogIdFrom(query.platform),
+    genre: catalogIdFrom(query.genre),
   };
 }
 
@@ -157,7 +168,7 @@ function isDuplicateKeyError(error: unknown): boolean {
 export function collectionFor(userId: string) {
   return {
     async list(query: ListQuery) {
-      const { sort, order, page, limit, search, status } = normaliseListQuery(query);
+      const { sort, order, page, limit, search, status, platform, genre } = normaliseListQuery(query);
 
       const filter: Record<string, unknown> = { userId };
       if (search) {
@@ -166,6 +177,8 @@ export function collectionFor(userId: string) {
       if (status !== "all") {
         filter.status = status;
       }
+      if (platform) filter.platformId = platform;
+      if (genre) filter["genres.id"] = genre;
 
       // _id breaks ties (Games added in the same millisecond) in the same direction, so pages never overlap.
       const direction = order === "desc" ? -1 : 1;
@@ -180,6 +193,20 @@ export function collectionFor(userId: string) {
         total,
         pages: Math.ceil(total / limit),
         currentPage: page,
+      };
+    },
+
+    /** What the Collection can be filtered by: the Platforms its player chose, and every Genre of its Games. */
+    async filterChoices(): Promise<FilterChoices> {
+      const docs = await GameModel.find({ userId }).select("genres availablePlatforms platformId").lean();
+      const games = docs.map((doc) => toGame(doc as Record<string, unknown>));
+      const byName = (tags: CatalogTag[]) =>
+        [...new Map(tags.map(({ id, name }) => [id, { id, name }])).values()].sort((a, b) => a.name.localeCompare(b.name));
+      return {
+        platforms: byName(
+          games.flatMap(({ availablePlatforms, platformId }) => availablePlatforms.filter(({ id }) => id === platformId))
+        ),
+        genres: byName(games.flatMap(({ genres }) => genres)),
       };
     },
 

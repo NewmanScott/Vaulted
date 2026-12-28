@@ -40,6 +40,14 @@ export function collectionRoutes(): Router {
     }
   });
 
+  router.get("/filter-choices", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await collectionFor(req.userId!).filterChoices());
+    } catch (error) {
+      sendError(res, error, "GET /api/games/filter-choices");
+    }
+  });
+
   // ?mode=random|longest&after=<id just shown>&exclude=<id>,<id>
   router.get("/suggestion", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {

@@ -27,7 +27,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Stats** | Collection summary with status breakdown, averages, top/bottom rated |
 | **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
 | **Suggestion** | One Backlog game to play next, at random or by longest wait |
-| **Organization** | Filter by Playing / Completed / Backlog / Dropped, sort by date/rating/title, paginate results |
+| **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
 | **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
 
@@ -90,6 +90,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
 | `GET` | `/api/games/year-in-review` | Finished games summed up by year for the signed-in user |
 | `GET` | `/api/games/suggestion` | One Backlog game to play next, at random or by longest wait |
+| `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's collection |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add game to collection |
 | `PATCH` | `/api/games/:id` | Update rating, notes, status, platform, started and finished dates |

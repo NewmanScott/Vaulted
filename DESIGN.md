@@ -257,7 +257,7 @@ Compact, uppercase, pill-shaped.
 ### Inputs and Selects
 - **Text field:** 5% white fill, 10% white border, 12px radius, 12px × 16px padding, 14px white text. Focus brightens the border to 30% and shows a 55% white outline.
 - **Search field:** a 40px pill with a Subtle search icon inset 14px from the left. It is disabled at 60% opacity when logged out.
-- **Nav select** (page size, sort, Year in review): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
+- **Nav select** (page size, sort, Year in review, Platform and Genre filters): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
 - **Field labels** sit 12px above the field in Field Label type. Form errors are 12px bold Danger with `role="alert"`.
 
 ### Cards
@@ -271,6 +271,7 @@ Compact, uppercase, pill-shaped.
 
 ### Navigation and Menus
 - **Header:** Surface background with a bottom hairline (10% white). Logo and wordmark on the left, search centered, the username and the primary Add Game button on the right.
+- **Platform and Genre filters:** two nav selects above the Games, in the page rather than the sticky chrome, each shown only when the Collection has something to choose. A Clear text action joins them while either is on. They share a phone's width.
 - **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Stats, Logout. Escape closes it and returns focus.
 
 ### Dialogs (Signature)
