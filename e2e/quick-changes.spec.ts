@@ -1,5 +1,5 @@
 ﻿import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, editGame, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
 
 const TITLE = "Stats Playing Game";
 
@@ -13,6 +13,11 @@ function statusTrigger(page: Page, title = TITLE) {
 
 function ratingTrigger(page: Page, title = TITLE) {
   return page.getByRole("button", { name: new RegExp(`^Rating: .+\\. Change Rating of ${title}$`) });
+}
+
+async function pickStatus(page: Page, status: string) {
+  await statusTrigger(page).click();
+  await page.getByRole("menu").getByRole("menuitemradio", { name: status, exact: true }).click();
 }
 
 /** Picks a Status tab and waits for its list to load, so no reload swaps the cards mid-test. */
@@ -111,6 +116,94 @@ test.describe("Quick changes from the card", () => {
     await page.keyboard.press("Escape");
     await expect(card(page)).toBeHidden({ timeout: 10_000 });
     await expect(page.getByText("Nothing marked Playing yet.")).toBeVisible();
+  });
+
+  test("a change that fails leaves a newer one, still saving, on the card", async ({ page }) => {
+    let failFirst!: () => void;
+    let saveSecond!: () => void;
+    const first = new Promise<void>((resolve) => (failFirst = resolve));
+    const second = new Promise<void>((resolve) => (saveSecond = resolve));
+    let patches = 0;
+    await page.route("**/api/games/*", async (route) => {
+      if (route.request().method() !== "PATCH") return route.fallback();
+      if (patches++ === 0) {
+        await first;
+        await route.fulfill({ status: 500, json: { error: "The first change failed." } });
+      } else {
+        await second;
+        await route.continue();
+      }
+    });
+
+    await pickStatus(page, "Backlog");
+    await expect.poll(() => patches).toBe(1);
+    await pickStatus(page, "Dropped");
+    await expect.poll(() => patches).toBe(2);
+
+    failFirst();
+    await expect(page.getByText("The first change failed.")).toBeVisible();
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Dropped. Change Status of ${TITLE}`);
+
+    saveSecond();
+    await expect(page.getByText(`Marked ${TITLE} Dropped.`)).toBeVisible();
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Dropped. Change Status of ${TITLE}`);
+  });
+
+  test("when the latest change fails, the card goes back to what was saved", async ({ page }) => {
+    await Promise.all([waitForPatch(page), pickStatus(page, "Backlog")]);
+    await page.route("**/api/games/*", (route) =>
+      route.request().method() === "PATCH"
+        ? route.fulfill({ status: 500, json: { error: "The latest change failed." } })
+        : route.fallback()
+    );
+
+    await pickStatus(page, "Dropped");
+    await expect(page.getByText("The latest change failed.")).toBeVisible();
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Backlog. Change Status of ${TITLE}`);
+  });
+
+  test("a card that leaves mid follow-up doesn't hide a later edit", async ({ page }) => {
+    await showStatus(page, "Playing", "playing");
+    let answer!: () => void;
+    const answered = new Promise<void>((resolve) => (answer = resolve));
+    let refreshes = 0;
+    await page.route("**/api/games?*", async (route) => {
+      const response = await route.fetch();
+      if (++refreshes === 1) await answered;
+      await route.fulfill({ response });
+    });
+
+    await pickStatus(page, "Backlog");
+    await expect.poll(() => refreshes).toBe(1);
+    await Promise.all([waitForPatch(page), pickStatus(page, "Complete")]);
+    answer();
+    await expect(card(page)).toBeHidden();
+
+    await showStatus(page, "All Games", "all");
+    await editGame(page, TITLE, { status: "dropped" });
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Dropped. Change Status of ${TITLE}`);
+  });
+
+  test("closing the Rating follow-up before Complete has saved keeps the card on Complete", async ({ page }) => {
+    let save!: () => void;
+    const saved = new Promise<void>((resolve) => (save = resolve));
+    await page.route("**/api/games/*", async (route) => {
+      if (route.request().method() === "PATCH") await saved;
+      await route.fallback();
+    });
+
+    await pickStatus(page, "Complete");
+    await expect(page.getByRole("dialog", { name: `Rating for ${TITLE}` })).toBeVisible();
+    await page.keyboard.press("Escape");
+    // Time for a wrong value to be drawn; the card should not change, so there is nothing to wait for.
+    await page.waitForTimeout(500);
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Complete. Change Status of ${TITLE}`);
+
+    const refreshed = page.waitForResponse((res) => res.url().includes("/api/games?"));
+    save();
+    await (await refreshed).finished();
+    await expect(page.getByText(`Marked ${TITLE} Complete.`)).toBeVisible();
+    await expect(statusTrigger(page)).toHaveAccessibleName(`Status: Complete. Change Status of ${TITLE}`);
   });
 
   test("the list view shows year · Status and both controls", async ({ page }) => {
