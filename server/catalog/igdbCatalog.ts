@@ -29,8 +29,9 @@ const GAMES_URL = "https://api.igdb.com/v4/games";
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 /** IGDB allows four requests per second. */
 const REQUEST_INTERVAL_MS = 250;
-const GAME_FIELDS = "fields name, cover.url, first_release_date, genres.name, platforms.name;";
-const RATED_FIELDS = GAME_FIELDS.replace(";", ", total_rating, total_rating_count;");
+const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
+const GAME_FIELDS = `fields ${FIELD_NAMES};`;
+const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
   id: number;

@@ -21,7 +21,7 @@ const HINT = "These aren't based on your taste yet. Rate Games in your Collectio
 
 /** Stays mounted while closed, so it remembers what it has shown until the page is loaded again. */
 export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: RecommendGameModalProps) {
-  const [shown, setShown] = useState<Recommendations | null>(null);
+  const [shown, setShown] = useState<(Recommendations & { ranOut: boolean }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [addingId, setAddingId] = useState<number | null>(null);
@@ -40,8 +40,9 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
     try {
       const next = await onRecommend(everShown.current);
       if (thisRequest !== latest.current) return;
+      // Empty with nothing shown before means there was nothing to run out of.
+      setShown({ ...next, ranOut: next.titles.length === 0 && everShown.current.size > 0 });
       for (const { igdbId } of next.titles) everShown.current.add(igdbId);
-      setShown(next);
       // None of these is in the Collection, even one added earlier and removed since.
       setAddedIds(new Set());
       setAddError(null);
@@ -92,8 +93,7 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
 
   const titles = shown?.titles ?? [];
   const isEmpty = shown !== null && titles.length === 0;
-  // Empty with nothing shown before means there was nothing to run out of.
-  const ranOut = isEmpty && everShown.current.size > 0;
+  const ranOut = shown?.ranOut ?? false;
   // An Add has to finish first, so its result shows on the title it belongs to.
   const busy = loading || addingId !== null;
 

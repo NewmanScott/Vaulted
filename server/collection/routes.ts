@@ -3,7 +3,7 @@ import { config } from "../../config/env.ts";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
 import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
-import { recommend, tasteFrom, type TasteGame } from "../recommendation/recommendation.ts";
+import { recommendFrom, type TasteGame } from "../recommendation/recommendation.ts";
 import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
 
 const STATUS_BY_CODE: Record<CollectionErrorCode, number> = {
@@ -117,13 +117,7 @@ export function collectionRoutes(catalog: Catalog): Router {
         throw new CollectionError("invalid", "Titles already shown must be a list of Catalog ids");
       }
       const games = (await collectionFor(req.userId!).everyGame()) as unknown as TasteGame[];
-      const taste = tasteFrom(games);
-      const [highlyRated, similar] = await Promise.all([
-        // With no Genre to ask for, the favourites decide alone; without those either, any Genre will do.
-        taste.likedGenreIds.length > 0 || taste.favourites.length === 0 ? catalog.highlyRated(taste.likedGenreIds) : [],
-        catalog.similarTo(taste.favourites.map(({ igdbId }) => igdbId)),
-      ]);
-      res.json(recommend({ games, taste, highlyRated, similar, shown, random: Math.random }));
+      res.json(await recommendFrom(catalog, games, shown));
     } catch (error) {
       sendError(res, error, "POST /api/games/recommendations");
     }

@@ -177,6 +177,42 @@ test.describe("Recommend a Game", () => {
     await expect(button(page, `Added to Backlog: ${title}`)).toBeVisible();
   });
 
+  test("says an Add failed even when the dialog was closed and opened again meanwhile", async ({ page }) => {
+    await start(page);
+    const [title] = await titlesAfter(page, () => open(page));
+    let answer!: () => void;
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      await held;
+      await route.fulfill({ status: 500, json: { error: "The vault door is stuck." } });
+    });
+
+    await button(page, `Add to Backlog: ${title}`).click();
+    await page.keyboard.press("Escape");
+    await titlesAfter(page, () => open(page));
+    answer();
+
+    await expect(page.getByText("The vault door is stuck.")).toBeVisible();
+  });
+
+  test("still says it ran out while starting over, and when that fails", async ({ page }) => {
+    await start(page, HIGHLY_RATED.map((_, i) => ({ igdbId: 2001 + i, status: "backlog" })).slice(1));
+    await titlesAfter(page, () => open(page));
+    await button(page, "Show others").click();
+    await expect(button(page, "Start over")).toBeVisible();
+
+    await page.route("**/api/games/recommendations", (route) =>
+      route.fulfill({ status: 500, json: { error: "The Catalog is down." } })
+    );
+    await button(page, "Start over").click();
+    await expect(dialog(page).getByRole("alert")).toHaveText("The Catalog is down.");
+    await expect(dialog(page).getByRole("status")).toContainText("That's every recommendation for now");
+
+    await page.unroute("**/api/games/recommendations");
+    expect(await titlesAfter(page, () => button(page, "Try again").click())).toEqual(["Ember Trail"]);
+  });
+
   test("fits a 375px screen", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 667 });
     await start(page, [{ igdbId: 1001, status: "backlog" }]);

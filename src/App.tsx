@@ -222,14 +222,15 @@ export default function App() {
     }
   };
 
-  const isRecommendOpenNow = useRef(isRecommendOpen);
-  isRecommendOpenNow.current = isRecommendOpen;
+  /** Goes up each time Recommend a Game closes, so an Add can tell whether the visit it began in is over. */
+  const recommendVisit = useRef(0);
   const addRecommendation = async (title: Recommendation) => {
+    const visit = recommendVisit.current;
     try {
       await handleAddGame({ ...title, status: "backlog" });
     } catch (err) {
-      // Closed before the answer came, so the dialog can't show it.
-      if (!isRecommendOpenNow.current) {
+      // The dialog closed before the answer came, so it can't show it. After logging out nobody is there to tell.
+      if (visit !== recommendVisit.current && getToken()) {
         toasts.show({
           tone: "error",
           wait: true,
@@ -238,7 +239,9 @@ export default function App() {
       }
       throw err;
     }
-    if (!isRecommendOpenNow.current) showAddedGames();
+    if (visit === recommendVisit.current) return;
+    if (getToken()) showAddedGames();
+    else addedThisVisit.current = [];
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
@@ -509,6 +512,7 @@ export default function App() {
           isOpen={isRecommendOpen}
           onClose={() => {
             setIsRecommendOpen(false);
+            recommendVisit.current++;
             showAddedGames();
           }}
           onRecommend={vaulted.games.recommend}

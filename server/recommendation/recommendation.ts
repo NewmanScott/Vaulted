@@ -1,6 +1,6 @@
 import { isRated } from "../../src/lib/rating.ts";
 import type { CatalogTag, Recommendations } from "../../src/types.ts";
-import type { RatedTitle, SimilarTitle } from "../catalog/catalog.ts";
+import type { Catalog, RatedTitle, SimilarTitle } from "../catalog/catalog.ts";
 
 /** How many titles show at a time. */
 const TITLES_SHOWN = 3;
@@ -155,4 +155,20 @@ export function recommend({
       return { igdbId, title: name, coverUrl, releaseYear, genres, platforms, reason };
     }),
   };
+}
+
+/** Asks the Catalog for titles that fit this Collection, and picks the ones to show. */
+export async function recommendFrom(
+  catalog: Catalog,
+  games: readonly TasteGame[],
+  shown: readonly number[]
+): Promise<Recommendations> {
+  const taste = tasteFrom(games);
+  const { likedGenreIds, favourites } = taste;
+  const [highlyRated, similar] = await Promise.all([
+    // With no Genre to ask for, the favourites decide alone; without those either, any Genre will do.
+    likedGenreIds.length > 0 || favourites.length === 0 ? catalog.highlyRated(likedGenreIds) : [],
+    catalog.similarTo(favourites.map(({ igdbId }) => igdbId)),
+  ]);
+  return recommend({ games, taste, highlyRated, similar, shown, random: Math.random });
 }
