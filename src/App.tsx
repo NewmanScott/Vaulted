@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
-import { Compass, Shuffle } from "lucide-react";
+import { Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { downloadGames, type ExportFormat } from "./lib/collectionExport";
@@ -368,6 +368,7 @@ export default function App() {
         onLoginClick={() => setIsAuthModalOpen(true)}
         onAddClick={() => setIsAddModalOpen(true)}
         onProfileClick={() => setIsProfileModalOpen(true)}
+        onRecommendClick={() => setIsRecommendOpen(true)}
         onStatsClick={() => setIsStatsModalOpen(true)}
         onExport={(format) => void handleExport(format)}
         onImportClick={() => {
@@ -409,7 +410,7 @@ export default function App() {
             </div>
           )}
           {user && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
+            <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden sm:mb-6">
               <CollectionFilters
                 choices={choices}
                 platform={platform}
@@ -424,10 +425,6 @@ export default function App() {
                   Suggest a Game
                 </button>
               )}
-              <button type="button" onClick={() => setIsRecommendOpen(true)} className={secondaryButtonClass}>
-                <Compass className="mr-2 size-3.5" aria-hidden />
-                Recommend a Game
-              </button>
             </div>
           )}
           <GameGrid

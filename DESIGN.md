@@ -270,7 +270,7 @@ Compact, uppercase, pill-shaped.
 - **Selector:** a grid of 12 cells (NR, then 0–10), 6 columns on phones and 12 from 640px. Each cell is filled with its Rating color at 75% opacity; the selected cell is fully opaque with a white border and ring.
 
 ### Navigation and Menus
-- **Header:** Surface background with a bottom hairline (10% white). Logo and wordmark on the left, search centered, the username and the primary Add Game button on the right.
+- **Header:** Surface background with a bottom hairline (10% white). Logo and wordmark on the left, search centered; Recommend a Game, Stats, the username and the primary Add Game button on the right. Recommend a Game shows only its icon below 1280px.
 - **Platform and Genre filters:** two nav selects above the Games, in the page rather than the sticky chrome, each shown only when the Collection has something to choose. A Clear text action joins them while either is on. They share a phone's width.
 - **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Export CSV, Export JSON, Import CSV, Logout. Escape closes it and returns focus.
 

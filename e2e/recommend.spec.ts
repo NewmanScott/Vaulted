@@ -47,12 +47,12 @@ async function titlesAfter(page: Page, ask: () => Promise<void>): Promise<string
 }
 
 test.describe("Recommend a Game", () => {
-  test("has its button under every Status filter; Suggest a Game only under Backlog", async ({ page }) => {
+  test("has its button in the header under every Status filter; Suggest a Game only under Backlog", async ({ page }) => {
     await start(page);
     for (const name of ["All Games", "Playing", "Complete", "Backlog", "Dropped"]) {
       await statusFilter(page, name).click();
       await expect(statusFilter(page, name)).toHaveAttribute("aria-pressed", "true");
-      await expect(page.getByRole("button", { name: "Recommend a Game" })).toBeVisible();
+      await expect(page.getByRole("banner").getByRole("button", { name: "Recommend a Game" })).toBeVisible();
       await expect(page.getByRole("button", { name: "Suggest a Game" })).toHaveCount(name === "Backlog" ? 1 : 0);
     }
   });
@@ -219,7 +219,9 @@ test.describe("Recommend a Game", () => {
     const opener = page.getByRole("button", { name: "Recommend a Game" });
     const box = (await opener.boundingBox())!;
     expect(box.height).toBeGreaterThanOrEqual(44);
-    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    // The primary button is last in the header, so it is the first to be pushed off.
+    const add = (await page.getByRole("button", { name: "Add Game", exact: true }).boundingBox())!;
+    expect(add.x + add.width).toBeLessThanOrEqual(375 - 16);
 
     await page.route("**/api/games/recommendations", async (route) => {
       const response = await route.fetch();
