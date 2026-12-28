@@ -27,6 +27,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Stats** | Collection summary with status, platform and genre breakdowns, averages, top/bottom rated |
 | **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
 | **Suggestion** | One Backlog game to play next, at random or by longest wait |
+| **Recommendation** | Three IGDB titles outside the collection that fit the player's ratings and genres, each with a reason |
 | **Export** | Whole collection as a CSV or JSON file, from the user menu |
 | **Import** | Games from a CSV file, matched to IGDB and reviewed row by row before anything is saved |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
@@ -93,6 +94,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
 | `GET` | `/api/games/year-in-review` | Finished games summed up by year for the signed-in user |
 | `GET` | `/api/games/suggestion` | One Backlog game to play next, at random or by longest wait |
+| `POST` | `/api/games/recommendations` | Three IGDB titles to add, based on the signed-in user's ratings and genres |
 | `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's collection |
 | `GET` | `/api/games/all` | Every game in the signed-in user's collection, for an export |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |

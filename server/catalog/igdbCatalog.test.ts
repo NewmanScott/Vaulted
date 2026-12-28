@@ -164,6 +164,79 @@ describe("IGDB Catalog lookup", () => {
   });
 });
 
+const RATED_FIELDS =
+  "fields name, cover.url, first_release_date, genres.name, platforms.name, total_rating, total_rating_count;";
+
+describe("IGDB Catalog highly rated titles", () => {
+  it("asks for the best rated titles in any of the Genres, leaving out editions and DLC", async () => {
+    const igdb = fakeIgdb([
+      { id: 7, name: "Seven", genres: [{ id: 31, name: "Adventure" }], total_rating: 91.5, total_rating_count: 800 },
+    ]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.highlyRated([31, 12])).toEqual([
+      {
+        igdbId: 7,
+        title: "Seven",
+        coverUrl: null,
+        releaseYear: null,
+        genres: [{ id: 31, name: "Adventure" }],
+        platforms: [],
+        catalogRating: 91.5,
+        ratingCount: 800,
+      },
+    ]);
+    expect(igdb.gameRequests().map((c) => c.body)).toEqual([
+      `where total_rating >= 75 & total_rating_count >= 50 & version_parent = null & parent_game = null & genres = (31,12); ${RATED_FIELDS} sort total_rating desc; limit 500;`,
+    ]);
+  });
+
+  it("asks across every Genre when none is given", async () => {
+    const igdb = fakeIgdb([]);
+
+    await createIgdbCatalog({ ...credentials, post: igdb.post }).highlyRated();
+
+    expect(igdb.gameRequests()[0].body).not.toContain("genres =");
+  });
+});
+
+describe("IGDB Catalog similar titles", () => {
+  it("finds each similar title once, with every id it is similar to", async () => {
+    const answers = [
+      [{ id: 1, similar_games: [7, 8] }, { id: 2, similar_games: [8] }, { id: 3 }],
+      [{ id: 7, name: "Seven", total_rating: 80, total_rating_count: 9 }, { id: 8, name: "Eight" }],
+    ];
+    const bodies: unknown[] = [];
+    const catalog = createIgdbCatalog({
+      ...credentials,
+      post: async (url, body) => {
+        if (url.includes("oauth2")) return { data: { access_token: "t", expires_in: 3600 } };
+        bodies.push(body);
+        return { data: answers[bodies.length - 1] };
+      },
+    });
+
+    expect(await catalog.similarTo([1, 2, 3])).toMatchObject([
+      { igdbId: 7, catalogRating: 80, ratingCount: 9, similarTo: [1] },
+      { igdbId: 8, catalogRating: null, ratingCount: 0, similarTo: [1, 2] },
+    ]);
+    expect(bodies).toEqual([
+      "where id = (1,2,3); fields similar_games; limit 3;",
+      `where id = (7,8); ${RATED_FIELDS} limit 2;`,
+    ]);
+  });
+
+  it("asks nothing more than it needs to", async () => {
+    const igdb = fakeIgdb([{ id: 1 }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.similarTo([])).toEqual([]);
+    expect(igdb.calls).toEqual([]);
+    expect(await catalog.similarTo([1])).toEqual([]);
+    expect(igdb.gameRequests()).toHaveLength(1);
+  });
+});
+
 describe("IGDB rate limit", () => {
   beforeEach(() => {
     vi.useFakeTimers();
@@ -177,6 +250,19 @@ describe("IGDB rate limit", () => {
     const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
 
     const all = Promise.all([1, 2, 3].flatMap((id) => [catalog.lookup([id]), catalog.search("halo")]));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(igdb.gameRequests()).toHaveLength(4);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await all;
+    expect(igdb.gameRequests()).toHaveLength(6);
+  });
+
+  it("holds the requests for recommendations to the same limit", async () => {
+    const igdb = fakeIgdb([{ id: 1, name: "One", similar_games: [2] }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    const all = Promise.all([1, 2].flatMap((id) => [catalog.highlyRated([id]), catalog.similarTo([id])]));
     await vi.advanceTimersByTimeAsync(999);
     expect(igdb.gameRequests()).toHaveLength(4);
 

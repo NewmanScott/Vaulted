@@ -346,6 +346,30 @@ describe("suggesting what to play next", () => {
   });
 });
 
+describe("recommending titles", () => {
+  it("sends the ids already shown, and returns the titles", async () => {
+    const recommendations = { titles: [], basedOnTaste: true };
+    const { client, calls } = clientAnswering(() => json(200, recommendations));
+
+    expect(await client.games.recommend(new Set([7, 8]))).toEqual(recommendations);
+
+    expect(calls[0]).toMatchObject({ url: "/api/games/recommendations", init: { method: "POST" } });
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ shown: [7, 8] });
+  });
+
+  it("words a failure the server doesn't explain", async () => {
+    const { client } = clientAnswering(() => json(500, {}));
+    const error = await failureOf(client.games.recommend([]));
+    expect(error.message).toBe("Recommendations couldn't be loaded. Try again.");
+  });
+
+  it("says the service is missing when the server is out of date", async () => {
+    const { client } = clientAnswering(() => new Response("Cannot POST", { status: 404 }));
+    const error = await failureOf(client.games.recommend([]));
+    expect(error.message).toBe("Recommendations aren't reachable. Restart the server and try again.");
+  });
+});
+
 describe("reading every Game", () => {
   it("returns the whole Collection, sending the token in the header and never in the URL", async () => {
     const { client, calls } = clientAnswering(() => json(200, [someGame]));

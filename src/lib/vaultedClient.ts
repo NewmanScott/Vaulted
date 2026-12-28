@@ -17,6 +17,7 @@ import type {
   ImportedGame,
   ImportResult,
   NewGame,
+  Recommendations,
   Suggestion,
   SuggestionMode,
   UserProfile,
@@ -62,6 +63,7 @@ const FILTERS_MISSING = "Platform and Genre filters aren't reachable. Restart th
 const EXPORT_MISSING = "Export isn't reachable. Restart the server and try again.";
 const IMPORT_MISSING = "Import isn't reachable. Restart the server and try again.";
 const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
+const RECOMMENDATIONS_MISSING = "Recommendations aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -222,6 +224,12 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         if (!data) throw new VaultedClientError(null, SUGGESTIONS_MISSING);
         return data;
       },
+      /** Catalog titles to add, none of them in `shown`, the Catalog ids already offered. */
+      recommend: (shown: Iterable<number>) =>
+        request<Recommendations>("POST", "/api/games/recommendations", {
+          fallback: "Recommendations couldn't be loaded. Try again.",
+          notFound: RECOMMENDATIONS_MISSING,
+        }, { body: { shown: [...shown] } }),
       stats: async (): Promise<CollectionStats> => {
         const data = await request<unknown>("GET", "/api/games/stats", {
           fallback: "Your stats couldn't be loaded. Try again.",

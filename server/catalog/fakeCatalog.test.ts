@@ -31,6 +31,38 @@ describe("fake Catalog", () => {
   });
 });
 
+describe("fake Catalog ratings", () => {
+  const plain = { coverUrl: null, releaseYear: 2020, platforms: [] };
+  const [adventure, puzzle] = [{ id: 31, name: "Adventure" }, { id: 9, name: "Puzzle" }];
+  const catalog = createFakeCatalog([
+    { ...plain, igdbId: 1, title: "Good", genres: [adventure], catalogRating: 80, ratingCount: 50, similarTo: [4] },
+    { ...plain, igdbId: 2, title: "Best", genres: [puzzle, adventure], catalogRating: 90, ratingCount: 500 },
+    { ...plain, igdbId: 3, title: "Too few ratings", genres: [adventure], catalogRating: 99, ratingCount: 49 },
+    { ...plain, igdbId: 4, title: "Too low", genres: [adventure], catalogRating: 74, ratingCount: 500 },
+    { ...plain, igdbId: 5, title: "Not rated", genres: [adventure], similarTo: [4, 2] },
+  ]);
+  const titles = (results: { title: string }[]) => results.map(({ title }) => title);
+
+  it("finds highly rated titles, best first, in any of the Genres given", async () => {
+    expect(titles(await catalog.highlyRated())).toEqual(["Best", "Good"]);
+    expect(titles(await catalog.highlyRated([9]))).toEqual(["Best"]);
+    expect(titles(await catalog.highlyRated([9, 31]))).toEqual(["Best", "Good"]);
+  });
+
+  it("finds titles similar to any of the ids, saying which", async () => {
+    expect(await catalog.similarTo([4, 1])).toMatchObject([
+      { title: "Good", catalogRating: 80, ratingCount: 50, similarTo: [4] },
+      { title: "Not rated", catalogRating: null, ratingCount: 0, similarTo: [4] },
+    ]);
+  });
+
+  it("keeps ratings out of searches and lookups, as IGDB does", async () => {
+    const good = { ...plain, igdbId: 1, title: "Good", genres: [adventure] };
+    expect(await catalog.search("good")).toEqual([good]);
+    expect(await catalog.lookup([1])).toEqual([good]);
+  });
+});
+
 describe("default fake Catalog fixtures", () => {
   it.each([
     "Playwright Test Game",

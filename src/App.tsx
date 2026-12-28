@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import { flushSync } from "react-dom";
-import { Shuffle } from "lucide-react";
+import { Compass, Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { downloadGames, type ExportFormat } from "./lib/collectionExport";
@@ -13,6 +13,7 @@ import {
   GameChanges,
   GameStatus,
   IGDBGame,
+  Recommendation,
   SuggestionMode,
   User,
   UserProfile,
@@ -26,6 +27,7 @@ import { ProfileModal } from "./components/ProfileModal";
 import { StatsModal } from "./components/StatsModal";
 import { YearInReviewModal } from "./components/YearInReviewModal";
 import { SuggestGameModal } from "./components/SuggestGameModal";
+import { RecommendGameModal } from "./components/RecommendGameModal";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
@@ -51,6 +53,7 @@ export default function App() {
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
   const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
+  const [isRecommendOpen, setIsRecommendOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
@@ -59,7 +62,7 @@ export default function App() {
   /** Games the user removed that the server may still hold: in their Undo window, or being deleted. */
   const [hiddenIds, setHiddenIds] = useState<ReadonlySet<string>>(() => new Set());
   const toasts = useToast();
-  /** Games added since Add Game last opened, for the summary when it closes. */
+  /** Games added since Add Game or Recommend a Game last opened, for the summary when it closes. */
   const addedThisVisit = useRef<{ title: string; status: GameStatus }[]>([]);
 
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
@@ -169,6 +172,7 @@ export default function App() {
     setIsStatsModalOpen(false);
     setIsYearInReviewOpen(false);
     setIsSuggestOpen(false);
+    setIsRecommendOpen(false);
     setIsImportOpen(false);
     setIsEditModalOpen(false);
     setSelectedGame(null);
@@ -189,9 +193,8 @@ export default function App() {
     addedThisVisit.current.push({ title: gameData.title, status });
   };
 
-  /** Closing Add Game shows what was added in that visit: one toast, and a view that includes it all. */
-  const handleCloseAddModal = () => {
-    setIsAddModalOpen(false);
+  /** Shows what was added in one visit to a dialog, once it closes: one toast, and a view that includes it all. */
+  const showAddedGames = () => {
     const added = addedThisVisit.current;
     addedThisVisit.current = [];
     if (added.length === 0) return;
@@ -217,6 +220,25 @@ export default function App() {
       toasts.show({ message: `Added ${what}. Showing All Games.${cleared}` });
       void collection.showAddedGame("all");
     }
+  };
+
+  const isRecommendOpenNow = useRef(isRecommendOpen);
+  isRecommendOpenNow.current = isRecommendOpen;
+  const addRecommendation = async (title: Recommendation) => {
+    try {
+      await handleAddGame({ ...title, status: "backlog" });
+    } catch (err) {
+      // Closed before the answer came, so the dialog can't show it.
+      if (!isRecommendOpenNow.current) {
+        toasts.show({
+          tone: "error",
+          wait: true,
+          message: err instanceof VaultedClientError ? err.message : `${title.title} wasn't added. Try again.`,
+        });
+      }
+      throw err;
+    }
+    if (!isRecommendOpenNow.current) showAddedGames();
   };
 
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
@@ -384,7 +406,7 @@ export default function App() {
             </div>
           )}
           {user && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden sm:mb-6">
+            <div className="mb-4 flex flex-wrap items-center gap-2 sm:mb-6">
               <CollectionFilters
                 choices={choices}
                 platform={platform}
@@ -399,6 +421,10 @@ export default function App() {
                   Suggest a Game
                 </button>
               )}
+              <button type="button" onClick={() => setIsRecommendOpen(true)} className={secondaryButtonClass}>
+                <Compass className="mr-2 size-3.5" aria-hidden />
+                Recommend a Game
+              </button>
             </div>
           )}
           <GameGrid
@@ -479,9 +505,24 @@ export default function App() {
       )}
 
       {user && (
+        <RecommendGameModal
+          isOpen={isRecommendOpen}
+          onClose={() => {
+            setIsRecommendOpen(false);
+            showAddedGames();
+          }}
+          onRecommend={vaulted.games.recommend}
+          onAdd={addRecommendation}
+        />
+      )}
+
+      {user && (
         <AddGameModal
           isOpen={isAddModalOpen}
-          onClose={handleCloseAddModal}
+          onClose={() => {
+            setIsAddModalOpen(false);
+            showAddedGames();
+          }}
           onAdd={handleAddGame}
           defaultStatus="playing"
         />

@@ -3,6 +3,7 @@ import { config } from "../../config/env.ts";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
 import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
+import { recommend, tasteFrom, type TasteGame } from "../recommendation/recommendation.ts";
 import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
 
 const STATUS_BY_CODE: Record<CollectionErrorCode, number> = {
@@ -105,6 +106,26 @@ export function collectionRoutes(catalog: Catalog): Router {
       res.json(await collectionFor(req.userId!).importGames(games, await catalog.lookup([...ids])));
     } catch (error) {
       sendError(res, error, "POST /api/games/import");
+    }
+  });
+
+  // {shown: [<Catalog id>, …]} → titles to add, none of them shown already. A POST because the list can outgrow a URL.
+  router.post("/recommendations", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      const shown: unknown = req.body.shown ?? [];
+      if (!Array.isArray(shown) || !shown.every(isCatalogId)) {
+        throw new CollectionError("invalid", "Titles already shown must be a list of Catalog ids");
+      }
+      const games = (await collectionFor(req.userId!).everyGame()) as unknown as TasteGame[];
+      const taste = tasteFrom(games);
+      const [highlyRated, similar] = await Promise.all([
+        // With no Genre to ask for, the favourites decide alone; without those either, any Genre will do.
+        taste.likedGenreIds.length > 0 || taste.favourites.length === 0 ? catalog.highlyRated(taste.likedGenreIds) : [],
+        catalog.similarTo(taste.favourites.map(({ igdbId }) => igdbId)),
+      ]);
+      res.json(recommend({ games, taste, highlyRated, similar, shown, random: Math.random }));
+    } catch (error) {
+      sendError(res, error, "POST /api/games/recommendations");
     }
   });
 

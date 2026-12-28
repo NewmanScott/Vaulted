@@ -45,8 +45,12 @@ Free text the user keeps on a Game, up to 500 characters.
 _Avoid_: Description, review, comments
 
 **Suggestion**:
-One Game from the Backlog offered to the player to start next, picked at random or by longest wait: the earliest added first, since Vaulted doesn't record when a Game entered the Backlog.
-_Avoid_: Recommendation, pick
+One Game already in the Backlog, offered to the player to start next, picked at random or by longest wait: the earliest added first, since Vaulted doesn't record when a Game entered the Backlog.
+_Avoid_: Recommendation (a title not in the Collection yet), pick
+
+**Recommendation**:
+A Catalog title outside the Collection, offered to the player to add, with the reason it was picked. It is based on the player's Ratings and the Genres of the Games they rated, or only on how highly the Catalog rates it when they like nothing yet.
+_Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 
 **Stats**:
 A summary of one Collection: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, and how many Games have Notes.

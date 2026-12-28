@@ -1,7 +1,41 @@
-import type { Catalog, CatalogResult } from "./catalog.ts";
+import {
+  HIGH_CATALOG_RATING,
+  MIN_CATALOG_RATINGS,
+  type Catalog,
+  type CatalogResult,
+  type RatedTitle,
+  type SimilarTitle,
+} from "./catalog.ts";
 
-/** Exactly the titles the end-to-end suite searches for, and nothing else. */
-export const CATALOG_FIXTURES: readonly CatalogResult[] = [
+/** A title nobody has rated, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+export type FakeTitle = CatalogResult & Partial<SimilarTitle>;
+
+const ADVENTURE = { id: 31, name: "Adventure" };
+const PUZZLE = { id: 9, name: "Puzzle" };
+const RPG = { id: 12, name: "Role-playing (RPG)" };
+
+/** A title to recommend. The end-to-end suite never searches for these, so none may match what it does search for. */
+const rated = (
+  igdbId: number,
+  title: string,
+  genres: CatalogResult["genres"],
+  catalogRating: number,
+  ratingCount: number,
+  similarTo: number[] = []
+): FakeTitle => ({
+  igdbId,
+  title,
+  coverUrl: null,
+  releaseYear: 2019,
+  genres,
+  platforms: [],
+  catalogRating,
+  ratingCount,
+  similarTo,
+});
+
+/** The titles the end-to-end suite searches for, then the ones it is recommended. */
+export const CATALOG_FIXTURES: readonly FakeTitle[] = [
   {
     igdbId: 1001,
     title: "Playwright Test Game",
@@ -35,19 +69,56 @@ export const CATALOG_FIXTURES: readonly CatalogResult[] = [
     genres: [{ id: 9, name: "Puzzle" }],
     platforms: [{ id: 130, name: "Nintendo Switch" }],
   },
+  // Seven highly rated titles, so asking for others three at a time ends on a batch of one.
+  rated(2001, "Ember Trail", [ADVENTURE], 92, 900, [1001]),
+  rated(2002, "Lantern Deep", [ADVENTURE, PUZZLE], 88, 400),
+  rated(2003, "Tidewalker", [RPG], 85, 200),
+  rated(2004, "Glass Orchard", [PUZZLE], 90, 300),
+  rated(2005, "Paper Comet", [{ id: 5, name: "Shooter" }], 80, 150),
+  rated(2006, "Quiet Harbour", [{ id: 13, name: "Simulator" }], 79, 120),
+  rated(2007, "Iron Meridian", [RPG, ADVENTURE], 86, 500),
+  // Rated by too few people, and rated too low: only ever recommended as similar.
+  rated(2008, "Thin Crowd", [ADVENTURE], 95, 12, [1001]),
+  rated(2009, "Low Ebb", [ADVENTURE], 55, 800),
 ];
 
+function toRatedTitle({ similarTo: _, catalogRating = null, ratingCount = 0, ...title }: FakeTitle): RatedTitle {
+  return { ...title, catalogRating, ratingCount };
+}
+
+function toCatalogResult(title: FakeTitle): CatalogResult {
+  const { catalogRating: _, ratingCount: __, ...result } = toRatedTitle(title);
+  return result;
+}
+
 /** A Catalog that serves fixed fixtures, for tests and offline development. Never used in production. */
-export function createFakeCatalog(fixtures: readonly CatalogResult[] = CATALOG_FIXTURES): Catalog {
+export function createFakeCatalog(fixtures: readonly FakeTitle[] = CATALOG_FIXTURES): Catalog {
   return {
     async search(query) {
       const needle = query.toLowerCase();
-      return fixtures
-        .filter((result) => result.title.toLowerCase().includes(needle))
-        .map((result) => ({ ...result }));
+      return fixtures.filter((result) => result.title.toLowerCase().includes(needle)).map(toCatalogResult);
     },
     async lookup(igdbIds) {
-      return fixtures.filter((result) => igdbIds.includes(result.igdbId)).map((result) => ({ ...result }));
+      return fixtures.filter((result) => igdbIds.includes(result.igdbId)).map(toCatalogResult);
+    },
+    async highlyRated(genreIds = []) {
+      return fixtures
+        .map(toRatedTitle)
+        .filter(
+          ({ catalogRating, ratingCount, genres }) =>
+            (catalogRating ?? 0) >= HIGH_CATALOG_RATING &&
+            ratingCount >= MIN_CATALOG_RATINGS &&
+            (genreIds.length === 0 || genres.some(({ id }) => genreIds.includes(id)))
+        )
+        .sort((a, b) => b.catalogRating! - a.catalogRating!);
+    },
+    async similarTo(igdbIds) {
+      return fixtures
+        .map((title) => ({
+          ...toRatedTitle(title),
+          similarTo: (title.similarTo ?? []).filter((id) => igdbIds.includes(id)),
+        }))
+        .filter(({ similarTo }) => similarTo.length > 0);
     },
   };
 }
