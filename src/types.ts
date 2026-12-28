@@ -69,6 +69,16 @@ export type SortOrder = (typeof SORT_ORDERS)[number];
 export const PAGE_SIZES = [12, 48, 96] as const;
 export const DEFAULT_PAGE_SIZE = PAGE_SIZES[0];
 
+/** The Games on one Platform or in one Genre. */
+export interface BreakdownRow {
+  /** The Catalog id, or null for the Games with none set. */
+  id: number | null;
+  name: string;
+  count: number;
+  /** Null when none of them is rated. */
+  averageRating: number | null;
+}
+
 export interface CollectionStats {
   totalGames: number;
   byStatus: Record<GameStatus, number>;
@@ -78,6 +88,10 @@ export interface CollectionStats {
   topRated: { title: string; rating: number } | null;
   bottomRated: { title: string; rating: number } | null;
   withNotesCount: number;
+  /** Most Games first, then by name, with Not set last if any Game has none. */
+  byPlatform: BreakdownRow[];
+  /** In the same order. A Game with several Genres counts once in each. */
+  byGenre: BreakdownRow[];
 }
 
 /** One year of the Complete Games finished in it. */

@@ -24,7 +24,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Auth** | Register, login, session restore, logout |
 | **Profile** | Save name, email, date of birth per user |
 | **Collection** | Add games from IGDB search, edit rating/notes/status and started/finished dates, delete entries |
-| **Stats** | Collection summary with status breakdown, averages, top/bottom rated |
+| **Stats** | Collection summary with status, platform and genre breakdowns, averages, top/bottom rated |
 | **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
 | **Suggestion** | One Backlog game to play next, at random or by longest wait |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |

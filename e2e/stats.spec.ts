@@ -1,4 +1,4 @@
-import { test, expect } from "@playwright/test";
+import { test, expect, type Page } from "@playwright/test";
 import {
   addGameWithStatus,
   editGame,
@@ -10,6 +10,38 @@ import {
   statusBreakdownCount,
   uniqueUsername,
 } from "./helpers";
+
+/** Adds these Games through the API, rating those that have a Rating. */
+async function seed(page: Page, games: { platforms?: object[]; genres?: object[]; rating?: number }[]) {
+  const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+  const headers = { Authorization: `Bearer ${token}` };
+  for (const [index, { rating, ...lists }] of games.entries()) {
+    const added = await page.request.post("/api/games", {
+      headers,
+      data: { igdbId: 700_000 + index, title: `Game ${index + 1}`, status: "backlog", ...lists },
+    });
+    expect(added.ok(), await added.text()).toBeTruthy();
+    if (rating === undefined) continue;
+    const { _id } = await added.json();
+    const rated = await page.request.patch(`/api/games/${_id}`, { headers, data: { rating } });
+    expect(rated.ok(), await rated.text()).toBeTruthy();
+  }
+}
+
+function breakdown(page: Page, name: "Platform" | "Genre") {
+  return statsModal(page).getByRole("table", { name: `By ${name}` });
+}
+
+/** Each row of a breakdown as [name, count, average]. */
+async function expectRows(page: Page, name: "Platform" | "Genre", rows: string[][]) {
+  await expect
+    .poll(() =>
+      breakdown(page, name)
+        .locator("tbody tr")
+        .evaluateAll((all) => all.map((row) => [...row.children].map((cell) => cell.textContent)))
+    )
+    .toEqual(rows);
+}
 
 test.describe("Stats", () => {
   test.describe.configure({ timeout: 60_000 });
@@ -37,6 +69,81 @@ test.describe("Stats", () => {
     await expect(statusBreakdownCount(page, "Complete")).toHaveText("0");
     await expect(statusBreakdownCount(page, "Backlog")).toHaveText("0");
     await expect(statusBreakdownCount(page, "Dropped")).toHaveText("0");
+    await expect(statsModal(page).getByRole("table")).toHaveCount(0);
+  });
+
+  test("breaks Games down by Platform and Genre, with Rating averages and Not set", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_break"));
+    const pc = { id: 6, name: "PC (Microsoft Windows)" };
+    const nintendoSwitch = { id: 130, name: "Nintendo Switch" };
+    const puzzle = { id: 9, name: "Puzzle" };
+    const adventure = { id: 31, name: "Adventure" };
+    await seed(page, [
+      { platforms: [pc], genres: [puzzle, adventure], rating: 0 },
+      { platforms: [pc], genres: [adventure], rating: 7 },
+      { platforms: [pc], genres: [adventure] },
+      { platforms: [nintendoSwitch] },
+      { platforms: [pc, nintendoSwitch], rating: 9 },
+      {},
+    ]);
+
+    await openStatsModal(page);
+
+    await expectRows(page, "Platform", [
+      ["PC (Microsoft Windows)", "3", "3.5 / 10"],
+      ["Nintendo Switch", "1", ""],
+      ["Not set", "2", "9.0 / 10"],
+    ]);
+    await expectRows(page, "Genre", [
+      ["Adventure", "3", "3.5 / 10"],
+      ["Puzzle", "1", "0.0 / 10"],
+      ["Not set", "3", "9.0 / 10"],
+    ]);
+    await expect(breakdown(page, "Genre")).toHaveAccessibleDescription(/several Genres counts once in each/);
+    await expect(statsModal(page).getByRole("button", { name: /^Show/ })).toHaveCount(0);
+  });
+
+  test("shows the top five Genres and the rest on request, by keyboard at 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_long"));
+    const genre = (n: number) => ({ id: n, name: n === 1 ? "Hack and slash/Beat 'em up" : `Genre ${n}` });
+    // Genre 1 is on seven Games, Genre 2 on six, and so on.
+    const games = Array.from({ length: 7 }, (_, i) => ({
+      genres: Array.from({ length: 7 - i }, (_, n) => genre(n + 1)),
+      rating: 10,
+    }));
+    await seed(page, [...games, {}]);
+    await openStatsModal(page);
+
+    const row = (n: number) => [genre(n).name, String(8 - n), "10.0 / 10"];
+    const top = [1, 2, 3, 4, 5].map(row);
+    const notSet = ["Not set", "1", ""];
+    await expectRows(page, "Genre", [...top, notSet]);
+
+    const showAll = statsModal(page).getByRole("button", { name: "Show all 7 Genres" });
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await expect(showAll).toBeFocused();
+    await page.keyboard.press("Enter");
+    await expectRows(page, "Genre", [...top, row(6), row(7), notSet]);
+
+    const box = (await breakdown(page, "Genre").boundingBox())!;
+    expect(box.x).toBeGreaterThanOrEqual(0);
+    expect(box.x + box.width).toBeLessThanOrEqual(375);
+    const overflows = await breakdown(page, "Genre").evaluate((el) => {
+      const scroller = el.closest(".overflow-y-auto")!;
+      return scroller.scrollWidth > scroller.clientWidth;
+    });
+    expect(overflows).toBe(false);
+
+    const showFewer = statsModal(page).getByRole("button", { name: "Show fewer Genres" });
+    await expect(showFewer).toBeFocused();
+    // Not boundingBox, which the opening scale animation shrinks.
+    expect(await showFewer.evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44);
+    await page.keyboard.press("Enter");
+    await expectRows(page, "Genre", [...top, notSet]);
   });
 
   test("counts games by status", async ({ page }) => {

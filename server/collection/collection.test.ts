@@ -145,6 +145,8 @@ describe("stats (characterisation)", () => {
       topRated: null,
       bottomRated: null,
       withNotesCount: 0,
+      byPlatform: [],
+      byGenre: [],
     });
   });
 
@@ -166,6 +168,8 @@ describe("stats (characterisation)", () => {
       topRated: { title: "Alpha", rating: 8 },
       bottomRated: { title: "Bravo", rating: 5 },
       withNotesCount: 1,
+      byPlatform: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
+      byGenre: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
     });
   });
 
@@ -186,7 +190,100 @@ describe("stats (characterisation)", () => {
       topRated: { title: "Yankee", rating: 8 },
       bottomRated: { title: "Xray", rating: 7 },
       withNotesCount: 0,
+      byPlatform: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
+      byGenre: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
     });
+  });
+});
+
+describe("Stats by Platform and Genre", () => {
+  const PC = { id: 6, name: "PC" };
+  const SWITCH = { id: 130, name: "Switch" };
+  const PS5 = { id: 167, name: "PlayStation 5" };
+  const PUZZLE = { id: 9, name: "Puzzle" };
+  const ADVENTURE = { id: 31, name: "Adventure" };
+
+  let igdbId = 0;
+  async function add(userId: string, game: { platforms?: object[]; genres?: object[]; rating?: number }) {
+    const collection = collectionFor(userId);
+    const { rating, ...lists } = game;
+    igdbId++;
+    const added = await collection.add({ igdbId, title: `Game ${igdbId}`, status: "backlog", ...lists });
+    if (rating !== undefined) await collection.update(String(added._id), { rating });
+  }
+
+  it("counts Games by the Platform chosen, most first, then by name, with Not set last", async () => {
+    const userId = newUserId();
+    await add(userId, { platforms: [SWITCH] });
+    await add(userId, { platforms: [PS5] });
+    await add(userId, { platforms: [PC] });
+    await add(userId, { platforms: [PC] });
+    // Available on both, but the player chose neither.
+    for (let i = 0; i < 3; i++) await add(userId, { platforms: [PC, SWITCH] });
+    await add(newUserId(), { platforms: [SWITCH] });
+
+    const { byPlatform, totalGames } = await collectionFor(userId).stats();
+
+    expect(byPlatform.map(({ id, name, count }) => [id, name, count])).toEqual([
+      [6, "PC", 2],
+      [167, "PlayStation 5", 1],
+      [130, "Switch", 1],
+      [null, "Not set", 3],
+    ]);
+    expect(totalGames).toBe(7);
+  });
+
+  it("counts a Game once in each of its Genres, even one listed twice", async () => {
+    const userId = newUserId();
+    await add(userId, { genres: [PUZZLE, ADVENTURE], rating: 9 });
+    await add(userId, { genres: [ADVENTURE, ADVENTURE], rating: 4 });
+
+    expect((await collectionFor(userId).stats()).byGenre).toEqual([
+      { ...ADVENTURE, count: 2, averageRating: 6.5 },
+      { ...PUZZLE, count: 1, averageRating: 9 },
+    ]);
+  });
+
+  it("averages to one decimal place, counting a Rating of 0 and leaving out Not rated Games", async () => {
+    const userId = newUserId();
+    for (const rating of [0, 5, 6, undefined]) await add(userId, { platforms: [PC], genres: [PUZZLE], rating });
+    await add(userId, { platforms: [SWITCH], rating: 0 });
+    await add(userId, { platforms: [PS5] });
+
+    const { byPlatform, byGenre } = await collectionFor(userId).stats();
+
+    expect(byPlatform).toEqual([
+      { ...PC, count: 4, averageRating: 3.7 },
+      { ...PS5, count: 1, averageRating: null },
+      { ...SWITCH, count: 1, averageRating: 0 },
+    ]);
+    expect(byGenre).toEqual([
+      { ...PUZZLE, count: 4, averageRating: 3.7 },
+      { id: null, name: "Not set", count: 2, averageRating: 0 },
+    ]);
+  });
+
+  it("keeps a renamed Platform or Genre in one row, under its name on the Game added last", async () => {
+    const userId = newUserId();
+    await add(userId, { platforms: [{ id: 6, name: "Windows" }], genres: [{ id: 9, name: "Zebra" }] });
+    await add(userId, { platforms: [PC], genres: [PUZZLE] });
+
+    const { byPlatform, byGenre } = await collectionFor(userId).stats();
+
+    expect(byPlatform).toEqual([{ ...PC, count: 2, averageRating: null }]);
+    expect(byGenre).toEqual([{ ...PUZZLE, count: 2, averageRating: null }]);
+  });
+
+  it("counts Games saved before Genres and Platform existed as Not set", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Legacy", { status: "playing" });
+    await add(userId, {});
+
+    const { byPlatform, byGenre } = await collectionFor(userId).stats();
+
+    const notSet = [{ id: null, name: "Not set", count: 2, averageRating: null }];
+    expect(byPlatform).toEqual(notSet);
+    expect(byGenre).toEqual(notSet);
   });
 });
 

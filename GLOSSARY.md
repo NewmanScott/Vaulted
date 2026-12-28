@@ -49,7 +49,7 @@ One Game from the Backlog offered to the player to start next, picked at random 
 _Avoid_: Recommendation, pick
 
 **Stats**:
-A summary of one Collection: counts by Status, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
+A summary of one Collection: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
 _Avoid_: Analytics, dashboard
 
 **Year in review**:
