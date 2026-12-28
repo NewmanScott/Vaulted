@@ -130,10 +130,13 @@ export default function App() {
   const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
+  const latestHiddenIds = useRef(hiddenIds);
+  latestHiddenIds.current = hiddenIds;
   const handleExport = async (format: ExportFormat) => {
     try {
       const everyGame = await vaulted.games.all();
-      downloadGames(everyGame.filter((game) => !hiddenIds.has(game._id)), format);
+      // The latest ones: a removal may have been undone while the Games were loading.
+      downloadGames(everyGame.filter((game) => !latestHiddenIds.current.has(game._id)), format);
     } catch (err) {
       toasts.show({
         tone: "error",

@@ -104,6 +104,28 @@ test.describe("Exporting the Collection", () => {
     await expect(page.getByRole("button", { name: "Undo", exact: true })).toBeVisible();
   });
 
+  test("keeps a Game whose removal is undone while the export is loading", async ({ page }) => {
+    await seedGames(page, 2);
+    await page.reload();
+    await page.getByRole("button", { name: "Delete Game 01" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+
+    let answer = () => {};
+    const undone = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games/all", async (route) => {
+      await undone;
+      await route.continue();
+    });
+    const exporting = exportAs(page, username, "JSON");
+    await page.waitForRequest("**/api/games/all");
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    await expect(page.getByRole("heading", { name: "Game 01", level: 3 })).toBeVisible();
+    answer();
+
+    const json = await exporting;
+    expect(JSON.parse(json.text).map((game: { title: string }) => game.title)).toEqual(["Game 01", "Game 02"]);
+  });
+
   test("an empty Collection gives a valid file with no Games", async ({ page }) => {
     expect((await exportAs(page, username, "CSV")).text).toBe(`\uFEFF${HEADER}\r\n`);
     expect(JSON.parse((await exportAs(page, username, "JSON")).text)).toEqual([]);
