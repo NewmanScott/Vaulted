@@ -19,6 +19,7 @@ import { EditGameModal } from "./components/EditGameModal";
 import { AuthModal } from "./components/AuthModal";
 import { ProfileModal } from "./components/ProfileModal";
 import { StatsModal } from "./components/StatsModal";
+import { YearInReviewModal } from "./components/YearInReviewModal";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
@@ -40,6 +41,7 @@ export default function App() {
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
+  const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -117,6 +119,7 @@ export default function App() {
   };
 
   const loadStats = useCallback(() => vaulted.games.stats(), []);
+  const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
   // Leaving the page ends any Undo window now, so the removal is sent while the page can still send it.
   useEffect(() => {
@@ -133,6 +136,7 @@ export default function App() {
     addedThisVisit.current = [];
     setIsProfileModalOpen(false);
     setIsStatsModalOpen(false);
+    setIsYearInReviewOpen(false);
     setIsEditModalOpen(false);
     setSelectedGame(null);
     setGamePendingRemoval(null);
@@ -366,7 +370,23 @@ export default function App() {
       )}
 
       {user && (
-        <StatsModal isOpen={isStatsModalOpen} onClose={() => setIsStatsModalOpen(false)} onLoad={loadStats} />
+        <StatsModal
+          isOpen={isStatsModalOpen}
+          onClose={() => setIsStatsModalOpen(false)}
+          onLoad={loadStats}
+          onYearInReviewClick={() => {
+            setIsStatsModalOpen(false);
+            setIsYearInReviewOpen(true);
+          }}
+        />
+      )}
+
+      {user && (
+        <YearInReviewModal
+          isOpen={isYearInReviewOpen}
+          onClose={() => setIsYearInReviewOpen(false)}
+          onLoad={loadYearInReview}
+        />
       )}
 
       {user && (

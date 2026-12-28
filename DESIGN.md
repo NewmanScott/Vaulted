@@ -257,7 +257,7 @@ Compact, uppercase, pill-shaped.
 ### Inputs and Selects
 - **Text field:** 5% white fill, 10% white border, 12px radius, 12px × 16px padding, 14px white text. Focus brightens the border to 30% and shows a 55% white outline.
 - **Search field:** a 40px pill with a Subtle search icon inset 14px from the left. It is disabled at 60% opacity when logged out.
-- **Nav select** (page size, sort): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
+- **Nav select** (page size, sort, Year in review): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
 - **Field labels** sit 12px above the field in Field Label type. Form errors are 12px bold Danger with `role="alert"`.
 
 ### Cards
@@ -274,7 +274,7 @@ Compact, uppercase, pill-shaped.
 - **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Stats, Logout. Escape closes it and returns focus.
 
 ### Dialogs (Signature)
-The modal is the main workspace: Add, Edit, Remove, Profile, Stats and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
+The modal is the main workspace: Add, Edit, Remove, Profile, Stats, Year in review and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
 
 ### States
 - **Empty:** a Surface panel with a 24px radius, a bold Ink heading and a Subtle hint, 96–128px of vertical padding.

@@ -47,3 +47,7 @@ _Avoid_: Description, review, comments
 **Stats**:
 A summary of one Collection: counts by Status, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
 _Avoid_: Analytics, dashboard
+
+**Year in review**:
+A summary of the Complete Games whose Finished date falls in one year: how many, how many per month, the highest-rated, and the average days from Started to Finished. A Finished date on a Game with any other Status is ignored. Opened from Stats.
+_Avoid_: Wrapped, recap, annual report
