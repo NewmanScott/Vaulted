@@ -40,6 +40,15 @@ export function collectionRoutes(): Router {
     }
   });
 
+  // ?mode=random|longest&after=<id just shown>&exclude=<id>,<id>
+  router.get("/suggestion", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await collectionFor(req.userId!).suggest(req.query));
+    } catch (error) {
+      sendError(res, error, "GET /api/games/suggestion");
+    }
+  });
+
   // ?igdbIds=1,2,3 → the Status of each of those Catalog titles already in the Collection.
   router.get("/statuses", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {

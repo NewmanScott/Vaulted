@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from "react";
+import { Shuffle } from "lucide-react";
 import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { useCollectionView } from "./lib/useCollectionView";
@@ -10,6 +11,7 @@ import {
   GameChanges,
   GameStatus,
   IGDBGame,
+  SuggestionMode,
   User,
   UserProfile,
   ViewMode,
@@ -20,11 +22,13 @@ import { AuthModal } from "./components/AuthModal";
 import { ProfileModal } from "./components/ProfileModal";
 import { StatsModal } from "./components/StatsModal";
 import { YearInReviewModal } from "./components/YearInReviewModal";
+import { SuggestGameModal } from "./components/SuggestGameModal";
 import { Header } from "./components/Header";
 import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
+import { secondaryButtonClass } from "./components/Modal";
 import { Toaster, useToast } from "./components/Toast";
 import { STATUS_FILTERS, STATUS_OPTIONS } from "./lib/gameStatus";
 
@@ -42,6 +46,7 @@ export default function App() {
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
   const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
   const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
+  const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
@@ -121,6 +126,9 @@ export default function App() {
   const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
+  const suggestGame = (mode: SuggestionMode, after?: string) =>
+    vaulted.games.suggest({ mode, after, exclude: hiddenIds });
+
   // Leaving the page ends any Undo window now, so the removal is sent while the page can still send it.
   useEffect(() => {
     window.addEventListener("pagehide", toasts.flush);
@@ -137,6 +145,7 @@ export default function App() {
     setIsProfileModalOpen(false);
     setIsStatsModalOpen(false);
     setIsYearInReviewOpen(false);
+    setIsSuggestOpen(false);
     setIsEditModalOpen(false);
     setSelectedGame(null);
     setGamePendingRemoval(null);
@@ -330,6 +339,14 @@ export default function App() {
               </button>
             </div>
           )}
+          {user && statusFilter === "backlog" && (
+            <div className="mb-4 flex sm:mb-6">
+              <button type="button" onClick={() => setIsSuggestOpen(true)} className={secondaryButtonClass}>
+                <Shuffle className="mr-2 size-3.5" aria-hidden />
+                Suggest a Game
+              </button>
+            </div>
+          )}
           <GameGrid
             loading={loading}
             games={games}
@@ -386,6 +403,22 @@ export default function App() {
           isOpen={isYearInReviewOpen}
           onClose={() => setIsYearInReviewOpen(false)}
           onLoad={loadYearInReview}
+        />
+      )}
+
+      {user && (
+        <SuggestGameModal
+          isOpen={isSuggestOpen}
+          onClose={() => setIsSuggestOpen(false)}
+          onSuggest={suggestGame}
+          onStart={(game) => {
+            setIsSuggestOpen(false);
+            void quickChanges.change(game, { status: "playing" });
+          }}
+          onAddClick={() => {
+            setIsSuggestOpen(false);
+            setIsAddModalOpen(true);
+          }}
         />
       )}
 

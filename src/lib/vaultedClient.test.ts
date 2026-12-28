@@ -298,6 +298,33 @@ describe("Year in review", () => {
   });
 });
 
+describe("suggesting what to play next", () => {
+  it("asks for a Game other than the one shown, leaving out removed ones", async () => {
+    const suggestion = { game: { ...someGame, status: "backlog" }, hasAnother: true };
+    const { client, calls } = clientAnswering(() => json(200, suggestion));
+
+    expect(await client.games.suggest({ mode: "longest", after: "g2", exclude: ["g3", "g4"] })).toEqual(suggestion);
+
+    const url = new URL(calls[0].url, "http://localhost");
+    expect(url.pathname).toBe("/api/games/suggestion");
+    expect(Object.fromEntries(url.searchParams)).toEqual({ mode: "longest", after: "g2", exclude: "g3,g4" });
+  });
+
+  it("words a failure the server doesn't explain", async () => {
+    const { client } = clientAnswering(() => json(500, {}));
+    const error = await failureOf(client.games.suggest({ mode: "random", exclude: [] }));
+    expect(error.message).toBe("A Game couldn't be suggested. Try again.");
+  });
+
+  it("says the service is missing when an out-of-date server answers with the page", async () => {
+    const { client } = clientAnswering(
+      () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
+    );
+    const error = await failureOf(client.games.suggest({ mode: "random", exclude: [] }));
+    expect(error.message).toBe("Suggestions aren't reachable. Restart the server and try again.");
+  });
+});
+
 describe("account and Catalog", () => {
   it("loads the signed-in account", async () => {
     const account = {

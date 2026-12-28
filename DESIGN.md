@@ -274,7 +274,7 @@ Compact, uppercase, pill-shaped.
 - **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Stats, Logout. Escape closes it and returns focus.
 
 ### Dialogs (Signature)
-The modal is the main workspace: Add, Edit, Remove, Profile, Stats, Year in review and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
+The modal is the main workspace: Add, Edit, Remove, Profile, Stats, Year in review, Suggest a Game and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
 
 ### States
 - **Empty:** a Surface panel with a 24px radius, a bold Ink heading and a Subtle hint, 96–128px of vertical padding.

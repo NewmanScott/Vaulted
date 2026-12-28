@@ -100,6 +100,17 @@ export interface YearInReview {
   undatedCount: number;
 }
 
+/** Random picks any Backlog Game; longest goes through them from the earliest added. */
+export type SuggestionMode = "random" | "longest";
+
+/** A Backlog Game to play next. */
+export interface Suggestion {
+  /** Null when there is no Game to suggest. */
+  game: Game | null;
+  /** Whether there is a different Game to suggest. */
+  hasAnother: boolean;
+}
+
 /** What the list endpoint answers: one page of a Collection. */
 export interface GamePage {
   games: Game[];
