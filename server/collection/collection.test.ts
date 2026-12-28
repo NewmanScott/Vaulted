@@ -892,7 +892,7 @@ describe("suggesting what to play next", () => {
     expect(await collection.suggest({ mode })).toMatchObject({ game: { title: "Planned" }, hasAnother: false });
   });
 
-  it("falls back to a random pick when the query makes no sense", async () => {
+  it("suggests at random when the query makes no sense", async () => {
     const { collection } = await backlogOf(["Only"]);
     const suggestion = await collection.suggest({ mode: "best", after: ["x"], exclude: { $ne: "" } });
     expect(suggestion.game?.title).toBe("Only");

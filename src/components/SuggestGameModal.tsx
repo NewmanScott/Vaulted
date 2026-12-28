@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { Loader2 } from "lucide-react";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { formatReleaseYear } from "../lib/format";
 import { cn } from "../lib/utils";
@@ -72,7 +73,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
 
   const game = shown?.game;
   const isEmpty = shown !== null && !game;
-  const canAsk = game ? shown.hasAnother || error !== null : error !== null;
+  const showAskButton = error !== null || shown?.hasAnother;
 
   let announcement = "";
   if (game) announcement = `Suggested: ${game.title}, ${formatReleaseYear(game.releaseYear)}. ${addedOn(game)}.`;
@@ -143,28 +144,29 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
             </div>
           ) : (
             loading && (
-              <p className="py-10 text-center text-xs text-subtle" aria-hidden>
-                Finding a Game…
-              </p>
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-subtle" aria-hidden>
+                <Loader2 className="size-6 animate-spin" />
+                <p className="text-xs">Finding a Game</p>
+              </div>
             )
           )}
 
           {error && <FormError>{error}</FormError>}
 
-          {(game || canAsk) && (
+          {(game || showAskButton) && (
             <div className="flex flex-col gap-3 sm:flex-row">
               {game && (
                 <button type="button" onClick={() => onStart(game)} className={primaryButtonClass}>
                   Start playing
                 </button>
               )}
-              {canAsk && (
+              {showAskButton && (
                 // aria-disabled, not disabled, so it keeps focus while the next Game loads.
                 <button
                   type="button"
                   aria-disabled={loading}
                   onClick={() => !loading && void suggest(mode)}
-                  className={secondaryButtonClass}
+                  className={cn(secondaryButtonClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
                 >
                   {game && !error ? "Another" : "Try again"}
                 </button>
