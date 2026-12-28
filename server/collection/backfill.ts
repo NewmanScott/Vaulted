@@ -1,5 +1,6 @@
 import type { Types } from "mongoose";
-import { MAX_CATALOG_LOOKUP, type Catalog } from "../catalog/catalog.ts";
+import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
+import type { Catalog } from "../catalog/catalog.ts";
 import { isCatalogId } from "./collection.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 

@@ -272,10 +272,10 @@ Compact, uppercase, pill-shaped.
 ### Navigation and Menus
 - **Header:** Surface background with a bottom hairline (10% white). Logo and wordmark on the left, search centered, the username and the primary Add Game button on the right.
 - **Platform and Genre filters:** two nav selects above the Games, in the page rather than the sticky chrome, each shown only when the Collection has something to choose. A Clear text action joins them while either is on. They share a phone's width.
-- **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Export CSV, Export JSON, Logout. Escape closes it and returns focus.
+- **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Export CSV, Export JSON, Import CSV, Logout. Escape closes it and returns focus.
 
 ### Dialogs (Signature)
-The modal is the main workspace: Add, Edit, Remove, Profile, Stats, Year in review, Suggest a Game and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
+The modal is the main workspace: Add, Edit, Remove, Import, Profile, Stats, Year in review, Suggest a Game and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
 
 ### States
 - **Empty:** a Surface panel with a 24px radius, a bold Ink heading and a Subtle hint, 96–128px of vertical padding.

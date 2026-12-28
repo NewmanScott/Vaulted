@@ -22,6 +22,8 @@ export function createApp({ catalog = configuredCatalog() }: { catalog?: Catalog
     });
   }
 
+  // A full import batch is far over the default 100 KB: 500 Games with 500 characters of Notes, up to 6 bytes each.
+  app.use("/api/games/import", express.json({ limit: "2mb" }));
   app.use(express.json());
 
   app.use("/api/auth", authRoutes());
@@ -44,7 +46,7 @@ export function createApp({ catalog = configuredCatalog() }: { catalog?: Catalog
   });
 
   app.use("/api/igdb", catalogRoutes(catalog));
-  app.use("/api/games", collectionRoutes());
+  app.use("/api/games", collectionRoutes(catalog));
 
   return app;
 }

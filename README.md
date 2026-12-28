@@ -28,6 +28,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
 | **Suggestion** | One Backlog game to play next, at random or by longest wait |
 | **Export** | Whole collection as a CSV or JSON file, from the user menu |
+| **Import** | Games from a CSV file, matched to IGDB and reviewed row by row before anything is saved |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
 | **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
@@ -88,6 +89,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/auth/me` | Current user and profile fields |
 | `PATCH` | `/api/auth/profile` | Update profile (name, email, date of birth) |
 | `POST` | `/api/igdb/search` | Search IGDB by title |
+| `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
 | `GET` | `/api/games/year-in-review` | Finished games summed up by year for the signed-in user |
 | `GET` | `/api/games/suggestion` | One Backlog game to play next, at random or by longest wait |
@@ -95,6 +97,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `GET` | `/api/games/all` | Every game in the signed-in user's collection, for an export |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add game to collection |
+| `POST` | `/api/games/import` | Add up to 500 games at once, skipping those already in the collection |
 | `PATCH` | `/api/games/:id` | Update rating, notes, status, platform, started and finished dates |
 | `DELETE` | `/api/games/:id` | Remove game |
 | `GET` | `/api/health` | Server + DB health check |

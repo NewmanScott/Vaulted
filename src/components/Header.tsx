@@ -1,4 +1,4 @@
-import { Search, Download, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
+import { Search, Download, Upload, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
 import type { ExportFormat } from "../lib/collectionExport";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
@@ -13,6 +13,7 @@ interface HeaderProps {
   onProfileClick: () => void;
   onStatsClick: () => void;
   onExport: (format: ExportFormat) => void;
+  onImportClick: () => void;
   onLogout: () => void;
 }
 
@@ -23,11 +24,13 @@ function UserMenu({
   username,
   onProfileClick,
   onExport,
+  onImportClick,
   onLogout,
 }: {
   username: string;
   onProfileClick: () => void;
   onExport: (format: ExportFormat) => void;
+  onImportClick: () => void;
   onLogout: () => void;
 }) {
   const { open, setOpen, close, rootRef, triggerRef } = usePopover((root) =>
@@ -101,6 +104,19 @@ function UserMenu({
               type="button"
               role="menuitem"
               onClick={() => {
+                // Focus goes to the trigger, so the dialog can give it back on closing.
+                close(true);
+                onImportClick();
+              }}
+              className={MENU_ITEM}
+            >
+              <Upload className="size-3.5" aria-hidden />
+              Import CSV
+            </button>
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
                 setOpen(false);
                 onLogout();
               }}
@@ -153,6 +169,7 @@ export function Header({
   onProfileClick,
   onStatsClick,
   onExport,
+  onImportClick,
   onLogout,
 }: HeaderProps) {
   return (
@@ -186,7 +203,7 @@ export function Header({
                 <BarChart2 className="size-4" aria-hidden />
                 <span className="hidden sm:inline md:hidden lg:inline">Stats</span>
               </button>
-              <UserMenu username={user.username} onProfileClick={onProfileClick} onExport={onExport} onLogout={onLogout} />
+              <UserMenu username={user.username} onProfileClick={onProfileClick} onExport={onExport} onImportClick={onImportClick} onLogout={onLogout} />
               <button
                 type="button"
                 onClick={onAddClick}

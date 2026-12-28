@@ -13,9 +13,6 @@ export interface CatalogResult {
   platforms: CatalogTag[];
 }
 
-/** The most ids one `lookup` takes: IGDB returns at most this many titles per request. */
-export const MAX_CATALOG_LOOKUP = 500;
-
 /** The external source of game titles that users search when adding a Game. */
 export interface Catalog {
   /** Finds titles matching `query`, which the caller has already trimmed and checked is non-empty. */

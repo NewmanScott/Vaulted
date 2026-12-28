@@ -19,6 +19,7 @@ import {
   ViewMode,
 } from "./types";
 import { AddGameModal } from "./components/AddGameModal";
+import { ImportModal } from "./components/ImportModal";
 import { EditGameModal } from "./components/EditGameModal";
 import { AuthModal } from "./components/AuthModal";
 import { ProfileModal } from "./components/ProfileModal";
@@ -51,6 +52,7 @@ export default function App() {
   const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [isEditModalOpen, setIsEditModalOpen] = useState(false);
   const [selectedGame, setSelectedGame] = useState<Game | null>(null);
   const [gamePendingRemoval, setGamePendingRemoval] = useState<Game | null>(null);
@@ -167,6 +169,7 @@ export default function App() {
     setIsStatsModalOpen(false);
     setIsYearInReviewOpen(false);
     setIsSuggestOpen(false);
+    setIsImportOpen(false);
     setIsEditModalOpen(false);
     setSelectedGame(null);
     setGamePendingRemoval(null);
@@ -342,6 +345,11 @@ export default function App() {
         onProfileClick={() => setIsProfileModalOpen(true)}
         onStatsClick={() => setIsStatsModalOpen(true)}
         onExport={(format) => void handleExport(format)}
+        onImportClick={() => {
+          // A removed Game still in its Undo window would count as already in the Collection.
+          toasts.flush();
+          setIsImportOpen(true);
+        }}
         onLogout={handleLogout}
       />
 
@@ -477,6 +485,10 @@ export default function App() {
           onAdd={handleAddGame}
           defaultStatus="playing"
         />
+      )}
+
+      {isImportOpen && user && (
+        <ImportModal onClose={() => setIsImportOpen(false)} onImported={() => void collection.refresh()} />
       )}
 
       {isEditModalOpen && selectedGame && user && (

@@ -1096,3 +1096,131 @@ describe("reading every Game", () => {
     expect(await collectionFor(newUserId()).everyGame()).toEqual([]);
   });
 });
+
+describe("importing Games", () => {
+  const PC = { id: 6, name: "PC" };
+  const SWITCH = { id: 130, name: "Nintendo Switch" };
+  const title = (igdbId: number, platforms = [PC, SWITCH]) => ({
+    igdbId,
+    title: `Title ${igdbId}`,
+    coverUrl: null,
+    releaseYear: 2020,
+    genres: [{ id: 31, name: "Adventure" }],
+    platforms,
+  });
+
+  it("saves every value as given, with the title and tags from the Catalog", async () => {
+    const collection = collectionFor(newUserId());
+
+    const results = await collection.importGames(
+      [
+        {
+          igdbId: 1,
+          title: "Not from the Catalog",
+          status: "complete",
+          rating: 0,
+          notes: " =a, \"b\"\r\n日本 ",
+          startedOn: "2025-01-02",
+          finishedOn: "2025-02-03",
+          platformId: 130,
+          addedAt: "2024-05-06T07:08:09.010Z",
+        },
+      ],
+      [title(1)]
+    );
+
+    expect(results).toEqual([{ igdbId: 1, outcome: "added" }]);
+    expect(await collection.everyGame()).toMatchObject([
+      {
+        igdbId: 1,
+        title: "Title 1",
+        releaseYear: 2020,
+        genres: [{ id: 31, name: "Adventure" }],
+        availablePlatforms: [PC, SWITCH],
+        status: "complete",
+        rating: 0,
+        notes: " =a, \"b\"\r\n日本 ",
+        startedOn: "2025-01-02",
+        finishedOn: "2025-02-03",
+        platformId: 130,
+        addedAt: new Date("2024-05-06T07:08:09.010Z"),
+      },
+    ]);
+  });
+
+  it("never fills in dates from Status, and sets only a Platform left unsaid with one to choose", async () => {
+    const collection = collectionFor(newUserId());
+
+    await collection.importGames(
+      [
+        { igdbId: 1, status: "playing" },
+        { igdbId: 2, status: "complete", platformId: null },
+      ],
+      [title(1, [PC]), title(2, [PC])]
+    );
+
+    expect(await collection.everyGame()).toMatchObject([
+      { igdbId: 1, startedOn: null, finishedOn: null, rating: null, notes: "", platformId: 6 },
+      { igdbId: 2, startedOn: null, finishedOn: null, platformId: null },
+    ]);
+  });
+
+  it("skips a Game already in the Collection, leaving it exactly as it was, and a second one in the same import", async () => {
+    const userId = newUserId();
+    const collection = collectionFor(userId);
+    await addGame(userId, 1, "Mine", "dropped", { rating: 3, notes: "keep" });
+    const before = await collection.everyGame();
+
+    const results = await collection.importGames(
+      [
+        { igdbId: 1, status: "playing", rating: 9 },
+        { igdbId: 2, status: "backlog", notes: "first" },
+        { igdbId: 2, status: "backlog", notes: "second" },
+      ],
+      [title(1), title(2)]
+    );
+
+    expect(results.map(({ outcome }) => outcome)).toEqual(["skipped", "added", "skipped"]);
+    const after = await collection.everyGame();
+    expect(after[0]).toEqual(before[0]);
+    expect(after.map(({ notes }) => notes)).toEqual(["keep", "first"]);
+  });
+
+  it("adds to this user's Collection only", async () => {
+    const other = collectionFor(newUserId());
+    await other.importGames([{ igdbId: 1, status: "backlog" }], [title(1)]);
+
+    const mine = collectionFor(newUserId());
+    expect(await mine.importGames([{ igdbId: 1, status: "backlog" }], [title(1)])).toEqual([
+      { igdbId: 1, outcome: "added" },
+    ]);
+  });
+
+  it.each([
+    [{ status: "finished" }, "Status must be Playing, Complete, Backlog or Dropped"],
+    [{ status: undefined }, "Status must be Playing, Complete, Backlog or Dropped"],
+    [{ rating: 11 }, "Rating must be a whole number from 0 to 10, or Not rated"],
+    [{ rating: "7" }, "Rating must be a whole number from 0 to 10, or Not rated"],
+    [{ notes: "x".repeat(501) }, "Notes cannot exceed 500 characters"],
+    [{ notes: { $gt: "" } }, "Notes must be text"],
+    [{ startedOn: "2025-02-30" }, "Started must be a valid date"],
+    [{ finishedOn: 5 }, "Finished must be a valid date"],
+    [{ startedOn: "2025-02-02", finishedOn: "2025-02-01" }, "Finished can't be before Started"],
+    [{ platformId: 999 }, "Platform must be one this game is available on"],
+    [{ addedAt: "yesterday" }, "Date added must be a valid date and time"],
+    [{ igdbId: 404 }, "This title isn't in the Catalog"],
+    [{ igdbId: { $gt: 0 } }, "This title isn't in the Catalog"],
+  ])("refuses %j without stopping the rest", async (bad, error) => {
+    const collection = collectionFor(newUserId());
+
+    const results = await collection.importGames(
+      [{ igdbId: 1, status: "backlog", ...bad }, null, { igdbId: 2, status: "backlog" }],
+      [title(1), title(2)]
+    );
+
+    expect(results[0]).toMatchObject({ outcome: "failed", error });
+    expect(results[1].outcome).toBe("failed");
+    expect(results[2]).toEqual({ igdbId: 2, outcome: "added" });
+    expect((await collection.everyGame()).map(({ igdbId }) => igdbId)).toEqual([2]);
+  });
+});

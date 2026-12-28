@@ -21,7 +21,7 @@ function exportedGame(game: Game) {
   };
 }
 
-const CSV_HEADERS: Record<keyof ReturnType<typeof exportedGame>, string> = {
+export const CSV_HEADERS: Record<keyof ReturnType<typeof exportedGame>, string> = {
   catalogId: "Catalog id",
   title: "Title",
   releaseYear: "Release year",

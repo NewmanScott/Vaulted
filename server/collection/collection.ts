@@ -1,10 +1,11 @@
 import mongoose from "mongoose";
 import { NOT_RATED_LABEL } from "../../src/lib/format.ts";
-import { datesAfterStatusChange, daysBetween, isCalendarDay } from "../../src/lib/gameDates.ts";
+import { datesAfterStatusChange, daysBetween, isCalendarDay, isTimestamp } from "../../src/lib/gameDates.ts";
 import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
 import { isRated } from "../../src/lib/rating.ts";
 import {
   DEFAULT_PAGE_SIZE,
+  MAX_STATUS_LOOKUP,
   NOTES_MAX_LENGTH,
   PAGE_SIZES,
   RATING_MAX,
@@ -18,9 +19,11 @@ import {
   type FilterChoices,
   type GameDates,
   type GameStatus,
+  type ImportResult,
   type YearInReview,
   type YearSummary,
 } from "../../src/types.ts";
+import type { CatalogResult } from "../catalog/catalog.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
 export type CollectionErrorCode = "not_found" | "duplicate" | "invalid";
@@ -131,8 +134,6 @@ const RATING_MESSAGE = `Rating must be a whole number from ${RATING_MIN} to ${RA
 const STATUS_MESSAGE = `Status must be ${statusLabels.slice(0, -1).join(", ")} or ${statusLabels.at(-1)}`;
 const PLATFORM_MESSAGE = "Platform must be one this game is available on";
 const DATE_ORDER_MESSAGE = "Finished can't be before Started";
-/** More than any one Catalog search answers. */
-export const MAX_STATUS_LOOKUP = 100;
 
 const NOT_FOUND_MESSAGE = "Game not found";
 const DUPLICATE_MESSAGE = "This game is already in your collection";
@@ -148,6 +149,66 @@ function assertCalendarDay(label: string, value: unknown): asserts value is stri
   if (!isCalendarDay(value)) {
     throw new CollectionError("invalid", `${label} must be a valid date`);
   }
+}
+
+function assertRatingOrNull(value: unknown): asserts value is number | null {
+  if (value !== null && !isRating(value)) {
+    throw new CollectionError("invalid", RATING_MESSAGE);
+  }
+}
+
+function assertNotes(value: unknown): asserts value is string {
+  if (typeof value !== "string") {
+    throw new CollectionError("invalid", "Notes must be text");
+  }
+  if (value.length > NOTES_MAX_LENGTH) {
+    throw new CollectionError("invalid", `Notes cannot exceed ${NOTES_MAX_LENGTH} characters`);
+  }
+}
+
+function assertDateOrder({ startedOn, finishedOn }: GameDates): void {
+  if (startedOn && finishedOn && finishedOn < startedOn) {
+    throw new CollectionError("invalid", DATE_ORDER_MESSAGE);
+  }
+}
+
+/** The Platform a Game gets when none was chosen: the only one there is, if there is only one. */
+function defaultPlatformId(availablePlatforms: CatalogTag[]): number | null {
+  return availablePlatforms.length === 1 ? availablePlatforms[0].id : null;
+}
+
+/** Checks one raw Game to import, and gives what to store for it. */
+function parseImportedGame(raw: Record<string, unknown>, title: CatalogResult) {
+  const { status, rating = null, notes = "", startedOn = null, finishedOn = null, platformId, addedAt } = raw;
+  if (!isValidGameStatus(status)) throw new CollectionError("invalid", STATUS_MESSAGE);
+  assertRatingOrNull(rating);
+  assertNotes(notes);
+  if (startedOn !== null) assertCalendarDay("Started", startedOn);
+  if (finishedOn !== null) assertCalendarDay("Finished", finishedOn);
+  assertDateOrder({ startedOn, finishedOn });
+  if (platformId !== undefined && platformId !== null && !title.platforms.some(({ id }) => id === platformId)) {
+    throw new CollectionError("invalid", PLATFORM_MESSAGE);
+  }
+  if (addedAt !== undefined && !isTimestamp(addedAt)) {
+    throw new CollectionError("invalid", "Date added must be a valid date and time");
+  }
+  const now = new Date();
+  return {
+    title: title.title,
+    coverUrl: title.coverUrl,
+    releaseYear: title.releaseYear,
+    genres: title.genres,
+    availablePlatforms: title.platforms,
+    platformId: platformId === undefined ? defaultPlatformId(title.platforms) : (platformId as number | null),
+    status,
+    rating,
+    notes,
+    startedOn,
+    finishedOn,
+    addedAt: addedAt === undefined ? now : new Date(addedAt),
+    createdAt: now,
+    updatedAt: now,
+  };
 }
 
 /** Checks a list of Genres or platforms from the Catalog, keeping only each one's id and name. */
@@ -306,7 +367,7 @@ export function collectionFor(userId: string) {
           releaseYear,
           genres,
           availablePlatforms,
-          platformId: availablePlatforms.length === 1 ? availablePlatforms[0].id : null,
+          platformId: defaultPlatformId(availablePlatforms),
           status,
           // Only Started: a Game added straight to Complete was finished on some day we don't know.
           startedOn: status === "playing" ? (today ?? null) : null,
@@ -318,6 +379,48 @@ export function collectionFor(userId: string) {
         }
         throw error;
       }
+    },
+
+    /**
+     * Adds many Games at once, answering for each in order. `titles` are the Catalog's for their ids.
+     * A Game already in the Collection is skipped and never changed; one with a bad value fails alone.
+     */
+    async importGames(games: readonly unknown[], titles: readonly CatalogResult[]): Promise<ImportResult[]> {
+      const titleById = new Map(titles.map((title) => [title.igdbId, title]));
+      const toStore: { index: number; igdbId: number; game: ReturnType<typeof parseImportedGame> }[] = [];
+
+      const results = games.map((raw, index): ImportResult => {
+        const game = (raw ?? {}) as Record<string, unknown>;
+        const igdbId = isCatalogId(game.igdbId) ? game.igdbId : null;
+        const title = igdbId && titleById.get(igdbId);
+        if (!igdbId || !title) return { igdbId, outcome: "failed", error: "This title isn't in the Catalog" };
+        try {
+          toStore.push({ index, igdbId, game: parseImportedGame(game, title) });
+          return { igdbId, outcome: "skipped" };
+        } catch (error) {
+          if (!(error instanceof CollectionError)) throw error;
+          return { igdbId, outcome: "failed", error: error.message };
+        }
+      });
+      if (toStore.length === 0) return results;
+
+      // $setOnInsert writes only when the title isn't in the Collection yet, however recently it got there.
+      const { upsertedIds } = await GameModel.bulkWrite(
+        toStore.map(({ igdbId, game }) => ({
+          updateOne: {
+            filter: { userId, igdbId },
+            // Mongoose types stored lists as its own array class, which plain tags are cast to.
+            update: { $setOnInsert: game as object },
+            upsert: true,
+            // Mongoose would set updatedAt on a Game that is already there.
+            timestamps: false,
+          },
+        }))
+      );
+      for (const position of Object.keys(upsertedIds)) {
+        results[toStore[Number(position)].index].outcome = "added";
+      }
+      return results;
     },
 
     /**
@@ -338,21 +441,11 @@ export function collectionFor(userId: string) {
       const sentDates: Partial<GameDates> = {};
 
       if (rating !== undefined) {
-        if (rating === null) {
-          updates.rating = null;
-        } else if (isRating(rating)) {
-          updates.rating = rating;
-        } else {
-          throw new CollectionError("invalid", RATING_MESSAGE);
-        }
+        assertRatingOrNull(rating);
+        updates.rating = rating;
       }
       if (notes !== undefined) {
-        if (typeof notes !== "string") {
-          throw new CollectionError("invalid", "Notes must be text");
-        }
-        if (notes.length > NOTES_MAX_LENGTH) {
-          throw new CollectionError("invalid", `Notes cannot exceed ${NOTES_MAX_LENGTH} characters`);
-        }
+        assertNotes(notes);
         updates.notes = notes;
       }
       if (status !== undefined) {
@@ -388,9 +481,7 @@ export function collectionFor(userId: string) {
           ...datesAfterStatusChange(current, updates.status ?? current.status, today ?? null),
           ...sentDates,
         };
-        if (dates.startedOn && dates.finishedOn && dates.finishedOn < dates.startedOn) {
-          throw new CollectionError("invalid", DATE_ORDER_MESSAGE);
-        }
+        assertDateOrder(dates);
 
         const doc = await GameModel.findOneAndUpdate(
           {
