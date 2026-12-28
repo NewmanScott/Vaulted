@@ -37,40 +37,40 @@ export async function backfillGenresAndPlatforms(
     remaining: missing.length,
   };
 
-  const gamesByTitle = new Map<number, Types.ObjectId[]>();
+  const gameIdsByTitle = new Map<number, Types.ObjectId[]>();
   for (const doc of missing) {
     const { igdbId } = toGame(doc);
     if (isCatalogId(igdbId)) {
-      gamesByTitle.set(igdbId, [...(gamesByTitle.get(igdbId) ?? []), doc._id]);
+      gameIdsByTitle.set(igdbId, [...(gameIdsByTitle.get(igdbId) ?? []), doc._id]);
     } else {
       result.notFound++;
       result.remaining--;
     }
   }
 
-  const igdbIds = [...gamesByTitle.keys()];
+  const igdbIds = [...gameIdsByTitle.keys()];
   for (let start = 0; start < igdbIds.length; start += MAX_CATALOG_LOOKUP) {
     const batch = igdbIds.slice(start, start + MAX_CATALOG_LOOKUP);
-    const gamesOf = (ids: number[]) => ids.flatMap((id) => gamesByTitle.get(id) ?? []);
+    const gameIdsOf = (ids: number[]) => ids.flatMap((id) => gameIdsByTitle.get(id) ?? []);
     try {
       const titles = await catalog.lookup(batch);
-      const found = gamesOf(titles.map((title) => title.igdbId)).length;
+      const found = gameIdsOf(titles.map((title) => title.igdbId)).length;
       if (dryRun || titles.length === 0) {
         result.updated += found;
       } else {
         const { modifiedCount } = await games.bulkWrite(
           titles.map(({ igdbId, genres, platforms }) => ({
             updateMany: {
-              filter: { _id: { $in: gamesOf([igdbId]) }, ...MISSING_LISTS },
+              filter: { _id: { $in: gameIdsOf([igdbId]) }, ...MISSING_LISTS },
               update: { $set: { genres, availablePlatforms: platforms } },
             },
           }))
         );
         result.updated += modifiedCount;
       }
-      const looked = gamesOf(batch).length;
-      result.notFound += looked - found;
-      result.remaining -= looked;
+      const lookedUp = gameIdsOf(batch).length;
+      result.notFound += lookedUp - found;
+      result.remaining -= lookedUp;
     } catch (error) {
       return { ...result, error };
     }

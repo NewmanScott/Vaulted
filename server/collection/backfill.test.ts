@@ -30,7 +30,7 @@ function recordingCatalog(titles: CatalogResult[], failOn?: number) {
   return { catalog, lookups };
 }
 
-/** Games as they were saved before Genres and platforms existed, each with its own player, bypassing the schema. */
+/** Games as they were saved before Genres and available platforms existed, each with its own player, bypassing the schema. */
 async function addOldGames(igdbIds: number[], stored: Record<string, unknown> = {}) {
   await GameModel.collection.insertMany(
     igdbIds.map((igdbId) => ({

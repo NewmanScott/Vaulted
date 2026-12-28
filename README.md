@@ -171,7 +171,7 @@ Builds the static frontend and bundled server. On Render, env vars replace a loc
 
 Add your live URL to the top of this README when ready.
 
-### Fill in genres and platforms for older games
+### Fill in genres and available platforms for older games
 
 Games added before Vaulted saved genres and available platforms have neither, so their players can't choose a platform. This command looks those games up in IGDB and saves both lists, for every player:
 
@@ -212,7 +212,7 @@ Vaulted/
 │   ├── lib/              # API client, auth, ratings, cover URLs
 │   ├── App.tsx           # App state and data fetching
 │   └── types.ts          # Shared TypeScript interfaces
-├── backfill.ts           # Command that fills in genres and platforms for older games
+├── backfill.ts           # Command that fills in genres and available platforms for older games
 ├── server.ts             # Express app, Mongoose models, REST + IGDB routes
 ├── render.yaml           # Render Blueprint (one-click deploy)
 ├── playwright.config.ts

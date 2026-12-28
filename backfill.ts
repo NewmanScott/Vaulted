@@ -29,7 +29,7 @@ async function run() {
     console.log(`Games not done: ${result.remaining}`);
     // Only the message: the whole error holds the request's credentials.
     const reason = result.error instanceof Error ? result.error.message : String(result.error);
-    throw new Error(`A batch failed: ${reason}. Run it again to continue from there.`);
+    throw new Error(`A batch failed: ${reason}.${dryRun ? "" : " Run it again to continue from there."}`);
   }
 }
 
