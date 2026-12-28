@@ -722,3 +722,104 @@ describe("Genres and Platform", () => {
     await expect(collection.update(String(game._id), { platformId: 6 })).rejects.toMatchObject({ code: "invalid" });
   });
 });
+
+describe("yearInReview", () => {
+  interface Entry {
+    title: string;
+    status?: string;
+    rating?: number;
+    startedOn?: string;
+    finishedOn?: string;
+  }
+
+  async function reviewOf(entries: Entry[], userId = newUserId()) {
+    const collection = collectionFor(userId);
+    for (const [i, { title, status = "complete", ...changes }] of entries.entries()) {
+      const game = await collection.add({ igdbId: i + 1, title, status });
+      await collection.update(String(game._id), changes);
+    }
+    return collection.yearInReview();
+  }
+
+  it("has no years for an empty Collection", async () => {
+    expect(await reviewOf([])).toEqual({ years: [], undatedCount: 0 });
+  });
+
+  it("sums up each year with a finished Game, newest first, by the text of the Finished date", async () => {
+    const review = await reviewOf([
+      { title: "New Year's Day", finishedOn: "2025-01-01" },
+      { title: "New Year's Eve", finishedOn: "2025-12-31" },
+      { title: "Also December", finishedOn: "2025-12-01" },
+      { title: "Long ago", finishedOn: "2019-06-15" },
+    ]);
+    expect(review.years).toEqual([
+      { year: "2025", total: 3, byMonth: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], topRated: [], averageDays: null },
+      { year: "2019", total: 1, byMonth: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null },
+    ]);
+  });
+
+  it("shows up to five highest-rated Games, ties by title, leaving out Not rated but not a Rating of 0", async () => {
+    const finishedOn = "2025-03-01";
+    const review = await reviewOf([
+      { title: "Zulu", rating: 9, finishedOn },
+      { title: "Alpha", rating: 9, finishedOn },
+      { title: "Six", rating: 6, finishedOn },
+      { title: "Ten", rating: 10, finishedOn },
+      { title: "Five", rating: 5, finishedOn },
+      { title: "Seven", rating: 7, finishedOn },
+      { title: "Unrated", finishedOn },
+      { title: "Worst", rating: 0, finishedOn: "2024-03-01" },
+      { title: "Unrated too", finishedOn: "2024-03-01" },
+    ]);
+    expect(review.years.map((year) => year.topRated)).toEqual([
+      [
+        { title: "Ten", rating: 10 },
+        { title: "Alpha", rating: 9 },
+        { title: "Zulu", rating: 9 },
+        { title: "Seven", rating: 7 },
+        { title: "Six", rating: 6 },
+      ],
+      [{ title: "Worst", rating: 0 }],
+    ]);
+  });
+
+  it("averages the days from Started to Finished over Games with both dates", async () => {
+    const review = await reviewOf([
+      { title: "Same day", startedOn: "2025-03-30", finishedOn: "2025-03-30" },
+      { title: "Across New Year", startedOn: "2024-12-30", finishedOn: "2025-01-02" },
+      { title: "No Started", finishedOn: "2025-05-01" },
+      { title: "One sitting", startedOn: "2024-02-01", finishedOn: "2024-02-01" },
+      { title: "Unknown", finishedOn: "2023-02-01" },
+    ]);
+    expect(review.years.map(({ year, averageDays }) => [year, averageDays])).toEqual([
+      ["2025", 1.5],
+      ["2024", 0],
+      ["2023", null],
+    ]);
+  });
+
+  it("counts only Complete Games, and says how many of those have no Finished date", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 99, "Legacy", { status: "complete" });
+    const review = await reviewOf(
+      [
+        { title: "Done", finishedOn: "2025-04-01" },
+        { title: "Undated" },
+        { title: "Gave up", status: "dropped", rating: 10, startedOn: "2025-01-01", finishedOn: "2025-04-01" },
+        { title: "Gave up earlier", status: "dropped", finishedOn: "2020-04-01" },
+        { title: "Again", status: "playing", finishedOn: "2021-04-01" },
+        { title: "Planned", status: "backlog" },
+      ],
+      userId
+    );
+    expect(review.undatedCount).toBe(2);
+    expect(review.years).toEqual([
+      { year: "2025", total: 1, byMonth: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null },
+    ]);
+  });
+
+  it("never includes another user's Games", async () => {
+    await reviewOf([{ title: "Alpha", finishedOn: "2025-04-01" }, { title: "Undated" }]);
+    expect(await collectionFor(newUserId()).yearInReview()).toEqual({ years: [], undatedCount: 0 });
+  });
+});

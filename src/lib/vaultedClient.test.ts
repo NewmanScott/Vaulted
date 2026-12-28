@@ -266,6 +266,38 @@ describe("Stats", () => {
   });
 });
 
+describe("Year in review", () => {
+  const review = {
+    years: [
+      {
+        year: "2025",
+        total: 1,
+        byMonth: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+        topRated: [{ title: "Outer Wilds", rating: 8 }],
+        averageDays: 3.5,
+      },
+    ],
+    undatedCount: 2,
+  };
+
+  it("returns the Year in review of the Collection", async () => {
+    const { client, calls } = clientAnswering(() => json(200, review));
+
+    expect(await client.games.yearInReview()).toEqual(review);
+    expect(calls[0].url).toBe("/api/games/year-in-review");
+  });
+
+  it("says the service is missing when an out-of-date server answers with the page", async () => {
+    const { client } = clientAnswering(
+      () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
+    );
+
+    const error = await failureOf(client.games.yearInReview());
+
+    expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
+  });
+});
+
 describe("account and Catalog", () => {
   it("loads the signed-in account", async () => {
     const account = {

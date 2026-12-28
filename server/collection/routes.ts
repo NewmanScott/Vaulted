@@ -32,6 +32,14 @@ export function collectionRoutes(): Router {
     }
   });
 
+  router.get("/year-in-review", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await collectionFor(req.userId!).yearInReview());
+    } catch (error) {
+      sendError(res, error, "GET /api/games/year-in-review");
+    }
+  });
+
   // ?igdbIds=1,2,3 → the Status of each of those Catalog titles already in the Collection.
   router.get("/statuses", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {

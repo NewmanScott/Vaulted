@@ -15,6 +15,11 @@ export function isCalendarDay(value: unknown): value is string {
   return !Number.isNaN(date.getTime()) && date.toISOString().startsWith(value);
 }
 
+/** Whole days from one calendar day to a later one; the same day is 0. */
+export function daysBetween(from: string, to: string): number {
+  return (Date.parse(to) - Date.parse(from)) / 86_400_000;
+}
+
 /**
  * A Game's dates once its Status becomes `next`. Becoming Playing fills in an empty Started, becoming
  * Complete sets Finished, and leaving Complete clears it. The same Status changes nothing.

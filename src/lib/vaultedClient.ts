@@ -14,6 +14,7 @@ import type {
   IGDBGame,
   NewGame,
   UserProfile,
+  YearInReview,
 } from "../types";
 
 /** A failed call to the Vaulted server, with a message ready to show the user. */
@@ -163,6 +164,15 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
           notFound: STATS_MISSING,
         });
         if (!isCollectionStats(data)) throw new VaultedClientError(null, STATS_MISSING);
+        return data;
+      },
+      yearInReview: async (): Promise<YearInReview> => {
+        const data = await request<YearInReview | undefined>("GET", "/api/games/year-in-review", {
+          fallback: "Your Year in review couldn't be loaded. Try again.",
+          notFound: STATS_MISSING,
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, STATS_MISSING);
         return data;
       },
     },

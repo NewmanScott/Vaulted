@@ -80,6 +80,26 @@ export interface CollectionStats {
   withNotesCount: number;
 }
 
+/** One year of the Complete Games finished in it. */
+export interface YearSummary {
+  /** The four digits a Finished date begins with. */
+  year: string;
+  total: number;
+  /** Twelve counts, January first. */
+  byMonth: number[];
+  /** Up to five highest-rated Games, best first. */
+  topRated: { title: string; rating: number }[];
+  /** From Started to Finished; null when no Game has both dates. */
+  averageDays: number | null;
+}
+
+export interface YearInReview {
+  /** Every year with a finished Game, newest first. */
+  years: YearSummary[];
+  /** Complete Games with no Finished date, which no year counts. */
+  undatedCount: number;
+}
+
 /** What the list endpoint answers: one page of a Collection. */
 export interface GamePage {
   games: Game[];

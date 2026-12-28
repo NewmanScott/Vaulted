@@ -1,7 +1,8 @@
 import mongoose from "mongoose";
 import { NOT_RATED_LABEL } from "../../src/lib/format.ts";
-import { datesAfterStatusChange, isCalendarDay } from "../../src/lib/gameDates.ts";
+import { datesAfterStatusChange, daysBetween, isCalendarDay } from "../../src/lib/gameDates.ts";
 import { isValidGameStatus, STATUS_OPTIONS } from "../../src/lib/gameStatus.ts";
+import { isRated } from "../../src/lib/rating.ts";
 import {
   DEFAULT_PAGE_SIZE,
   NOTES_MAX_LENGTH,
@@ -15,6 +16,8 @@ import {
   type CollectionStats,
   type GameDates,
   type GameStatus,
+  type YearInReview,
+  type YearSummary,
 } from "../../src/types.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
@@ -348,6 +351,49 @@ export function collectionFor(userId: string) {
           ? { title: bottomRated.title as string, rating: bottomRated.rating as number }
           : null,
         withNotesCount,
+      };
+    },
+
+    /** Every year with a finished Game. Only Complete Games count: any other Status may still hold a Finished date. */
+    async yearInReview(): Promise<YearInReview> {
+      const complete = { userId, status: "complete" } as const;
+      const [games, undatedCount] = await Promise.all([
+        GameModel.find({ ...complete, finishedOn: { $ne: null } })
+          .sort({ rating: -1, title: 1 })
+          .select("title rating startedOn finishedOn")
+          .lean(),
+        GameModel.countDocuments({ ...complete, finishedOn: null }),
+      ]);
+
+      const years = new Map<string, YearSummary & { days: number[] }>();
+      for (const { title, rating, startedOn, finishedOn } of games) {
+        const [year, month] = finishedOn!.split("-");
+        const summary = years.get(year) ?? {
+          year,
+          total: 0,
+          byMonth: Array<number>(12).fill(0),
+          topRated: [],
+          averageDays: null,
+          days: [],
+        };
+        years.set(year, summary);
+        summary.total++;
+        summary.byMonth[Number(month) - 1]++;
+        // Games arrive best first, so the first five rated ones are the highest.
+        if (isRated(rating) && summary.topRated.length < 5) summary.topRated.push({ title, rating });
+        if (startedOn) summary.days.push(daysBetween(startedOn, finishedOn!));
+      }
+
+      return {
+        years: [...years.values()]
+          .sort((a, b) => b.year.localeCompare(a.year))
+          .map(({ days, ...summary }) => ({
+            ...summary,
+            averageDays: days.length
+              ? Math.round((days.reduce((sum, count) => sum + count, 0) / days.length) * 10) / 10
+              : null,
+          })),
+        undatedCount,
       };
     },
   };

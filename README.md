@@ -25,6 +25,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Profile** | Save name, email, date of birth per user |
 | **Collection** | Add games from IGDB search, edit rating/notes/status and started/finished dates, delete entries |
 | **Stats** | Collection summary with status breakdown, averages, top/bottom rated |
+| **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
 | **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
@@ -86,6 +87,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `PATCH` | `/api/auth/profile` | Update profile (name, email, date of birth) |
 | `POST` | `/api/igdb/search` | Search IGDB by title |
 | `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
+| `GET` | `/api/games/year-in-review` | Finished games summed up by year for the signed-in user |
 | `GET` | `/api/games` | List games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add game to collection |
 | `PATCH` | `/api/games/:id` | Update rating, notes, status, platform, started and finished dates |
