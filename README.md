@@ -171,6 +171,21 @@ Builds the static frontend and bundled server. On Render, env vars replace a loc
 
 Add your live URL to the top of this README when ready.
 
+### Fill in genres and platforms for older games
+
+Games added before Vaulted saved genres and available platforms have neither, so their players can't choose a platform. This command looks those games up in IGDB and saves both lists, for every player:
+
+```bash
+npm run backfill -- --dry-run   # reports the counts, writes nothing
+npm run backfill
+```
+
+It uses the same environment variables as the server, so check which database `MONGODB_URI` points to first. It never runs at server startup, and it won't start without a database or IGDB credentials.
+
+Nothing else on a game changes, including a platform the player has chosen. It ends with how many games were updated, skipped (already filled in) and not found in IGDB.
+
+If a batch fails, the command says why, keeps what it has saved and exits with code 1. Run it again to continue: it only looks up games that are still missing the lists.
+
 ### Tests
 
 ```bash
@@ -197,6 +212,7 @@ Vaulted/
 │   ├── lib/              # API client, auth, ratings, cover URLs
 │   ├── App.tsx           # App state and data fetching
 │   └── types.ts          # Shared TypeScript interfaces
+├── backfill.ts           # Command that fills in genres and platforms for older games
 ├── server.ts             # Express app, Mongoose models, REST + IGDB routes
 ├── render.yaml           # Render Blueprint (one-click deploy)
 ├── playwright.config.ts

@@ -46,5 +46,8 @@ export function createFakeCatalog(fixtures: readonly CatalogResult[] = CATALOG_F
         .filter((result) => result.title.toLowerCase().includes(needle))
         .map((result) => ({ ...result }));
     },
+    async lookup(igdbIds) {
+      return fixtures.filter((result) => igdbIds.includes(result.igdbId)).map((result) => ({ ...result }));
+    },
   };
 }

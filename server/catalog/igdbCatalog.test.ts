@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { createIgdbCatalog, type HttpPost } from "./igdbCatalog.ts";
 
 interface Call {
@@ -132,5 +132,56 @@ describe("IGDB Catalog search", () => {
 
     await expect(catalog.search("halo")).rejects.toThrow("IGDB credentials missing");
     expect(igdb.calls).toEqual([]);
+  });
+});
+
+describe("IGDB Catalog lookup", () => {
+  it("asks for every id in one request and maps what IGDB returns", async () => {
+    const igdb = fakeIgdb([{ id: 7, name: "Seven", genres: [{ id: 31, name: "Adventure" }] }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.lookup([7, 8, 9])).toEqual([
+      {
+        igdbId: 7,
+        title: "Seven",
+        coverUrl: null,
+        releaseYear: null,
+        genres: [{ id: 31, name: "Adventure" }],
+        platforms: [],
+      },
+    ]);
+    // Without a limit IGDB returns only 10.
+    expect(igdb.gameRequests().map((c) => c.body)).toEqual([
+      "where id = (7,8,9); fields name, cover.url, first_release_date, genres.name, platforms.name; limit 3;",
+    ]);
+  });
+
+  it("doesn't call IGDB for no ids", async () => {
+    const igdb = fakeIgdb([]);
+
+    expect(await createIgdbCatalog({ ...credentials, post: igdb.post }).lookup([])).toEqual([]);
+    expect(igdb.calls).toEqual([]);
+  });
+});
+
+describe("IGDB rate limit", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("sends at most four requests a second, searches and lookups together", async () => {
+    const igdb = fakeIgdb([]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    const all = Promise.all([1, 2, 3].flatMap((id) => [catalog.lookup([id]), catalog.search("halo")]));
+    await vi.advanceTimersByTimeAsync(999);
+    expect(igdb.gameRequests()).toHaveLength(4);
+
+    await vi.advanceTimersByTimeAsync(1000);
+    await all;
+    expect(igdb.gameRequests()).toHaveLength(6);
   });
 });
