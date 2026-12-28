@@ -218,6 +218,15 @@ test.describe("Importing Games", () => {
     await expect(row(page, 2)).toContainText("Matched");
     await expect(row(page, 3)).toContainText("Not checked yet");
 
+    // Cancelling the second try goes back to the review with the player's choices kept.
+    await row(page, 2).getByRole("button", { name: /^Skip/ }).click();
+    await page.unroute("**/api/igdb/search");
+    await page.route("**/api/igdb/search", () => {});
+    await dialog(page).getByRole("button", { name: "Try again" }).click();
+    await dialog(page).getByRole("button", { name: "Cancel matching" }).click();
+    await expect(row(page, 2)).toContainText("Skipped");
+    await expect(row(page, 3)).toContainText("Not checked yet");
+
     await page.unroute("**/api/igdb/search");
     await dialog(page).getByRole("button", { name: "Try again" }).click();
     await expect(row(page, 3)).toContainText("Matched");

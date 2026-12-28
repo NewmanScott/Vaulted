@@ -175,7 +175,7 @@ export interface CollectionStatus {
   status: GameStatus;
 }
 
-/** One Game to import. The server takes its title, cover, release year, Genres and platforms from the Catalog. */
+/** One Game to import. The server takes its title, cover, release year, Genres and available platforms from the Catalog. */
 export interface ImportedGame extends GameDates {
   igdbId: number;
   status: GameStatus;

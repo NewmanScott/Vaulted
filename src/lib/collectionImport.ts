@@ -91,7 +91,7 @@ function catalogIdOf({ catalogId = "" }: ImportCells): number | null {
   return /^[1-9]\d{0,8}$/.test(catalogId.trim()) ? Number(catalogId) : null;
 }
 
-const titleKey = ({ title = "" }: ImportCells) => title.trim().toLowerCase();
+const titleKey = ({ title = "" }: { title?: string }) => title.trim().toLowerCase();
 
 /** Reads the rows of a CSV file's text, refusing one that has no titles or is over a limit. */
 export function readImport(text: string): ImportRow[] {
@@ -148,6 +148,9 @@ export async function readImportFile(file: File): Promise<ImportRow[]> {
   return readImport(text);
 }
 
+/** Whether there is nothing to ask the Catalog about a row. */
+export const isSettled = ({ checked, skipped }: ImportRow) => checked || skipped;
+
 interface MatchSources {
   lookup: (igdbIds: readonly number[]) => Promise<IGDBGame[]>;
   search: (title: string) => Promise<IGDBGame[]>;
@@ -155,7 +158,7 @@ interface MatchSources {
 }
 
 /**
- * Asks the Catalog about every row not checked yet, then which of the titles found are in the Collection.
+ * Asks the Catalog about every row not checked yet or skipped, then which of the titles found are in the Collection.
  * Stops at the first failure, keeping what was found, so calling it again takes up the remaining rows.
  */
 export async function matchRows(
@@ -164,7 +167,7 @@ export async function matchRows(
   { signal, onProgress }: { signal: AbortSignal; onProgress: (done: number) => void }
 ): Promise<{ rows: ImportRow[]; ownedIds: Set<number>; error: unknown }> {
   const next = new Map(rows.map((row) => [row.number, row]));
-  let done = rows.filter(({ checked }) => checked).length;
+  let done = rows.filter(isSettled).length;
   let error: unknown = null;
   const stopped = () => signal.aborted || error !== null;
 
@@ -177,7 +180,7 @@ export async function matchRows(
   const byId: ImportRow[] = [];
   const byTitle = new Map<string, ImportRow[]>();
   for (const row of rows) {
-    if (row.checked) continue;
+    if (isSettled(row)) continue;
     const key = titleKey(row.cells);
     if (catalogIdOf(row.cells) !== null) byId.push(row);
     else if (!key || key.length > TITLE_SEARCH_MAX_LENGTH) settle([row], () => ({ candidates: [], match: null }));
@@ -204,7 +207,7 @@ export async function matchRows(
       const [key, group] = waiting.shift()!;
       try {
         const candidates = await search(group[0].cells.title!.trim());
-        const exact = candidates.filter(({ title }) => title.trim().toLowerCase() === key);
+        const exact = candidates.filter((candidate) => titleKey(candidate) === key);
         settle(group, () => ({ candidates, match: exact.length === 1 ? exact[0] : null }));
       } catch (failure) {
         error ??= failure;
@@ -267,12 +270,14 @@ function readValues({ cells, edits, match }: ImportRow): Pick<ReviewedRow, "valu
     `isn't a whole number from ${RATING_MIN} to ${RATING_MAX}.`
   );
   const day = (text: string) => (isCalendarDay(text) ? text : null);
-  const startedOn = read("startedOn", day, "isn't a date like 2026-01-31.");
-  const finishedOn = read(
-    "finishedOn",
-    (text) => (startedOn && isCalendarDay(text) && text < startedOn ? null : day(text)),
-    startedOn ? `isn't a date like 2026-01-31, on or after Started (${startedOn}).` : "isn't a date like 2026-01-31."
-  );
+  let startedOn = read("startedOn", day, "isn't a date like 2026-01-31.");
+  let finishedOn = read("finishedOn", day, "isn't a date like 2026-01-31.");
+  if (startedOn && finishedOn && finishedOn < startedOn) {
+    // Either may be the wrong one, so neither is saved until the player says.
+    problems.startedOn = `Started “${startedOn}” is after Finished.`;
+    problems.finishedOn = `Finished “${finishedOn}” is before Started.`;
+    startedOn = finishedOn = null;
+  }
   const addedAt = read("addedAt", (text) => (isTimestamp(text) ? text : null), "isn't a date and time like 2026-01-31T12:00:00.000Z.");
 
   let notes = edits.notes ?? cells.notes ?? "";
@@ -310,10 +315,12 @@ export function reviewRows(rows: readonly ImportRow[], ownedIds: ReadonlySet<num
   const firstRow = new Map<string | number, number>();
   return rows.map((row) => {
     const { match, candidates, checked, skipped, number } = row;
-    // Rows still to be matched can only be compared by the title in the file.
-    const key = match?.igdbId ?? titleKey(row.cells);
-    const repeatOf = (!skipped && key && firstRow.get(key)) || null;
-    if (!skipped && key && !repeatOf) firstRow.set(key, number);
+    // A row without a match can only be compared by the title in the file.
+    const title = titleKey(row.cells);
+    const repeatOf = (!skipped && firstRow.get(match?.igdbId ?? title)) || null;
+    if (!skipped) {
+      for (const key of [match?.igdbId, title]) if (key && !firstRow.has(key)) firstRow.set(key, number);
+    }
 
     const state = skipped
       ? "skipped"

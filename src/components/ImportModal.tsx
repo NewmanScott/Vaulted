@@ -5,7 +5,11 @@ import { CSV_HEADERS } from "../lib/collectionExport";
 import {
   gamesToImport,
   ImportFileError,
+  isSettled,
   matchRows,
+  MAX_IMPORT_BYTES,
+  MAX_IMPORT_ROWS,
+  MAX_TITLE_MATCHES,
   readImportFile,
   reviewRows,
   type ImportField,
@@ -14,7 +18,7 @@ import {
   type RowState,
 } from "../lib/collectionImport";
 import { formatReleaseYear, NOT_RATED_LABEL } from "../lib/format";
-import { isTimestamp, localToday } from "../lib/gameDates";
+import { isCalendarDay, isTimestamp, localToday } from "../lib/gameDates";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
@@ -76,6 +80,8 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
   const [shown, setShown] = useState<number[]>([]);
   const [page, setPage] = useState(0);
   const [outcome, setOutcome] = useState<Outcome | null>(null);
+  /** Whether the rows being matched were already reviewed, so there is a review to go back to. */
+  const [retrying, setRetrying] = useState(false);
   const [confirmingLeave, setConfirmingLeave] = useState(false);
   const matching = useRef<AbortController | null>(null);
   const stepRef = useRef<HTMLDivElement>(null);
@@ -135,12 +141,13 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
     }
   };
 
-  const match = async (toMatch: ImportRow[]) => {
+  const match = async (toMatch: ImportRow[], { retry = false } = {}) => {
     const controller = new AbortController();
     matching.current = controller;
     setError(null);
     setRows(toMatch);
-    setProgress({ done: toMatch.filter(({ checked }) => checked).length, total: toMatch.length });
+    setRetrying(retry);
+    setProgress({ done: toMatch.filter(isSettled).length, total: toMatch.length });
     setStep("matching");
     const result = await matchRows(
       toMatch,
@@ -169,8 +176,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
   const cancelMatching = () => {
     matching.current?.abort();
     setConfirmingLeave(false);
-    setRows([]);
-    setStep("pick");
+    setStep(retrying ? "review" : "pick");
   };
 
   const applyFilter = (next: RowFilter) => {
@@ -279,8 +285,9 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
         {step === "pick" && (
           <div className="space-y-5">
             <p className="text-sm text-muted">
-              Pick a CSV file exported from here, or any CSV with a Title column. You review every row before anything is
-              saved. Up to 5 MB and 5,000 rows, 500 of them without a Catalog id.
+              Pick a CSV file exported from here, or any CSV with a Title column. You check every row before anything is
+              saved. Up to {MAX_IMPORT_BYTES / 1024 / 1024} MB and {MAX_IMPORT_ROWS.toLocaleString("en")} rows,{" "}
+              {MAX_TITLE_MATCHES} of them without a Catalog id.
             </p>
             <div>
               <label htmlFor={fileId} className={fieldLabelClass}>
@@ -312,7 +319,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
 
         {step === "review" && (
           <div className="space-y-5">
-            {error && (
+            {(error || counts.unchecked > 0) && (
               <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 sm:flex-row sm:items-center">
                 <div className="flex-1">
                   <FormError>
@@ -320,7 +327,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                     {error}
                   </FormError>
                 </div>
-                <button type="button" onClick={() => void match(rows)} className={compactButtonClass}>
+                <button type="button" onClick={() => void match(rows, { retry: true })} className={compactButtonClass}>
                   Try again
                 </button>
               </div>
@@ -462,9 +469,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
 }
 
 const STATE_COLORS: Partial<Record<RowState, string>> = {
-  matched: "text-ink",
-  choice: "text-warn",
-  not_found: "text-danger",
+  choice: "text-ink",
   unchecked: "text-danger",
 };
 
@@ -542,7 +547,7 @@ function ReviewRow({
           {fields.map((field) => (
             <div key={field} className="space-y-2">
               {problems[field] && (
-                <p className="break-words text-xs text-warn">
+                <p className="break-words text-xs text-danger">
                   {problems[field]}
                   {field !== "catalogId" && " Left out unless you fix it."}
                 </p>
@@ -561,7 +566,7 @@ function ReviewRow({
   );
 }
 
-/** Corrects one invalid value. It starts empty, apart from Notes, which only need shortening. */
+/** Corrects one invalid value. It starts from what the file says where the field can show it. */
 function FieldEditor({
   field,
   row,
@@ -599,7 +604,7 @@ function FieldEditor({
         type="date"
         max="9999-12-31"
         aria-label={label}
-        value={edited}
+        value={row.edits[field] ?? (isCalendarDay(row.cells[field]) ? row.cells[field] : "")}
         onChange={(e) => onEdit(e.target.value)}
         className={className}
       />

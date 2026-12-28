@@ -139,6 +139,13 @@ describe("matching rows", () => {
     expect(reviewRows(second.rows, second.ownedIds).map(({ state }) => state)).toEqual(["matched", "matched"]);
   });
 
+  it("doesn't ask about a row the player skipped", async () => {
+    const from = sources();
+    const [halo, doom] = readImport("Title\nHalo\nDoom");
+    await matchRows([halo, { ...doom, skipped: true }], from, quiet());
+    expect(from.searches).toEqual(["Halo"]);
+  });
+
   it("stops asking the Catalog once cancelled", async () => {
     const from = sources();
     const controller = new AbortController();
@@ -212,10 +219,25 @@ describe("reviewing rows", () => {
     expect(fixed.values).toMatchObject({ status: "complete", rating: 8, notes: "short", finishedOn: null });
   });
 
-  it("leaves out a Finished before Started", async () => {
-    const [row] = await review("Title,Started,Finished\nHalo,2025-02-02,2025-02-01");
-    expect(row.values).toMatchObject({ startedOn: "2025-02-02", finishedOn: null });
-    expect(row.problems.finishedOn).toContain("on or after Started");
+  it("points out both dates when Finished is before Started, since either may be the wrong one", async () => {
+    const csv = "Title,Started,Finished\nHalo,2025-02-02,2025-02-01";
+    const [row] = await review(csv);
+    expect(row.values).toMatchObject({ startedOn: null, finishedOn: null });
+    expect(Object.keys(row.problems)).toEqual(["startedOn", "finishedOn"]);
+
+    const [fixed] = await review(csv, { change: ([first]) => [{ ...first, edits: { startedOn: "2025-01-02" } }] });
+    expect(fixed.values).toMatchObject({ startedOn: "2025-01-02", finishedOn: "2025-02-01" });
+    expect(fixed.problems).toEqual({});
+  });
+
+  it("still says a title is repeated once its first row has a match, unless given another one", async () => {
+    const pick = (...ids: number[]) => (rows: ImportRow[]) =>
+      rows.map((row, i) => ({ ...row, match: CATALOG.find(({ igdbId }) => igdbId === ids[i]) ?? null }));
+    const states = async (...ids: number[]) =>
+      (await review("Title\nDoom\nDoom", { change: pick(...ids) })).map(({ state }) => state);
+    expect(await states(3)).toEqual(["matched", "repeat"]);
+    expect(await states(3, 3)).toEqual(["matched", "repeat"]);
+    expect(await states(3, 4)).toEqual(["matched", "matched"]);
   });
 });
 

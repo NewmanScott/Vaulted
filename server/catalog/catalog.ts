@@ -20,3 +20,8 @@ export interface Catalog {
   /** Finds titles by Catalog id, at most MAX_CATALOG_LOOKUP at a time, in any order. Ids the Catalog doesn't have are left out. */
   lookup(igdbIds: readonly number[]): Promise<CatalogResult[]>;
 }
+
+/** A Catalog id is a positive whole number. */
+export function isCatalogId(value: unknown): value is number {
+  return Number.isInteger(value) && (value as number) > 0;
+}

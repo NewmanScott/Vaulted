@@ -23,7 +23,7 @@ import {
   type YearInReview,
   type YearSummary,
 } from "../../src/types.ts";
-import type { CatalogResult } from "../catalog/catalog.ts";
+import { isCatalogId, type CatalogResult } from "../catalog/catalog.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
 export type CollectionErrorCode = "not_found" | "duplicate" | "invalid";
@@ -121,11 +121,6 @@ function normaliseListQuery(query: ListQuery): CollectionQuery {
 /** A Rating is a whole number from 0 to 10; Not rated is stored as null. */
 function isRating(value: unknown): value is number {
   return Number.isInteger(value) && (value as number) >= RATING_MIN && (value as number) <= RATING_MAX;
-}
-
-/** A Catalog id is a positive whole number. */
-export function isCatalogId(value: unknown): value is number {
-  return Number.isInteger(value) && (value as number) > 0;
 }
 
 const statusLabels = STATUS_OPTIONS.map((option) => option.label);

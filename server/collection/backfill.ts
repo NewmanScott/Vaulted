@@ -1,7 +1,6 @@
 import type { Types } from "mongoose";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
-import type { Catalog } from "../catalog/catalog.ts";
-import { isCatalogId } from "./collection.ts";
+import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { GameModel, toGame } from "./gameModel.ts";
 
 /** Counts of Games, not titles. */

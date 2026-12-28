@@ -1,8 +1,7 @@
 import { Router } from "express";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
-import { isCatalogId } from "../collection/collection.ts";
 import { requireAuth, serverError } from "../http.ts";
-import type { Catalog } from "./catalog.ts";
+import { isCatalogId, type Catalog } from "./catalog.ts";
 
 export function catalogRoutes(catalog: Catalog): Router {
   const router = Router();

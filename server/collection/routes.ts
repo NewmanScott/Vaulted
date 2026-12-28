@@ -1,9 +1,9 @@
 import { Router, type Response } from "express";
 import { config } from "../../config/env.ts";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
-import type { Catalog } from "../catalog/catalog.ts";
+import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
-import { CollectionError, collectionFor, isCatalogId, type CollectionErrorCode } from "./collection.ts";
+import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
 
 const STATUS_BY_CODE: Record<CollectionErrorCode, number> = {
   not_found: 404,
