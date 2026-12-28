@@ -126,6 +126,16 @@ export interface CollectionQuery {
   order: SortOrder;
   limit: number;
   status: StatusFilter;
+  /** The Catalog id of the Platform the player chose for the Game, or null for any. */
+  platform: number | null;
+  /** The Catalog id of one of the Game's Genres, or null for any. */
+  genre: number | null;
+}
+
+/** The Platforms and Genres in use in one Collection, by name. */
+export interface FilterChoices {
+  platforms: CatalogTag[];
+  genres: CatalogTag[];
 }
 
 /** A Catalog result the user chose to add, with the Status they picked. */

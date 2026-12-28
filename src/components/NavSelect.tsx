@@ -22,7 +22,7 @@ export function NavSelect({ value, onChange, options, ariaLabel, className }: Na
         onChange={(e) => onChange(e.target.value)}
         aria-label={ariaLabel}
         className={cn(
-          "w-full appearance-none cursor-pointer",
+          "w-full appearance-none cursor-pointer truncate",
           "bg-white/5 border border-white/10 rounded-lg",
           "min-h-12 pl-3 pr-8",
           "text-xs font-bold uppercase tracking-widest text-ink/85",

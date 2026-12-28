@@ -723,6 +723,77 @@ describe("Genres and Platform", () => {
   });
 });
 
+describe("filtering by Platform and Genre", () => {
+  const PC = { id: 6, name: "PC (Microsoft Windows)" };
+  const SWITCH = { id: 130, name: "Nintendo Switch" };
+  const PUZZLE = { id: 9, name: "Puzzle" };
+  const ADVENTURE = { id: 31, name: "Adventure" };
+
+  /** Alpha and Beta are played on Switch, Gamma on PC. Delta could be played on either, but has no Platform. */
+  async function filled() {
+    const collection = collectionFor(newUserId());
+    const add = (igdbId: number, title: string, status: string, genres: object[], platforms: object[]) =>
+      collection.add({ igdbId, title, status, genres, platforms });
+    await add(1, "Alpha", "backlog", [PUZZLE, ADVENTURE], [SWITCH]);
+    await add(2, "Beta", "complete", [ADVENTURE], [SWITCH]);
+    await add(3, "Gamma", "backlog", [ADVENTURE], [PC]);
+    await add(4, "Delta", "backlog", [PUZZLE], [PC, SWITCH]);
+    return collection;
+  }
+
+  it.each([
+    ["Platform, the one chosen and not every available one", { platform: "130" }, ["Alpha", "Beta"]],
+    ["Genre, any of a Game's Genres", { genre: "31" }, ["Alpha", "Beta", "Gamma"]],
+    ["both", { platform: "130", genre: "9" }, ["Alpha"]],
+    ["both, with Status", { platform: "130", genre: "31", status: "complete" }, ["Beta"]],
+    ["both, with search", { platform: "130", genre: "31", search: "alp" }, ["Alpha"]],
+    ["a Platform no Game has", { platform: "167" }, []],
+  ])("matches %s", async (_, query, titles) => {
+    const { games, total } = await (await filled()).list({ sort: "title", order: "asc", ...query });
+
+    expect(games.map((game) => game.title)).toEqual(titles);
+    expect(total).toBe(titles.length);
+  });
+
+  it("sorts what it filters", async () => {
+    const { games } = await (await filled()).list({ sort: "title", order: "desc", genre: "31" });
+
+    expect(games.map((game) => game.title)).toEqual(["Gamma", "Beta", "Alpha"]);
+  });
+
+  it.each(["", "null", "switch", "-1", "1.5", { $gt: "0" }, undefined])("ignores %j", async (value) => {
+    const { total } = await (await filled()).list({ platform: value, genre: value });
+
+    expect(total).toBe(4);
+  });
+
+  it("offers the Platforms chosen and the Genres in this Collection, once each, by name", async () => {
+    const collection = await filled();
+    await (await filled()).add({ igdbId: 5, title: "Theirs", status: "backlog", platforms: [{ id: 167, name: "PlayStation 5" }] });
+
+    expect(await collection.filterChoices()).toEqual({ platforms: [SWITCH, PC], genres: [ADVENTURE, PUZZLE] });
+  });
+
+  it("follows edits and removals", async () => {
+    const collection = await filled();
+    const { games } = await collection.list({ sort: "title", order: "asc" });
+    const [alpha, , delta, gamma] = games.map((game) => String(game._id));
+
+    await collection.remove(alpha);
+    await collection.remove(delta);
+    await collection.update(gamma, { platformId: null });
+
+    expect(await collection.filterChoices()).toEqual({ platforms: [SWITCH], genres: [ADVENTURE] });
+  });
+
+  it("offers nothing for Games saved before Genres and Platform existed", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Legacy");
+
+    expect(await collectionFor(userId).filterChoices()).toEqual({ platforms: [], genres: [] });
+  });
+});
+
 describe("yearInReview", () => {
   interface FinishedGame {
     title: string;

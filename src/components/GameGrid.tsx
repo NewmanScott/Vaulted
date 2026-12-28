@@ -12,6 +12,9 @@ interface GameGridProps {
   isLoggedIn: boolean;
   search: string;
   statusFilter: StatusFilter;
+  /** Whether a Platform or Genre filter is on. */
+  isFiltered: boolean;
+  onClearFilters: () => void;
   onEdit: (game: Game) => void;
   onDelete: (game: Game) => void;
   onQuickChange: (game: Game, changes: GameChanges, options?: QuickChangeOptions) => void;
@@ -19,11 +22,26 @@ interface GameGridProps {
   onAddClick: () => void;
 }
 
-function emptyMessage({ isLoggedIn, search, statusFilter }: Pick<GameGridProps, "isLoggedIn" | "search" | "statusFilter">) {
+const emptyActionClass =
+  "mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-5 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200";
+
+function emptyMessage({
+  isLoggedIn,
+  search,
+  statusFilter,
+  isFiltered,
+}: Pick<GameGridProps, "isLoggedIn" | "search" | "statusFilter" | "isFiltered">) {
   if (!isLoggedIn) {
     return { title: "Log in to see your collection", hint: "Your games, ratings and notes are saved to your account.", canAdd: false };
   }
   const query = search.trim();
+  if (isFiltered) {
+    return {
+      title: query ? `No games match "${query}" and your filters` : "No games match your filters",
+      hint: "Your Platform and Genre filters may be hiding games.",
+      canAdd: false,
+    };
+  }
   if (query) {
     return { title: `No games match "${query}"`, hint: "Try a shorter title or clear the search.", canAdd: false };
   }
@@ -41,6 +59,8 @@ export function GameGrid({
   isLoggedIn,
   search,
   statusFilter,
+  isFiltered,
+  onClearFilters,
   onEdit,
   onDelete,
   onQuickChange,
@@ -57,17 +77,22 @@ export function GameGrid({
   }
 
   if (!games || games.length === 0) {
-    const { title, hint, canAdd } = emptyMessage({ isLoggedIn, search, statusFilter });
+    const { title, hint, canAdd } = emptyMessage({ isLoggedIn, search, statusFilter, isFiltered });
     return (
       <div className="flex flex-col items-center rounded-xl border border-dashed border-white/15 px-6 py-20 text-center sm:py-28">
         <Library className="size-6 text-subtle" strokeWidth={1.75} aria-hidden />
         <p className="mt-4 text-[15px] font-semibold text-ink">{title}</p>
         <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-subtle">{hint}</p>
+        {isLoggedIn && isFiltered && (
+          <button type="button" onClick={onClearFilters} className={emptyActionClass}>
+            Clear filters
+          </button>
+        )}
         {canAdd && (
           <button
             type="button"
             onClick={onAddClick}
-            className="mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-5 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200"
+            className={emptyActionClass}
           >
             <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
             Add your first Game

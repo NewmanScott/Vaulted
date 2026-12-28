@@ -8,6 +8,7 @@ import type {
   CollectionQuery,
   CollectionStats,
   CollectionStatus,
+  FilterChoices,
   Game,
   GameChanges,
   GamePage,
@@ -54,6 +55,7 @@ const UNREACHABLE = "Can't reach the server. Check your connection and try again
 const PROFILE_MISSING = "The profile service isn't reachable. Restart the server and try again.";
 const STATS_MISSING = "The stats service isn't reachable. Restart the server and try again.";
 const YEAR_IN_REVIEW_MISSING = "Year in review isn't reachable. Restart the server and try again.";
+const FILTERS_MISSING = "Platform and Genre filters aren't reachable. Restart the server and try again.";
 const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
@@ -82,7 +84,7 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
     method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
     failure: Failure,
-    options: { query?: Record<string, string | number>; body?: unknown; keepalive?: boolean } = {}
+    options: { query?: Record<string, string | number | null>; body?: unknown; keepalive?: boolean } = {}
   ): Promise<T> {
     const headers = new Headers();
     const token = getToken();
@@ -91,7 +93,9 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
     let url = path;
     if (options.query) {
       const params = new URLSearchParams();
-      for (const [key, value] of Object.entries(options.query)) params.set(key, String(value));
+      for (const [key, value] of Object.entries(options.query)) {
+        if (value !== null) params.set(key, String(value));
+      }
       url = `${path}?${params}`;
     }
 
@@ -142,6 +146,16 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         request<GamePage>("GET", "/api/games", { fallback: "Your games couldn't be loaded. Try again." }, {
           query: { ...query },
         }),
+      /** The Platforms and Genres the Collection can be filtered by. */
+      filterChoices: async (): Promise<FilterChoices> => {
+        const data = await request<FilterChoices | undefined>("GET", "/api/games/filter-choices", {
+          fallback: "Your Platform and Genre filters couldn't be loaded. Try again.",
+          notFound: FILTERS_MISSING,
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, FILTERS_MISSING);
+        return data;
+      },
       add: (game: NewGame) =>
         request<Game>("POST", "/api/games", { fallback: `${game.title} wasn't added. Try again.` }, {
           body: { ...game, today: today() },
