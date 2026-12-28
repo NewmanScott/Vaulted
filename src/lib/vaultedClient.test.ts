@@ -346,6 +346,30 @@ describe("suggesting what to play next", () => {
   });
 });
 
+describe("reading every Game", () => {
+  it("returns the whole Collection, sending the token in the header and never in the URL", async () => {
+    const { client, calls } = clientAnswering(() => json(200, [someGame]));
+
+    expect(await client.games.all()).toEqual([someGame]);
+    expect(calls[0].url).toBe("/api/games/all");
+    expect(new Headers(calls[0].init.headers).get("Authorization")).toBe("Bearer tok");
+  });
+
+  it("words a failure the server doesn't explain", async () => {
+    const { client } = clientAnswering(() => json(500, {}));
+    const error = await failureOf(client.games.all());
+    expect(error.message).toBe("Your Collection couldn't be exported. Try again.");
+  });
+
+  it("says the service is missing when an out-of-date server answers with the page", async () => {
+    const { client } = clientAnswering(
+      () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
+    );
+    const error = await failureOf(client.games.all());
+    expect(error.message).toBe("Export isn't reachable. Restart the server and try again.");
+  });
+});
+
 describe("account and Catalog", () => {
   it("loads the signed-in account", async () => {
     const account = {

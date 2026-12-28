@@ -160,6 +160,19 @@ export async function addGameWithStatus(page: Page, title: string, status: GameS
   await finishAddingGames(page);
 }
 
+/** Adds `count` Games straight through the API, titled "Game 01", "Game 02", … */
+export async function seedGames(page: Page, count: number) {
+  const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+  for (let n = 1; n <= count; n++) {
+    const title = `Game ${String(n).padStart(2, "0")}`;
+    const response = await page.request.post("/api/games", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { igdbId: 900_000 + n, title, coverUrl: null, releaseYear: null, status: "playing" },
+    });
+    expect(response.ok(), await response.text()).toBeTruthy();
+  }
+}
+
 /** Waits for a change to a Game to reach the server and be answered. */
 export function waitForPatch(page: Page) {
   return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");

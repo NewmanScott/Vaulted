@@ -236,6 +236,12 @@ export function collectionFor(userId: string) {
       };
     },
 
+    /** The whole Collection, earliest added first. */
+    async everyGame() {
+      const docs = await GameModel.find({ userId }).sort({ addedAt: 1, _id: 1 }).lean();
+      return docs.map((doc) => toGame(doc as Record<string, unknown>));
+    },
+
     /** What the Collection can be filtered by: the Platforms its player chose, and every Genre of its Games. */
     async filterChoices(): Promise<FilterChoices> {
       const docs = await GameModel.find({ userId }).select("genres availablePlatforms platformId").lean();
