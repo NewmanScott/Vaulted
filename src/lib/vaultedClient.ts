@@ -2,6 +2,7 @@ import { clearToken, getToken } from "./auth";
 import { AUTH_ERRORS } from "./authValidation";
 import { isCollectionStats } from "./collectionStats";
 import { localToday } from "./gameDates";
+import { MAX_CATALOG_LOOKUP, MAX_STATUS_LOOKUP } from "../types";
 import type {
   Account,
   AuthSession,
@@ -13,6 +14,8 @@ import type {
   GameChanges,
   GamePage,
   IGDBGame,
+  ImportedGame,
+  ImportResult,
   NewGame,
   Suggestion,
   SuggestionMode,
@@ -57,6 +60,7 @@ const STATS_MISSING = "The stats service isn't reachable. Restart the server and
 const YEAR_IN_REVIEW_MISSING = "Year in review isn't reachable. Restart the server and try again.";
 const FILTERS_MISSING = "Platform and Genre filters aren't reachable. Restart the server and try again.";
 const EXPORT_MISSING = "Export isn't reachable. Restart the server and try again.";
+const IMPORT_MISSING = "Import isn't reachable. Restart the server and try again.";
 const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
@@ -182,11 +186,23 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         }, { keepalive: true }).then(() => undefined),
       /** Which of these Catalog titles are already in the Collection, and with what Status. */
       statusesOf: async (igdbIds: readonly number[]): Promise<CollectionStatus[]> => {
-        if (igdbIds.length === 0) return [];
-        return request<CollectionStatus[]>("GET", "/api/games/statuses", {
-          fallback: "Your Collection couldn't be checked. Try again.",
-        }, { query: { igdbIds: igdbIds.join(",") } });
+        const found: CollectionStatus[] = [];
+        for (let start = 0; start < igdbIds.length; start += MAX_STATUS_LOOKUP) {
+          const batch = igdbIds.slice(start, start + MAX_STATUS_LOOKUP);
+          found.push(
+            ...(await request<CollectionStatus[]>("GET", "/api/games/statuses", {
+              fallback: "Your Collection couldn't be checked. Try again.",
+            }, { query: { igdbIds: batch.join(",") } }))
+          );
+        }
+        return found;
       },
+      /** Adds up to MAX_CATALOG_LOOKUP Games at once, answering for each in order. */
+      import: (games: readonly ImportedGame[]) =>
+        request<ImportResult[]>("POST", "/api/games/import", {
+          fallback: "These Games weren't imported. Try again.",
+          notFound: IMPORT_MISSING,
+        }, { body: { games } }),
       /** A Backlog Game to play next: not `after`, the one just shown, unless it is the only one. */
       suggest: async ({
         mode,
@@ -229,6 +245,19 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         request<IGDBGame[]>("POST", "/api/igdb/search", {
           fallback: "Search isn't working right now. Check your connection and try again.",
         }, { body: { query } }),
+      /** Finds titles by Catalog id, leaving out any the Catalog doesn't have. */
+      lookup: async (igdbIds: readonly number[]): Promise<IGDBGame[]> => {
+        const found: IGDBGame[] = [];
+        for (let start = 0; start < igdbIds.length; start += MAX_CATALOG_LOOKUP) {
+          found.push(
+            ...(await request<IGDBGame[]>("POST", "/api/igdb/lookup", {
+              fallback: "The Catalog isn't answering right now. Try again.",
+              notFound: IMPORT_MISSING,
+            }, { body: { igdbIds: igdbIds.slice(start, start + MAX_CATALOG_LOOKUP) } }))
+          );
+        }
+        return found;
+      },
     },
   };
 }

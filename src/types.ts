@@ -2,6 +2,11 @@ export const NOTES_MAX_LENGTH = 500;
 export const RATING_MIN = 0;
 export const RATING_MAX = 10;
 
+/** The most Catalog ids one lookup takes, and the most Games one import request does: IGDB answers at most this many titles at once. */
+export const MAX_CATALOG_LOOKUP = 500;
+/** The most Catalog ids one check of the Collection takes. More than any one Catalog search answers. */
+export const MAX_STATUS_LOOKUP = 100;
+
 export const GAME_STATUSES = ["playing", "complete", "backlog", "dropped"] as const;
 export type GameStatus = (typeof GAME_STATUSES)[number];
 export type StatusFilter = "all" | GameStatus;
@@ -168,6 +173,26 @@ export interface NewGame {
 export interface CollectionStatus {
   igdbId: number;
   status: GameStatus;
+}
+
+/** One Game to import. The server takes its title, cover, release year, Genres and available platforms from the Catalog. */
+export interface ImportedGame extends GameDates {
+  igdbId: number;
+  status: GameStatus;
+  rating: number | null;
+  notes: string;
+  /** Left out, a title with one available platform gets it. */
+  platformId?: number | null;
+  /** A UTC ISO timestamp; left out, now. */
+  addedAt?: string;
+}
+
+/** What became of one Game sent to be imported: skipped means it was already in the Collection. */
+export interface ImportResult {
+  igdbId: number | null;
+  outcome: "added" | "skipped" | "failed";
+  /** Why it failed, ready to show the user. */
+  error?: string;
 }
 
 export type GameChanges = Partial<Pick<Game, "rating" | "notes" | "status" | "platformId" | keyof GameDates>>;

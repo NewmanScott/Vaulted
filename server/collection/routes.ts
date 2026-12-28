@@ -1,5 +1,7 @@
 import { Router, type Response } from "express";
 import { config } from "../../config/env.ts";
+import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
+import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
 import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
 
@@ -21,7 +23,7 @@ function sendError(res: Response, error: unknown, label: string, options: { stac
   });
 }
 
-export function collectionRoutes(): Router {
+export function collectionRoutes(catalog: Catalog): Router {
   const router = Router();
 
   router.get("/stats", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
@@ -89,6 +91,20 @@ export function collectionRoutes(): Router {
       res.status(201).json(await collectionFor(req.userId!).add(req.body));
     } catch (error) {
       sendError(res, error, "POST /api/games");
+    }
+  });
+
+  // {games} → what became of each. Titles, covers and tags are looked up here, never taken from the request.
+  router.post("/import", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      const games: unknown = req.body.games;
+      if (!Array.isArray(games) || games.length === 0 || games.length > MAX_CATALOG_LOOKUP) {
+        throw new CollectionError("invalid", `Import from 1 to ${MAX_CATALOG_LOOKUP} Games at a time`);
+      }
+      const ids = new Set(games.map((game) => game?.igdbId).filter(isCatalogId));
+      res.json(await collectionFor(req.userId!).importGames(games, await catalog.lookup([...ids])));
+    } catch (error) {
+      sendError(res, error, "POST /api/games/import");
     }
   });
 

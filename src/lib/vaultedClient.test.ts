@@ -390,3 +390,24 @@ describe("account and Catalog", () => {
     expect(JSON.parse(String(calls[0].init.body))).toEqual({ query: "outer" });
   });
 });
+
+describe("importing", () => {
+  it("sends the Games to import and answers what became of each", async () => {
+    const results = [{ igdbId: 7, outcome: "added" }];
+    const { client, calls } = clientAnswering(() => json(200, results));
+    const game = { igdbId: 7, status: "backlog", rating: null, notes: "", startedOn: null, finishedOn: null } as const;
+
+    await expect(client.games.import([game])).resolves.toEqual(results);
+    expect(calls[0]).toMatchObject({ url: "/api/games/import", init: { method: "POST" } });
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ games: [game] });
+  });
+
+  it("checks the Collection and the Catalog in batches the server takes", async () => {
+    const { client, calls } = clientAnswering(() => json(200, [{ igdbId: 1 }]));
+    const ids = Array.from({ length: 501 }, (_, i) => i + 1);
+
+    await expect(client.games.statusesOf(ids)).resolves.toHaveLength(6);
+    await expect(client.catalog.lookup(ids)).resolves.toHaveLength(2);
+    expect(calls).toHaveLength(8);
+  });
+});
