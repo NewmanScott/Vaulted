@@ -55,13 +55,6 @@ test.describe("Year in review", () => {
     await expect(dialog(page).getByRole("listitem")).toHaveText(["Stats Rated Alpha8 / 10"]);
     await expect(dialog(page).getByText("1 Complete Game has no Finished date, so it isn't counted.")).toBeVisible();
 
-    await year.selectOption("2023");
-    await expect(figure(page, "Finished")).toHaveText("1");
-    await expect(figure(page, "June")).toHaveText("1");
-    await expect(figure(page, "December")).toHaveText("0");
-    await expect(figure(page, "Average time to finish")).toHaveCount(0);
-    await expect(dialog(page).getByRole("listitem")).toHaveCount(0);
-
     await page.setViewportSize({ width: 375, height: 740 });
     const overflow = await dialog(page).evaluate((panel) =>
       [panel, ...panel.querySelectorAll("*")].filter((el) => {
@@ -70,6 +63,13 @@ test.describe("Year in review", () => {
       }).length
     );
     expect(overflow).toBe(0);
+
+    await year.selectOption("2023");
+    await expect(figure(page, "Finished")).toHaveText("1");
+    await expect(figure(page, "June")).toHaveText("1");
+    await expect(figure(page, "December")).toHaveText("0");
+    await expect(figure(page, "Average time to finish")).toHaveCount(0);
+    await expect(dialog(page).getByRole("listitem")).toHaveCount(0);
 
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();

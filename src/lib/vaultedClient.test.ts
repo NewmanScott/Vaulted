@@ -294,7 +294,7 @@ describe("Year in review", () => {
 
     const error = await failureOf(client.games.yearInReview());
 
-    expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
+    expect(error.message).toBe("Year in review isn't reachable. Restart the server and try again.");
   });
 });
 

@@ -724,7 +724,7 @@ describe("Genres and Platform", () => {
 });
 
 describe("yearInReview", () => {
-  interface Entry {
+  interface FinishedGame {
     title: string;
     status?: string;
     rating?: number;
@@ -732,9 +732,9 @@ describe("yearInReview", () => {
     finishedOn?: string;
   }
 
-  async function reviewOf(entries: Entry[], userId = newUserId()) {
+  async function reviewOf(games: FinishedGame[], userId = newUserId()) {
     const collection = collectionFor(userId);
-    for (const [i, { title, status = "complete", ...changes }] of entries.entries()) {
+    for (const [i, { title, status = "complete", ...changes }] of games.entries()) {
       const game = await collection.add({ igdbId: i + 1, title, status });
       await collection.update(String(game._id), changes);
     }

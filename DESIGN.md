@@ -257,7 +257,7 @@ Compact, uppercase, pill-shaped.
 ### Inputs and Selects
 - **Text field:** 5% white fill, 10% white border, 12px radius, 12px × 16px padding, 14px white text. Focus brightens the border to 30% and shows a 55% white outline.
 - **Search field:** a 40px pill with a Subtle search icon inset 14px from the left. It is disabled at 60% opacity when logged out.
-- **Nav select** (page size, sort): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
+- **Nav select** (page size, sort, Year in review): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
 - **Field labels** sit 12px above the field in Field Label type. Form errors are 12px bold Danger with `role="alert"`.
 
 ### Cards

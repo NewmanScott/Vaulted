@@ -105,7 +105,7 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
                 </div>
                 {summary.topRated.length > 0 && (
                   <div>
-                    <h3 className="mb-3 text-xs font-medium text-subtle">Highest rated</h3>
+                    <h3 className="mb-3 text-xs font-medium text-subtle">Top Rated</h3>
                     <ol className="divide-y divide-white/5 rounded-lg ring-1 ring-inset ring-white/5">
                       {summary.topRated.map(({ title, rating }, i) => (
                         <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
