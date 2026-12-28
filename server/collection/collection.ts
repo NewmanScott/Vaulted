@@ -44,6 +44,16 @@ export interface ListQuery {
   status?: unknown;
 }
 
+/** Raw suggestion query, as it arrives from the request. */
+export interface SuggestionQuery {
+  /** "longest" for the earliest added first; anything else is random. */
+  mode?: unknown;
+  /** The id of the Game just shown, to suggest a different one. */
+  after?: unknown;
+  /** Comma-separated ids never to suggest: Games in their Undo window, which are still stored. */
+  exclude?: unknown;
+}
+
 export interface NewGame {
   igdbId?: unknown;
   title?: unknown;
@@ -171,6 +181,29 @@ export function collectionFor(userId: string) {
         pages: Math.ceil(total / limit),
         currentPage: page,
       };
+    },
+
+    /** One Game from the whole Backlog. The one just shown comes back only when there is no other. */
+    async suggest({ mode, after, exclude }: SuggestionQuery) {
+      const backlog = { userId, status: "backlog" } as const;
+      const excluded = typeof exclude === "string" ? exclude.split(",") : [];
+
+      for (;;) {
+        // _id breaks ties, so Games added in the same millisecond keep one order.
+        const docs = await GameModel.find(backlog).sort({ addedAt: 1, _id: 1 }).select("_id").lean();
+        const ids = docs.map((doc) => String(doc._id)).filter((id) => !excluded.includes(id));
+        if (ids.length === 0) return { game: null, hasAnother: false };
+
+        const others = ids.length > 1 ? ids.filter((id) => id !== after) : ids;
+        const id =
+          mode === "longest"
+            ? ids[(ids.indexOf(String(after)) + 1) % ids.length]
+            : others[Math.floor(Math.random() * others.length)];
+
+        const doc = await GameModel.findOne({ ...backlog, _id: id }).lean();
+        // Null when the Game left the Backlog since the ids were read: pick again.
+        if (doc) return { game: toGame(doc as Record<string, unknown>), hasAnother: ids.length > 1 };
+      }
     },
 
     async add(game: NewGame) {

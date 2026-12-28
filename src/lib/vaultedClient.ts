@@ -13,6 +13,8 @@ import type {
   GamePage,
   IGDBGame,
   NewGame,
+  Suggestion,
+  SuggestionMode,
   UserProfile,
   YearInReview,
 } from "../types";
@@ -52,6 +54,7 @@ const UNREACHABLE = "Can't reach the server. Check your connection and try again
 const PROFILE_MISSING = "The profile service isn't reachable. Restart the server and try again.";
 const STATS_MISSING = "The stats service isn't reachable. Restart the server and try again.";
 const YEAR_IN_REVIEW_MISSING = "Year in review isn't reachable. Restart the server and try again.";
+const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -158,6 +161,25 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         return request<CollectionStatus[]>("GET", "/api/games/statuses", {
           fallback: "Your Collection couldn't be checked. Try again.",
         }, { query: { igdbIds: igdbIds.join(",") } });
+      },
+      /** A Backlog Game to play next: not `after`, the one just shown, unless it is the only one. */
+      suggest: async ({
+        mode,
+        after = "",
+        exclude,
+      }: {
+        mode: SuggestionMode;
+        after?: string;
+        /** Ids of removed Games the server may still hold. */
+        exclude: Iterable<string>;
+      }): Promise<Suggestion> => {
+        const data = await request<Suggestion | undefined>("GET", "/api/games/suggestion", {
+          fallback: "A Game couldn't be suggested. Try again.",
+          notFound: SUGGESTIONS_MISSING,
+        }, { query: { mode, after, exclude: [...exclude].join(",") } });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, SUGGESTIONS_MISSING);
+        return data;
       },
       stats: async (): Promise<CollectionStats> => {
         const data = await request<unknown>("GET", "/api/games/stats", {

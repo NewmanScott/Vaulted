@@ -44,6 +44,10 @@ _Avoid_: Category, type
 Free text the user keeps on a Game, up to 500 characters.
 _Avoid_: Description, review, comments
 
+**Suggestion**:
+One Game from the Backlog offered to the player to start next, picked at random or by longest wait: the earliest added first, since Vaulted doesn't record when a Game entered the Backlog.
+_Avoid_: Recommendation, pick
+
 **Stats**:
 A summary of one Collection: counts by Status, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
 _Avoid_: Analytics, dashboard

@@ -823,3 +823,78 @@ describe("yearInReview", () => {
     expect(await collectionFor(newUserId()).yearInReview()).toEqual({ years: [], undatedCount: 0 });
   });
 });
+
+describe("suggesting what to play next", () => {
+  /** Adds Backlog Games in this order, all at the same moment unless given a day in January 2026. */
+  async function backlogOf(titles: string[], days: number[] = []) {
+    const userId = newUserId();
+    for (const [i, title] of titles.entries()) {
+      const game = await addGame(userId, i + 1, title, "backlog");
+      const addedAt = new Date(Date.UTC(2026, 0, days[i] ?? 1));
+      await GameModel.collection.updateOne({ _id: game._id as mongoose.Types.ObjectId }, { $set: { addedAt } });
+    }
+    return { userId, collection: collectionFor(userId) };
+  }
+
+  /** Titles met by asking for another `times` times, starting from the first suggestion. */
+  async function walk(collection: ReturnType<typeof collectionFor>, mode: string, times: number) {
+    const titles: unknown[] = [];
+    let after: string | undefined;
+    for (let i = 0; i <= times; i++) {
+      const { game } = await collection.suggest({ mode, after });
+      titles.push(game!.title);
+      after = String(game!._id);
+    }
+    return titles;
+  }
+
+  it("goes from the earliest added to the latest, then wraps round", async () => {
+    const { collection } = await backlogOf(["Newest", "Oldest", "Middle"], [20, 3, 11]);
+    expect(await walk(collection, "longest", 3)).toEqual(["Oldest", "Middle", "Newest", "Oldest"]);
+  });
+
+  it("visits every Game once when they were added at the same moment, past the first page", async () => {
+    const titles = Array.from({ length: 15 }, (_, i) => `Game ${i + 1}`);
+    const { collection } = await backlogOf(titles);
+    expect(await walk(collection, "longest", 15)).toEqual([...titles, "Game 1"]);
+  });
+
+  it("picks at random from the whole Backlog, never the Game just shown", async () => {
+    const titles = Array.from({ length: 15 }, (_, i) => `Game ${i + 1}`);
+    const { collection } = await backlogOf(titles);
+    const shown = await walk(collection, "random", 300);
+    expect(shown.filter((title, i) => title === shown[i - 1])).toEqual([]);
+    expect(new Set(shown)).toEqual(new Set(titles));
+  });
+
+  it.each(["random", "longest"])("shows the only Game again and offers no other: %s", async (mode) => {
+    const { collection } = await backlogOf(["Only"]);
+    const first = await collection.suggest({ mode });
+    expect(first).toMatchObject({ game: { title: "Only", status: "backlog" }, hasAnother: false });
+    expect(await collection.suggest({ mode, after: String(first.game!._id) })).toEqual(first);
+  });
+
+  it.each(["random", "longest"])("leaves out excluded Games, as if they weren't there: %s", async (mode) => {
+    const { collection } = await backlogOf(["Removed", "Kept"]);
+    const removed = (await collection.suggest({ mode: "longest" })).game!;
+    const exclude = `${removed._id},not-an-id`;
+    expect(await collection.suggest({ mode, exclude })).toMatchObject({ game: { title: "Kept" }, hasAnother: false });
+  });
+
+  it.each(["random", "longest"])("suggests only the user's own Backlog Games: %s", async (mode) => {
+    await backlogOf(["Someone else's"]);
+    const { userId, collection } = await backlogOf([]);
+    await addGame(userId, 1, "Playing", "playing");
+    await addGame(userId, 2, "Complete", "complete");
+    await addGame(userId, 3, "Dropped", "dropped");
+    expect(await collection.suggest({ mode })).toEqual({ game: null, hasAnother: false });
+    await addGame(userId, 4, "Planned", "backlog");
+    expect(await collection.suggest({ mode })).toMatchObject({ game: { title: "Planned" }, hasAnother: false });
+  });
+
+  it("suggests at random when the query makes no sense", async () => {
+    const { collection } = await backlogOf(["Only"]);
+    const suggestion = await collection.suggest({ mode: "best", after: ["x"], exclude: { $ne: "" } });
+    expect(suggestion.game?.title).toBe("Only");
+  });
+});
