@@ -82,6 +82,12 @@ export default function App() {
   const total = view.total - (view.games.length - games.length);
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
+  // The server counts a removed Game until its Undo window closes, so it can still offer a page of nothing else.
+  const onlyHiddenGames = view.games.length > 0 && games.length === 0;
+  useEffect(() => {
+    if (onlyHiddenGames) collection.pageEmptied();
+  }, [onlyHiddenGames, view.games, collection.pageEmptied]);
+
   const loadSession = useCallback(async () => {
     const token = getToken();
     if (!token) {
@@ -306,7 +312,6 @@ export default function App() {
   const handleRemoveGame = (game: Game) => {
     moveFocusOffCard(game._id);
     hide(game._id);
-    if (games.length === 1) collection.pageEmptied();
     toasts.show({
       message: `Removed ${game.title}.`,
       duration: UNDO_WINDOW_MS,

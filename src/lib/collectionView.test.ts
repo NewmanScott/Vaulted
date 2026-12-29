@@ -101,7 +101,7 @@ describe("collectionViewReducer", () => {
       total: 0,
       loading: false,
       error: null,
-      entry: state.entry,
+      historyEntry: state.historyEntry,
       typing: false,
     });
   });
@@ -118,7 +118,7 @@ describe("collectionViewReducer", () => {
   });
 
   it("each change of the query is a new history entry, and choosing what is already chosen is not", () => {
-    const entries = [initialCollectionView.entry];
+    const entries = [initialCollectionView.historyEntry];
     let state = initialCollectionView;
     for (const action of [
       { type: "filteredByStatus", status: "backlog" },
@@ -128,22 +128,22 @@ describe("collectionViewReducer", () => {
       { type: "gameAdded", status: "playing" },
     ] as const) {
       state = collectionViewReducer(state, action);
-      entries.push(state.entry);
+      entries.push(state.historyEntry);
     }
     expect(new Set(entries).size).toBe(6);
 
-    expect(collectionViewReducer(state, { type: "filteredByStatus", status: "playing" }).entry).toBe(state.entry);
+    expect(collectionViewReducer(state, { type: "filteredByStatus", status: "playing" }).historyEntry).toBe(state.historyEntry);
   });
 
   it("typing a search is one history entry until something else changes", () => {
     const first = collectionViewReducer(initialCollectionView, { type: "searched", search: "z" });
     const second = collectionViewReducer(first, { type: "searched", search: "ze" });
-    expect(first.entry).not.toBe(initialCollectionView.entry);
-    expect(second.entry).toBe(first.entry);
+    expect(first.historyEntry).not.toBe(initialCollectionView.historyEntry);
+    expect(second.historyEntry).toBe(first.historyEntry);
 
     const filtered = collectionViewReducer(second, { type: "filteredByStatus", status: "backlog" });
     const third = collectionViewReducer(filtered, { type: "searched", search: "zel" });
-    expect(third.entry).not.toBe(filtered.entry);
+    expect(third.historyEntry).not.toBe(filtered.historyEntry);
   });
 
   it("going Back restores that query, and typing after it is a new history entry", () => {
@@ -154,8 +154,8 @@ describe("collectionViewReducer", () => {
     );
 
     expect(restored).toMatchObject({ search: "", status: "backlog", platform: SWITCH, page: 2, limit: 48 });
-    expect(restored.entry).toBe(typed.entry);
-    expect(collectionViewReducer(restored, { type: "searched", search: "z" }).entry).not.toBe(restored.entry);
+    expect(restored.historyEntry).toBe(typed.historyEntry);
+    expect(collectionViewReducer(restored, { type: "searched", search: "z" }).historyEntry).not.toBe(restored.historyEntry);
   });
 
   it("names a restored Platform and Genre once the choices load, and drops one that isn't a choice", () => {
@@ -170,7 +170,7 @@ describe("collectionViewReducer", () => {
       choices: { platforms: [SWITCH], genres: [PUZZLE] },
     });
     expect(state).toMatchObject({ platform: SWITCH, genre: null, page: 2 });
-    expect(state.entry).toBe(restored.entry);
+    expect(state.historyEntry).toBe(restored.historyEntry);
   });
 
   it("keeps a chosen Platform its last Game has left", () => {
@@ -183,10 +183,10 @@ describe("collectionViewReducer", () => {
   it("correcting the page stays in the same history entry", () => {
     const state = onPage(3);
 
-    expect(collectionViewReducer(state, { type: "loaded", games: [], total: 13 }).entry).toBe(state.entry);
+    expect(collectionViewReducer(state, { type: "loaded", games: [], total: 13 }).historyEntry).toBe(state.historyEntry);
     const emptied = collectionViewReducer(state, { type: "pageEmptied" });
-    expect(emptied).toMatchObject({ page: 2, entry: state.entry });
-    expect(collectionViewReducer(onPage(1), { type: "pageEmptied" }).page).toBe(1);
+    expect(emptied).toMatchObject({ page: 2, loading: true, historyEntry: state.historyEntry });
+    expect(collectionViewReducer(onPage(1), { type: "pageEmptied" })).toMatchObject({ page: 1, loading: false });
   });
 
   it("adding a Game switches to that Game's Status filter on page 1, without Platform or Genre", () => {

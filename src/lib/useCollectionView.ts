@@ -16,7 +16,7 @@ export function useCollectionView(signedIn: boolean) {
   const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView, (initial) =>
     collectionViewReducer(initial, { type: "restored", query: queryFromUrl(window.location.search) })
   );
-  const { search, sort, order, status, page, limit, entry } = view;
+  const { search, sort, order, status, page, limit, historyEntry } = view;
   const platform = view.platform?.id ?? null;
   const genre = view.genre?.id ?? null;
   const query = useMemo<CollectionQuery>(
@@ -81,10 +81,10 @@ export function useCollectionView(signedIn: boolean) {
   }, [signedIn, query, load]);
 
   const url = queryToUrl(query);
-  const writtenEntry = useRef(entry);
+  const writtenEntry = useRef(historyEntry);
   useEffect(() => {
-    const isNewEntry = entry !== writtenEntry.current;
-    writtenEntry.current = entry;
+    const isNewEntry = historyEntry !== writtenEntry.current;
+    writtenEntry.current = historyEntry;
     if (url === window.location.search) return;
     const address = window.location.pathname + url + window.location.hash;
     try {
@@ -94,7 +94,7 @@ export function useCollectionView(signedIn: boolean) {
       // Safari throws after about 100 changes in a few seconds. The next change catches the URL up.
       console.error("Failed to update the URL:", err);
     }
-  }, [url, entry]);
+  }, [url, historyEntry]);
 
   useEffect(() => {
     const onPopState = () => {
@@ -140,9 +140,10 @@ export function useCollectionView(signedIn: boolean) {
     (status: StatusFilter) => {
       dispatch({ type: "gameAdded", status });
       void loadChoices();
-      return load({ ...query, status, platform: null, genre: null, page: 1 });
+      // The latest query, since an Add can be answered long after the render it began in.
+      return load({ ...latestQuery.current, status, platform: null, genre: null, page: 1 });
     },
-    [load, loadChoices, query]
+    [load, loadChoices]
   );
 
   return { view, actions: { ...actions, refresh, showAddedGame } };

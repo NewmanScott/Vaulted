@@ -16,8 +16,8 @@ export interface CollectionViewState {
   sort: SortOption;
   order: SortOrder;
   status: StatusFilter;
+  /** Its name, like the Genre's, is "" when it came from the URL and the choices haven't loaded yet. */
   platform: CatalogTag | null;
-  /** Its name, like the Platform's, is "" when it came from the URL and the choices haven't loaded yet. */
   genre: CatalogTag | null;
   /** What Platform and Genre can be set to. */
   choices: FilterChoices;
@@ -28,7 +28,7 @@ export interface CollectionViewState {
   loading: boolean;
   error: string | null;
   /** Goes up when a change to the query is a new history entry; any other change belongs to the current one. */
-  entry: number;
+  historyEntry: number;
   /** Whether the last change to the query was typing in the search, so more typing stays in its entry. */
   typing: boolean;
 }
@@ -43,7 +43,7 @@ export type CollectionViewAction =
   | { type: "choicesLoaded"; choices: FilterChoices }
   | { type: "pageSizeChanged"; limit: number }
   | { type: "wentToPage"; page: number }
-  /** The last Game showing on this page was removed. */
+  /** Every Game on this page has been removed, though the server may still hold them. */
   | { type: "pageEmptied" }
   | { type: "gameAdded"; status: StatusFilter }
   /** The URL changed under the view, by Back or Forward. */
@@ -70,7 +70,7 @@ export const initialCollectionView: CollectionViewState = {
   total: 0,
   loading: false,
   error: null,
-  entry: 0,
+  historyEntry: 0,
   typing: false,
 };
 
@@ -84,7 +84,7 @@ function changeQuery(state: CollectionViewState, changes: Partial<CollectionView
   const next = { ...state, ...changes };
   if (queryToUrl(queryOf(next)) === queryToUrl(queryOf(state))) return next;
   const typing = changes.search !== undefined;
-  return { ...next, typing, entry: typing && state.typing ? state.entry : state.entry + 1 };
+  return { ...next, typing, historyEntry: typing && state.typing ? state.historyEntry : state.historyEntry + 1 };
 }
 
 const tagFor = (id: number | null, choices: CatalogTag[]): CatalogTag | null =>
@@ -120,7 +120,8 @@ export function collectionViewReducer(state: CollectionViewState, action: Collec
     case "wentToPage":
       return changeQuery(state, { page: action.page });
     case "pageEmptied":
-      return { ...state, page: Math.max(1, state.page - 1) };
+      // Changing the page loads it, so it shows as loading until then.
+      return state.page === 1 ? state : { ...state, page: state.page - 1, loading: true };
     case "gameAdded":
       return changeQuery(state, { status: action.status, platform: null, genre: null, page: 1 });
     case "restored":
@@ -132,7 +133,7 @@ export function collectionViewReducer(state: CollectionViewState, action: Collec
         typing: false,
       };
     case "loggedOut":
-      return { ...initialCollectionView, entry: state.entry };
+      return { ...initialCollectionView, historyEntry: state.historyEntry };
     case "sessionEnded": {
       const { choices, games, total, loading, error } = initialCollectionView;
       return { ...state, choices, games, total, loading, error, typing: false };

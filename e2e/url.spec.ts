@@ -31,6 +31,14 @@ function listRequests(page: Page) {
   return queries;
 }
 
+/** Waits for a page of Games asked for with `part` in its query. */
+function listAnswer(page: Page, part: string) {
+  return page.waitForResponse((res) => {
+    const url = new URL(res.url());
+    return url.pathname === "/api/games" && res.request().method() === "GET" && url.search.includes(part);
+  });
+}
+
 test.describe("The Collection view in the URL", () => {
   let username: string;
 
@@ -131,6 +139,29 @@ test.describe("The Collection view in the URL", () => {
     await expectQuery(page, "?status=complete");
   });
 
+  test("a recommended Game added late, after the search changed, still shows the Games", async ({ page }) => {
+    await addGameWithStatus(page, "Vault Bottom Pick", "backlog");
+    await expectQuery(page, "?status=backlog");
+
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games", async (route) => {
+      if (route.request().method() === "POST") await held;
+      await route.continue();
+    });
+    await page.getByRole("button", { name: "Recommend a Game" }).click();
+    await page.getByRole("dialog").getByRole("button", { name: /^Add to Backlog/ }).first().click();
+    await page.keyboard.press("Escape");
+    await Promise.all([listAnswer(page, "search=vault"), search(page).fill("vault")]);
+    await expect(titles(page)).toHaveText(["Vault Bottom Pick"]);
+
+    const loaded = listAnswer(page, "status=backlog");
+    answer();
+    await loaded;
+    await expect(titles(page)).toHaveText(["Vault Bottom Pick"]);
+    await expectQuery(page, "?search=vault&status=backlog");
+  });
+
   test("a Platform filter survives a refresh with its name, and an unknown one is dropped", async ({ page }) => {
     await addGameWithStatus(page, "Stats Refresh Game", "playing");
     await platform(page).selectOption("Nintendo Switch");
@@ -169,6 +200,11 @@ test.describe("The Collection view in the URL", () => {
 
     await expect(titles(page)).toHaveCount(12);
     await expectQuery(page, "");
+
+    // The server still counts the Game, so page 2 is offered until the Undo window closes.
+    await Promise.all([listAnswer(page, "page=2"), pageButton(page, 2).click()]);
+    await expectQuery(page, "");
+    await expect(titles(page)).toHaveCount(12);
     // Still so once the Undo window closes and the Game is deleted.
     await expect(page.getByText("Showing 1–12 of 12 games")).toBeVisible({ timeout: 15_000 });
     await expect(titles(page)).toHaveCount(12);
