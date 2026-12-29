@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { vaulted, VaultedClientError } from "./vaultedClient";
-import { collectionViewReducer, initialCollectionView } from "./collectionView";
+import { collectionViewReducer, initialCollectionView, queryOf } from "./collectionView";
+import { queryFromUrl, queryToUrl } from "./collectionUrl";
 import type { CatalogTag, CollectionQuery, SortOption, SortOrder, StatusFilter } from "../types";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -8,15 +9,18 @@ const LOAD_FAILED = "Your games couldn't be loaded. Try again.";
 
 /**
  * The collection view: the query the user has chosen and the page of Games it loads.
- * Loads while `signedIn`; when it stops being, the view goes back to its initial state.
+ * The query starts from the URL and stays in step with it, Back and Forward included.
+ * Loads while `signedIn`; when it stops being, the Games go but the query stays until `loggedOut`.
  */
 export function useCollectionView(signedIn: boolean) {
-  const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView);
-  const { search, sort, order, status, page, limit } = view;
+  const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView, (initial) =>
+    collectionViewReducer(initial, { type: "restored", query: queryFromUrl(window.location.search) })
+  );
+  const { search, sort, order, status, page, limit, entry } = view;
   const platform = view.platform?.id ?? null;
   const genre = view.genre?.id ?? null;
   const query = useMemo<CollectionQuery>(
-    () => ({ search, sort, order, status, platform, genre, page, limit }),
+    () => queryOf(view),
     [search, sort, order, status, platform, genre, page, limit]
   );
   // Callers may hold refresh across renders (an Undo window outlives several), so it reads the query from here.
@@ -29,16 +33,19 @@ export function useCollectionView(signedIn: boolean) {
   /** A quiet load keeps the current page on screen until the new one arrives, instead of a spinner. */
   const load = useCallback(async (query: CollectionQuery, { quiet = false } = {}) => {
     const thisLoad = ++latestLoad.current;
+    // The query may have changed with its own load still to begin. Its page can't be checked against this total.
+    const isCurrent = () =>
+      thisLoad === latestLoad.current && JSON.stringify(query) === JSON.stringify(latestQuery.current);
     if (!quiet) dispatch({ type: "loadStarted" });
     try {
       const { games, total } = await vaulted.games.list(query);
-      if (thisLoad === latestLoad.current) dispatch({ type: "loaded", games, total });
+      if (isCurrent()) dispatch({ type: "loaded", games, total });
     } catch (err) {
-      if (thisLoad !== latestLoad.current) return;
+      if (!isCurrent()) return;
       console.error("Failed to fetch games:", err);
       if (err instanceof VaultedClientError && err.status === 401) {
         // The session expired: the client has already logged the user out.
-        dispatch({ type: "loggedOut" });
+        dispatch({ type: "sessionEnded" });
       } else {
         dispatch({ type: "loadFailed", error: err instanceof VaultedClientError ? err.message : LOAD_FAILED });
       }
@@ -66,12 +73,38 @@ export function useCollectionView(signedIn: boolean) {
     if (!signedIn) {
       latestLoad.current++;
       latestChoices.current++;
-      dispatch({ type: "loggedOut" });
+      dispatch({ type: "sessionEnded" });
       return;
     }
     const timer = setTimeout(() => load(query), SEARCH_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [signedIn, query, load]);
+
+  const url = queryToUrl(query);
+  const writtenEntry = useRef(entry);
+  useEffect(() => {
+    const isNewEntry = entry !== writtenEntry.current;
+    writtenEntry.current = entry;
+    if (url === window.location.search) return;
+    const address = window.location.pathname + url + window.location.hash;
+    try {
+      if (isNewEntry) window.history.pushState(null, "", address);
+      else window.history.replaceState(null, "", address);
+    } catch (err) {
+      // Safari throws after about 100 changes in a few seconds. The next change catches the URL up.
+      console.error("Failed to update the URL:", err);
+    }
+  }, [url, entry]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      dispatch({ type: "restored", query: queryFromUrl(window.location.search) });
+      // Names a Platform or Genre no longer among the choices, or drops it.
+      if (signedIn) void loadChoices();
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
+  }, [signedIn, loadChoices]);
 
   const actions = useMemo(
     () => ({
@@ -83,6 +116,8 @@ export function useCollectionView(signedIn: boolean) {
       clearFilters: () => dispatch({ type: "filtersCleared" }),
       setPageSize: (limit: number) => dispatch({ type: "pageSizeChanged", limit }),
       goToPage: (page: number) => dispatch({ type: "wentToPage", page }),
+      pageEmptied: () => dispatch({ type: "pageEmptied" }),
+      loggedOut: () => dispatch({ type: "loggedOut" }),
       dismissError: () => dispatch({ type: "errorDismissed" }),
     }),
     []

@@ -166,6 +166,7 @@ export default function App() {
     toasts.flush();
     clearToken();
     setUser(null);
+    collection.loggedOut();
     setIsAddModalOpen(false);
     addedThisVisit.current = [];
     setIsProfileModalOpen(false);
@@ -305,6 +306,7 @@ export default function App() {
   const handleRemoveGame = (game: Game) => {
     moveFocusOffCard(game._id);
     hide(game._id);
+    if (games.length === 1) collection.pageEmptied();
     toasts.show({
       message: `Removed ${game.title}.`,
       duration: UNDO_WINDOW_MS,

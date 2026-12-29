@@ -1,9 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { collectionViewReducer, initialCollectionView, type CollectionViewState } from "./collectionView.ts";
+import { queryFromUrl } from "./collectionUrl.ts";
 import type { Game } from "../types.ts";
 
 const SWITCH = { id: 130, name: "Nintendo Switch" };
 const PUZZLE = { id: 9, name: "Puzzle" };
+const DEFAULT_URL_QUERY = queryFromUrl("");
 
 /** The initial view, moved to `page`. */
 function onPage(page: number): CollectionViewState {
@@ -99,7 +101,92 @@ describe("collectionViewReducer", () => {
       total: 0,
       loading: false,
       error: null,
+      entry: state.entry,
+      typing: false,
     });
+  });
+
+  it("an ended session drops the Games but keeps the query", () => {
+    let state = collectionViewReducer(initialCollectionView, { type: "searched", search: "mario" });
+    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 48 });
+    state = collectionViewReducer(state, { type: "wentToPage", page: 2 });
+    state = collectionViewReducer(state, { type: "loaded", games: [game("Mario")], total: 60 });
+
+    state = collectionViewReducer(state, { type: "sessionEnded" });
+
+    expect(state).toMatchObject({ search: "mario", limit: 48, page: 2, games: [], total: 0, loading: false });
+  });
+
+  it("each change of the query is a new history entry, and choosing what is already chosen is not", () => {
+    const entries = [initialCollectionView.entry];
+    let state = initialCollectionView;
+    for (const action of [
+      { type: "filteredByStatus", status: "backlog" },
+      { type: "sortedBy", sort: "title", order: "asc" },
+      { type: "filteredByPlatform", platform: SWITCH },
+      { type: "wentToPage", page: 2 },
+      { type: "gameAdded", status: "playing" },
+    ] as const) {
+      state = collectionViewReducer(state, action);
+      entries.push(state.entry);
+    }
+    expect(new Set(entries).size).toBe(6);
+
+    expect(collectionViewReducer(state, { type: "filteredByStatus", status: "playing" }).entry).toBe(state.entry);
+  });
+
+  it("typing a search is one history entry until something else changes", () => {
+    const first = collectionViewReducer(initialCollectionView, { type: "searched", search: "z" });
+    const second = collectionViewReducer(first, { type: "searched", search: "ze" });
+    expect(first.entry).not.toBe(initialCollectionView.entry);
+    expect(second.entry).toBe(first.entry);
+
+    const filtered = collectionViewReducer(second, { type: "filteredByStatus", status: "backlog" });
+    const third = collectionViewReducer(filtered, { type: "searched", search: "zel" });
+    expect(third.entry).not.toBe(filtered.entry);
+  });
+
+  it("going Back restores that query, and typing after it is a new history entry", () => {
+    const typed = collectionViewReducer(initialCollectionView, { type: "searched", search: "z" });
+    const restored = collectionViewReducer(
+      { ...typed, limit: 48, choices: { platforms: [SWITCH], genres: [PUZZLE] } },
+      { type: "restored", query: { ...DEFAULT_URL_QUERY, status: "backlog", platform: 130, page: 2 } }
+    );
+
+    expect(restored).toMatchObject({ search: "", status: "backlog", platform: SWITCH, page: 2, limit: 48 });
+    expect(restored.entry).toBe(typed.entry);
+    expect(collectionViewReducer(restored, { type: "searched", search: "z" }).entry).not.toBe(restored.entry);
+  });
+
+  it("names a restored Platform and Genre once the choices load, and drops one that isn't a choice", () => {
+    const restored = collectionViewReducer(initialCollectionView, {
+      type: "restored",
+      query: { ...DEFAULT_URL_QUERY, platform: 130, genre: 404, page: 2 },
+    });
+    expect(restored).toMatchObject({ platform: { id: 130 }, genre: { id: 404 } });
+
+    const state = collectionViewReducer(restored, {
+      type: "choicesLoaded",
+      choices: { platforms: [SWITCH], genres: [PUZZLE] },
+    });
+    expect(state).toMatchObject({ platform: SWITCH, genre: null, page: 2 });
+    expect(state.entry).toBe(restored.entry);
+  });
+
+  it("keeps a chosen Platform its last Game has left", () => {
+    let state = collectionViewReducer(initialCollectionView, { type: "filteredByPlatform", platform: SWITCH });
+    state = collectionViewReducer(state, { type: "choicesLoaded", choices: { platforms: [], genres: [] } });
+
+    expect(state.platform).toEqual(SWITCH);
+  });
+
+  it("correcting the page stays in the same history entry", () => {
+    const state = onPage(3);
+
+    expect(collectionViewReducer(state, { type: "loaded", games: [], total: 13 }).entry).toBe(state.entry);
+    const emptied = collectionViewReducer(state, { type: "pageEmptied" });
+    expect(emptied).toMatchObject({ page: 2, entry: state.entry });
+    expect(collectionViewReducer(onPage(1), { type: "pageEmptied" }).page).toBe(1);
   });
 
   it("adding a Game switches to that Game's Status filter on page 1, without Platform or Genre", () => {

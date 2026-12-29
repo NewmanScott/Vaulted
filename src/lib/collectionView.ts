@@ -1,12 +1,14 @@
 import {
   DEFAULT_PAGE_SIZE,
   type CatalogTag,
+  type CollectionQuery,
   type FilterChoices,
   type Game,
   type SortOption,
   type SortOrder,
   type StatusFilter,
 } from "../types";
+import { queryToUrl, type UrlQuery } from "./collectionUrl";
 
 /** What the collection view shows: the query the user has chosen and the page of Games it loaded. */
 export interface CollectionViewState {
@@ -15,6 +17,7 @@ export interface CollectionViewState {
   order: SortOrder;
   status: StatusFilter;
   platform: CatalogTag | null;
+  /** Its name, like the Platform's, is "" when it came from the URL and the choices haven't loaded yet. */
   genre: CatalogTag | null;
   /** What Platform and Genre can be set to. */
   choices: FilterChoices;
@@ -24,6 +27,10 @@ export interface CollectionViewState {
   total: number;
   loading: boolean;
   error: string | null;
+  /** Goes up when a change to the query is a new history entry; any other change belongs to the current one. */
+  entry: number;
+  /** Whether the last change to the query was typing in the search, so more typing stays in its entry. */
+  typing: boolean;
 }
 
 export type CollectionViewAction =
@@ -36,8 +43,14 @@ export type CollectionViewAction =
   | { type: "choicesLoaded"; choices: FilterChoices }
   | { type: "pageSizeChanged"; limit: number }
   | { type: "wentToPage"; page: number }
+  /** The last Game showing on this page was removed. */
+  | { type: "pageEmptied" }
   | { type: "gameAdded"; status: StatusFilter }
+  /** The URL changed under the view, by Back or Forward. */
+  | { type: "restored"; query: UrlQuery }
   | { type: "loggedOut" }
+  /** Nobody is signed in, but not by logging out: the session expired, or hasn't started. */
+  | { type: "sessionEnded" }
   | { type: "loadStarted" }
   | { type: "loaded"; games: Game[]; total: number }
   | { type: "loadFailed"; error: string }
@@ -57,32 +70,73 @@ export const initialCollectionView: CollectionViewState = {
   total: 0,
   loading: false,
   error: null,
+  entry: 0,
+  typing: false,
 };
+
+/** The query the view shows, as the server takes it. */
+export function queryOf({ search, sort, order, status, platform, genre, page, limit }: CollectionViewState): CollectionQuery {
+  return { search, sort, order, status, platform: platform?.id ?? null, genre: genre?.id ?? null, page, limit };
+}
+
+/** Changes the query as the player asked, in a new history entry unless the URL stays the same. */
+function changeQuery(state: CollectionViewState, changes: Partial<CollectionViewState>): CollectionViewState {
+  const next = { ...state, ...changes };
+  if (queryToUrl(queryOf(next)) === queryToUrl(queryOf(state))) return next;
+  const typing = changes.search !== undefined;
+  return { ...next, typing, entry: typing && state.typing ? state.entry : state.entry + 1 };
+}
+
+const tagFor = (id: number | null, choices: CatalogTag[]): CatalogTag | null =>
+  id === null ? null : (choices.find((tag) => tag.id === id) ?? { id, name: "" });
+
+/** Names a tag that came from the URL, or drops it when it isn't one of the choices. */
+const named = (tag: CatalogTag | null, choices: CatalogTag[]): CatalogTag | null =>
+  tag?.name === "" ? (choices.find(({ id }) => id === tag.id) ?? null) : tag;
 
 export function collectionViewReducer(state: CollectionViewState, action: CollectionViewAction): CollectionViewState {
   switch (action.type) {
     case "searched":
-      return { ...state, search: action.search, page: 1 };
+      return changeQuery(state, { search: action.search, page: 1 });
     case "sortedBy":
-      return { ...state, sort: action.sort, order: action.order, page: 1 };
+      return changeQuery(state, { sort: action.sort, order: action.order, page: 1 });
     case "filteredByStatus":
-      return { ...state, status: action.status, page: 1 };
+      return changeQuery(state, { status: action.status, page: 1 });
     case "filteredByPlatform":
-      return { ...state, platform: action.platform, page: 1 };
+      return changeQuery(state, { platform: action.platform, page: 1 });
     case "filteredByGenre":
-      return { ...state, genre: action.genre, page: 1 };
+      return changeQuery(state, { genre: action.genre, page: 1 });
     case "filtersCleared":
-      return { ...state, platform: null, genre: null, page: 1 };
+      return changeQuery(state, { platform: null, genre: null, page: 1 });
     case "choicesLoaded":
-      return { ...state, choices: action.choices };
+      return {
+        ...state,
+        choices: action.choices,
+        platform: named(state.platform, action.choices.platforms),
+        genre: named(state.genre, action.choices.genres),
+      };
     case "pageSizeChanged":
-      return { ...state, limit: action.limit, page: 1 };
+      return changeQuery(state, { limit: action.limit, page: 1 });
     case "wentToPage":
-      return { ...state, page: action.page };
+      return changeQuery(state, { page: action.page });
+    case "pageEmptied":
+      return { ...state, page: Math.max(1, state.page - 1) };
     case "gameAdded":
-      return { ...state, status: action.status, platform: null, genre: null, page: 1 };
+      return changeQuery(state, { status: action.status, platform: null, genre: null, page: 1 });
+    case "restored":
+      return {
+        ...state,
+        ...action.query,
+        platform: tagFor(action.query.platform, state.choices.platforms),
+        genre: tagFor(action.query.genre, state.choices.genres),
+        typing: false,
+      };
     case "loggedOut":
-      return initialCollectionView;
+      return { ...initialCollectionView, entry: state.entry };
+    case "sessionEnded": {
+      const { choices, games, total, loading, error } = initialCollectionView;
+      return { ...state, choices, games, total, loading, error, typing: false };
+    }
     case "loadStarted":
       return { ...state, loading: true, error: null };
     case "loaded": {

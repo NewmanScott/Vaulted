@@ -32,6 +32,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Import** | Games from a CSV file, matched to IGDB and reviewed row by row before anything is saved |
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
+| **URL** | Search, filters, sort and page live in the URL, so refresh, Back and Forward work |
 | **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
 
 ---

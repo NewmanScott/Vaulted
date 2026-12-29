@@ -31,7 +31,7 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 - **Auth:** register, log in, restore session, log out.
 - **Profile:** name, email and date of birth per user.
 - **Collection:** add Games from Catalog search, edit Status, Rating, Platform, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
-- **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), Platform and Genre, sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views.
+- **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), Platform and Genre, sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views. Search, filters, sort and page live in the URL, so refresh, Back and Forward keep the player's place.
 - **Stats:** counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, how many Games have Notes.
 - **Year in review:** opened from Stats; the Complete Games finished in one year, by month, with the highest-rated and the average days from Started to Finished.
 - **Suggestion:** opened from the Backlog filter; one Backlog Game to play next, at random or by longest wait, which the player can start or swap for another.
