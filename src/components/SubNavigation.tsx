@@ -1,11 +1,11 @@
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { Grid2X2, List, SlidersHorizontal } from "lucide-react";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
 import { PAGE_SIZES, ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
 import { SORT_CHOICES } from "../lib/collectionUrl";
 import { STATUS_FILTERS } from "../lib/gameStatus";
-import { choiceClass, fieldLabelClass, menuPanelClass, secondaryButtonClass } from "./controlStyles";
+import { choiceClass, fieldLabelClass, menuPanelClass, pageWidthClass, secondaryButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 
 interface SubNavigationProps {
@@ -18,6 +18,10 @@ interface SubNavigationProps {
   onPageSizeChange: (limit: number) => void;
   statusFilter: StatusFilter;
   onFilterByStatus: (status: StatusFilter) => void;
+  /** The Platform and Genre filters: in the row from xl, in the View menu below that. */
+  filters: ReactNode;
+  /** Whether one of them is on. */
+  isFiltered: boolean;
 }
 
 const LAYOUTS: { value: ViewMode; label: string; Icon: typeof Grid2X2 }[] = [
@@ -71,51 +75,71 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
   }, [statusFilter, ref]);
 
   return (
-    <div className="min-w-0 rounded-lg border border-line bg-surface p-0.5 md:shrink-0">
-      <div
-        ref={ref}
-        className="no-scrollbar flex items-center gap-0.5 overflow-x-auto"
-        style={{ maskImage: mask, WebkitMaskImage: mask }}
-        role="group"
-        aria-label="Filter by status"
-      >
-        {STATUS_FILTERS.map((tab, index) => (
-          <button
-            key={tab.value}
-            type="button"
-            aria-pressed={statusFilter === tab.value}
-            aria-keyshortcuts={String(index + 1)}
-            title={`${tab.label} (${index + 1})`}
-            onClick={() => onFilterByStatus(tab.value)}
-            className={cn(
-              // The row clips its overflow, so the focus ring goes inside.
-              "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors focus-visible:-outline-offset-2",
-              statusFilter === tab.value
-                ? "bg-accent text-accent-ink focus-visible:outline-accent-ink"
-                : "text-control hover:text-ink"
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
+    <div
+      ref={ref}
+      className="no-scrollbar flex min-w-0 gap-6 self-stretch overflow-x-auto"
+      style={{ maskImage: mask, WebkitMaskImage: mask }}
+      role="group"
+      aria-label="Filter by status"
+    >
+      {STATUS_FILTERS.map((tab, index) => (
+        <button
+          key={tab.value}
+          type="button"
+          aria-pressed={statusFilter === tab.value}
+          aria-keyshortcuts={String(index + 1)}
+          title={`${tab.label} (${index + 1})`}
+          onClick={() => onFilterByStatus(tab.value)}
+          className={cn(
+            // The row clips its overflow, so the focus ring goes inside.
+            // The top border balances the underline, so the label stays centered in the row.
+            "min-w-11 shrink-0 scroll-mx-8 whitespace-nowrap border-y-2 border-transparent text-sm font-medium transition-colors focus-visible:-outline-offset-2",
+            statusFilter === tab.value ? "border-b-accent text-ink" : "text-control hover:text-ink"
+          )}
+        >
+          {tab.label}
+        </button>
+      ))}
     </div>
   );
 }
 
-type ViewMenuProps = Pick<SubNavigationProps, "viewMode" | "onViewModeChange" | "limit" | "onPageSizeChange"> & {
-  sortValue: string;
-  onSortChange: (value: string) => void;
+function LayoutChoices({ viewMode, onViewModeChange, iconOnly }: Pick<SubNavigationProps, "viewMode" | "onViewModeChange"> & { iconOnly?: boolean }) {
+  return LAYOUTS.map(({ value, label, Icon }) => (
+    <button
+      key={value}
+      type="button"
+      aria-pressed={viewMode === value}
+      title={iconOnly ? label : undefined}
+      onClick={() => onViewModeChange(value)}
+      className={cn(choiceClass(viewMode === value), iconOnly ? "min-w-11 px-0" : "justify-start")}
+    >
+      <Icon className="size-4" aria-hidden />
+      <span className={cn(iconOnly && "sr-only")}>{label}</span>
+    </button>
+  ));
+}
+
+type ViewMenuProps = Pick<SubNavigationProps, "viewMode" | "onViewModeChange" | "limit" | "onPageSizeChange" | "filters" | "isFiltered"> & {
+  sortSelect: ReactNode;
 };
 
-function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortValue, onSortChange }: ViewMenuProps) {
+function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, filters, isFiltered, sortSelect }: ViewMenuProps) {
   const panelId = useId();
   const { open, setOpen, rootRef, triggerRef } = usePopover((root) =>
-    root.querySelector<HTMLElement>('[aria-pressed="true"]')?.focus()
+    // The first one showing: what the row has room for is hidden here.
+    Array.from(root.querySelectorAll<HTMLElement>('select, [aria-pressed="true"]')).find((el) => el.offsetParent !== null)?.focus()
   );
 
   return (
-    <div ref={rootRef} className="relative">
+    <div
+      ref={rootRef}
+      className="relative"
+      // Tabbing out closes it, and so does clearing the filters, which moves focus to the collection.
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -126,52 +150,32 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
       >
         <SlidersHorizontal className="size-4" aria-hidden />
         <span className="sr-only sm:not-sr-only">View</span>
+        {isFiltered && (
+          <span className="absolute -right-1 -top-1 size-2.5 rounded-full bg-accent xl:hidden">
+            <span className="sr-only">(filters on)</span>
+          </span>
+        )}
       </button>
 
       {open && (
         <div
           id={panelId}
-          className={cn(menuPanelClass, "absolute right-0 top-full z-50 mt-2 w-60")}
+          className={cn(menuPanelClass, "absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-14rem)] w-60 overflow-y-auto md:max-h-[calc(100dvh-10.5rem)]")}
         >
-          {/* Below md the Sort select is hidden, so Sort lives here. */}
+          {/* What the row has no room for. */}
+          <div className="mb-2 space-y-2 empty:hidden xl:hidden">{filters}</div>
           <div className="mb-2 md:hidden">
-            <p className={cn(fieldLabelClass, "px-3 pt-2")} id={`${panelId}-sort`}>
-              Sort
+            <p className={cn(fieldLabelClass, "px-3 pt-2")}>Sort</p>
+            {sortSelect}
+            <p className={cn(fieldLabelClass, "mt-2 px-3 pt-2")} id={`${panelId}-layout`}>
+              Layout
             </p>
-            <div role="group" aria-labelledby={`${panelId}-sort`} className="grid grid-cols-2 gap-1">
-              {SORT_CHOICES.map((option) => (
-                <button
-                  key={option.value}
-                  type="button"
-                  aria-pressed={sortValue === option.value}
-                  onClick={() => onSortChange(option.value)}
-                  className={cn(choiceClass(sortValue === option.value), "justify-start")}
-                >
-                  {option.label}
-                </button>
-              ))}
+            <div role="group" aria-labelledby={`${panelId}-layout`} className="grid grid-cols-2 gap-1">
+              <LayoutChoices viewMode={viewMode} onViewModeChange={onViewModeChange} />
             </div>
           </div>
 
-          <p className={cn(fieldLabelClass, "px-3 pt-2")} id={`${panelId}-layout`}>
-            Layout
-          </p>
-          <div role="group" aria-labelledby={`${panelId}-layout`} className="grid grid-cols-2 gap-1">
-            {LAYOUTS.map(({ value, label, Icon }) => (
-              <button
-                key={value}
-                type="button"
-                aria-pressed={viewMode === value}
-                onClick={() => onViewModeChange(value)}
-                className={cn(choiceClass(viewMode === value), "justify-start")}
-              >
-                <Icon className="size-4" aria-hidden />
-                {label}
-              </button>
-            ))}
-          </div>
-
-          <p className={cn(fieldLabelClass, "mt-2 px-3 pt-2")} id={`${panelId}-size`}>
+          <p className={cn(fieldLabelClass, "px-3 pt-2")} id={`${panelId}-size`}>
             Games per page
           </p>
           <div role="group" aria-labelledby={`${panelId}-size`} className="grid grid-cols-3 gap-1">
@@ -222,37 +226,40 @@ export function SubNavigation({
   onPageSizeChange,
   statusFilter,
   onFilterByStatus,
+  filters,
+  isFiltered,
 }: SubNavigationProps) {
-  const sortValue = `${sort}-${order}`;
   const changeSort = (value: string) => {
     const choice = SORT_CHOICES.find((option) => option.value === value);
     if (choice) onSortBy(choice.sort, choice.order);
   };
 
+  const sortSelect = (
+    <NavSelect ariaLabel="Sort collection" value={`${sort}-${order}`} options={SORT_CHOICES} onChange={changeSort} className="md:w-28" />
+  );
+
   return (
     <div className="border-b border-line bg-canvas">
-      <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-        <div className="flex items-center justify-between gap-2 py-3 md:gap-4">
-          <StatusFilters statusFilter={statusFilter} onFilterByStatus={onFilterByStatus} />
+      <div className={cn(pageWidthClass, "flex h-15 items-center justify-between gap-4 md:h-18")}>
+        <StatusFilters statusFilter={statusFilter} onFilterByStatus={onFilterByStatus} />
 
-          <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-muted lg:inline">Sort</span>
-            <NavSelect
-              ariaLabel="Sort collection"
-              value={sortValue}
-              options={SORT_CHOICES}
-              onChange={changeSort}
-              className="hidden min-w-[6rem] md:block"
-            />
-            <ViewMenu
-              viewMode={viewMode}
-              onViewModeChange={onViewModeChange}
-              limit={limit}
-              onPageSizeChange={onPageSizeChange}
-              sortValue={sortValue}
-              onSortChange={changeSort}
-            />
+        <div className="flex shrink-0 items-center gap-2">
+          <div className="hidden items-center gap-2 xl:flex">{filters}</div>
+          <div className="hidden items-center gap-2 md:flex">
+            {sortSelect}
+            <div role="group" aria-label="Layout" className="flex gap-1">
+              <LayoutChoices viewMode={viewMode} onViewModeChange={onViewModeChange} iconOnly />
+            </div>
           </div>
+          <ViewMenu
+            viewMode={viewMode}
+            onViewModeChange={onViewModeChange}
+            limit={limit}
+            onPageSizeChange={onPageSizeChange}
+            filters={filters}
+            isFiltered={isFiltered}
+            sortSelect={sortSelect}
+          />
         </div>
       </div>
     </div>

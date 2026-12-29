@@ -1,5 +1,8 @@
 import { cn } from "../lib/utils";
 
+/** The page's column: 1280px of content from 1360px up. */
+export const pageWidthClass = "mx-auto w-full max-w-340 px-4 sm:px-6 lg:px-10";
+
 /** The one look of every control. Colors, text sizes and corners come from the theme in index.css. */
 
 const buttonShape =

@@ -37,9 +37,13 @@ test.describe("Navigation", () => {
     await expect(page.getByRole("button", { name: "All Games", exact: true })).toHaveAttribute("aria-pressed", "true");
   });
 
-  test("the View menu holds layout and games per page", async ({ page }) => {
+  test("layout is in the row, and the View menu holds games per page and the shortcuts", async ({ page }) => {
     await page.goto("/");
     await registerAccount(page, uniqueUsername("view"));
+
+    const list = page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" });
+    await list.click();
+    await expect(list).toHaveAttribute("aria-pressed", "true");
 
     const view = page.getByRole("button", { name: "View", exact: true });
     await view.click();
@@ -50,8 +54,7 @@ test.describe("Navigation", () => {
     await expect(pageSizes.getByRole("button", { name: "12" })).toHaveAttribute("aria-pressed", "true");
     await pageSizes.getByRole("button", { name: "48" }).click();
     await expect(pageSizes.getByRole("button", { name: "48" })).toHaveAttribute("aria-pressed", "true");
-    await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" }).click();
-    await expect(page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" })).toHaveAttribute("aria-pressed", "true");
+    await expect(page.getByText("Status filter", { exact: true })).toBeVisible();
 
     await page.keyboard.press("Escape");
     await expect(view).toHaveAttribute("aria-expanded", "false");

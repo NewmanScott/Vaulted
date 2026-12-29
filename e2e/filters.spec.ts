@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import { addGameWithStatus, openUserMenu, registerAccount, loginAccount, statusTab, uniqueUsername, waitForPatch } from "./helpers";
 
 const PC = { id: 6, name: "PC (Microsoft Windows)" };
@@ -175,34 +175,102 @@ test.describe("Platform and Genre filters", () => {
     await expect(chosen(page, genre)).toHaveText("Any Genre");
   });
 
-  test("work by keyboard and fit a 375px screen", async ({ page }) => {
+  test("share one row with the Status tabs on desktop, under the header", async ({ page }) => {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await seed(page, GAMES);
+    await platform(page).selectOption("Nintendo Switch");
+    await expectTitles(page, ["Alpha", "Beta"]);
+
+    const header = (await page.getByRole("banner").boundingBox())!;
+    expect(Math.abs(header.height - 76)).toBeLessThanOrEqual(2);
+    const controls = [
+      statusTab(page, "All Games"),
+      statusTab(page, "Dropped"),
+      platform(page),
+      genre(page),
+      clear(page),
+      page.getByRole("combobox", { name: "Sort collection" }),
+      page.getByRole("group", { name: "Layout" }),
+      page.getByRole("button", { name: "View", exact: true }),
+    ];
+    let right = 80; // (1440 - 1280) / 2: the content is 1280px wide.
+    for (const control of controls) {
+      const box = (await control.boundingBox())!;
+      expect(box.x).toBeGreaterThanOrEqual(right);
+      expect(box.y).toBeGreaterThanOrEqual(header.y + header.height);
+      expect(box.y + box.height).toBeLessThanOrEqual(header.y + header.height + 74);
+      right = box.x + box.width;
+    }
+    expect(right).toBe(1360);
+
+    const tab = statusTab(page, "All Games");
+    await expect(tab).toHaveCSS("border-bottom-width", "2px");
+    await expect(tab).toHaveCSS("border-bottom-color", "rgb(79, 140, 255)");
+  });
+
+  for (const width of [375, 768, 1024, 1280]) {
+    test(`everything in both rows can be reached at ${width}px, without sideways scroll`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 667 });
+      await seed(page, GAMES);
+      await statusTab(page, "Backlog").click();
+      await expectTitles(page, ["Alpha", "Gamma", "Delta"]);
+
+      const view = page.getByRole("button", { name: "View" });
+      const reachable = async (control: Locator) => {
+        await control.scrollIntoViewIfNeeded();
+        const box = (await control.boundingBox())!;
+        expect(box.x).toBeGreaterThanOrEqual(0);
+        expect(box.x + box.width).toBeLessThanOrEqual(width);
+        expect(box.y + box.height).toBeLessThanOrEqual(667);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        await control.click({ trial: true });
+      };
+      for (const name of ["Recommend a Game", "Stats", `Account: ${username}`, "Add Game", "Suggest a Game"]) {
+        await reachable(page.getByRole("button", { name, exact: true }));
+      }
+      for (const name of ["All Games", "Playing", "Complete", "Backlog", "Dropped"]) await reachable(statusTab(page, name));
+      await reachable(page.locator("input[data-collection-search]:visible"));
+
+      await view.click();
+      await platform(page).selectOption("Nintendo Switch");
+      await expectTitles(page, ["Alpha"]);
+      for (const control of [
+        platform(page),
+        genre(page),
+        clear(page),
+        page.getByRole("combobox", { name: "Sort collection" }),
+        page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" }),
+        page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "96" }),
+      ]) {
+        await reachable(control);
+      }
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    });
+  }
+
+  test("work by keyboard from the View menu on a phone, which says when they are on", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await seed(page, GAMES);
-    await statusTab(page, "Backlog").click();
-    await expectTitles(page, ["Alpha", "Gamma", "Delta"]);
+    await expect(platform(page)).toHaveCount(0);
 
-    await platform(page).focus();
+    await page.getByRole("button", { name: "View", exact: true }).press("Enter");
+    await expect(platform(page)).toBeFocused();
     await page.keyboard.press("P");
     await expectTitles(page, ["Gamma"]);
-    await expect(platform(page)).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(genre(page)).toBeFocused();
     await page.keyboard.press("A");
     await expect(chosen(page, genre)).toHaveText("Adventure");
 
-    const suggest = page.getByRole("button", { name: "Suggest a Game" });
-    for (const control of [platform(page), genre(page), clear(page), suggest]) {
-      const box = (await control.boundingBox())!;
-      expect(box.x).toBeGreaterThanOrEqual(0);
-      expect(box.x + box.width).toBeLessThanOrEqual(375);
-      expect(box.height).toBeGreaterThanOrEqual(44);
-    }
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await page.keyboard.press("Escape");
+    const view = page.getByRole("button", { name: "View (filters on)", exact: true });
+    await expect(view).toBeFocused();
 
-    await page.keyboard.press("Tab");
-    await expect(clear(page)).toBeFocused();
-    await page.keyboard.press("Enter");
-    await expectTitles(page, ["Alpha", "Gamma", "Delta"]);
-    await page.setViewportSize({ width: 1280, height: 720 });
+    // Clearing takes the button away, so the menu closes and focus moves to the collection.
+    await view.press("Enter");
+    await clear(page).press("Enter");
+    await expectTitles(page, ["Alpha", "Beta", "Gamma", "Delta"]);
+    await expect(page.locator("main")).toBeFocused();
+    await expect(page.getByRole("button", { name: "View", exact: true })).toHaveAttribute("aria-expanded", "false");
   });
 });
