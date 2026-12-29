@@ -35,7 +35,7 @@ import { SubNavigation } from "./components/SubNavigation";
 import { CollectionFilters } from "./components/CollectionFilters";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
-import { secondaryButtonClass } from "./components/Modal";
+import { quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
 import { Toaster, useToast } from "./components/Toast";
 import { STATUS_FILTERS, STATUS_OPTIONS } from "./lib/gameStatus";
 
@@ -359,7 +359,7 @@ export default function App() {
 
   if (authLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-canvas text-xs text-subtle" role="status">
+      <div className="flex min-h-screen items-center justify-center bg-canvas text-xs text-muted" role="status">
         Opening your collection…
       </div>
     );
@@ -367,7 +367,7 @@ export default function App() {
 
   return (
     <MotionConfig reducedMotion="user">
-    <div className="flex min-h-screen min-w-[375px] flex-col bg-canvas font-sans text-ink selection:bg-white selection:text-black">
+    <div className="flex min-h-screen min-w-[375px] flex-col bg-canvas font-sans text-ink selection:bg-accent selection:text-accent-ink">
       <div className="sticky top-0 z-50">
       <Header
         search={search}
@@ -408,13 +408,13 @@ export default function App() {
           {error && (
             <div
               role="alert"
-              className="mb-8 flex items-center justify-between gap-4 rounded-xl border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger"
+              className="mb-8 flex items-center justify-between gap-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger"
             >
               <span>{error}</span>
               <button
                 type="button"
                 onClick={collection.dismissError}
-                className="inline-flex min-h-11 shrink-0 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest transition-colors hover:bg-danger/10 hover:text-white"
+                className={quietButtonClass}
               >
                 Dismiss
               </button>
@@ -432,7 +432,7 @@ export default function App() {
               />
               {statusFilter === "backlog" && (
                 <button type="button" onClick={() => setIsSuggestOpen(true)} className={secondaryButtonClass}>
-                  <Shuffle className="mr-2 size-3.5" aria-hidden />
+                  <Shuffle className="size-4" aria-hidden />
                   Suggest a Game
                 </button>
               )}

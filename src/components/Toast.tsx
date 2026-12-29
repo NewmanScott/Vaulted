@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { X } from "lucide-react";
 import { cn } from "../lib/utils";
+import { quietButtonClass } from "./controlStyles";
 
 const DEFAULT_DURATION_MS = 4000;
 
@@ -135,8 +136,8 @@ function ToastCard({ toast, onSettle }: { toast: ActiveToast; onSettle: ToasterP
         if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocused(false);
       }}
       className={cn(
-        "pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border bg-raised py-1.5 pl-4 pr-1.5 shadow-[0_12px_40px_rgba(0,0,0,0.6)]",
-        isError ? "border-danger/30" : "border-white/10"
+        "pointer-events-auto flex w-full max-w-md items-center gap-2 rounded-xl border bg-surface py-1.5 pl-4 pr-1.5 shadow-float",
+        isError ? "border-danger/30" : "border-line"
       )}
     >
       <p className={cn("min-w-0 flex-1 py-2 text-sm", isError ? "text-danger" : "text-ink")}>{toast.message}</p>
@@ -144,7 +145,7 @@ function ToastCard({ toast, onSettle }: { toast: ActiveToast; onSettle: ToasterP
         <button
           type="button"
           onClick={() => onSettle(toast.id, "acted")}
-          className="inline-flex min-h-11 shrink-0 items-center rounded-lg px-3 text-xs font-black uppercase tracking-widest text-white transition-colors hover:bg-white/10"
+          className={cn(quietButtonClass, "shrink-0 text-ink")}
         >
           {toast.action.label}
         </button>
@@ -153,7 +154,7 @@ function ToastCard({ toast, onSettle }: { toast: ActiveToast; onSettle: ToasterP
         type="button"
         onClick={() => onSettle(toast.id, "expired")}
         aria-label="Dismiss"
-        className="flex size-11 shrink-0 items-center justify-center rounded-lg text-muted transition-colors hover:bg-white/5 hover:text-white"
+        className={cn(quietButtonClass, "size-11 shrink-0 p-0")}
       >
         <X className="size-4" aria-hidden />
       </button>

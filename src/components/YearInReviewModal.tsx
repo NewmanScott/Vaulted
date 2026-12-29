@@ -62,13 +62,13 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
     <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
       <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <ModalTitle className="text-base font-semibold normal-case tracking-normal text-ink">Year in review</ModalTitle>
+          <ModalTitle>Year in review</ModalTitle>
           <ModalCloseButton onClose={onClose} />
         </div>
         {error ? (
           <FormError>{error}</FormError>
         ) : !review ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-subtle" role="status">
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted" role="status">
             <Loader2 className="size-6 animate-spin" aria-hidden />
             <p className="text-xs">Loading your years</p>
           </div>
@@ -91,7 +91,7 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
                   )}
                 </dl>
                 <div>
-                  <h3 className="mb-3 text-xs font-medium text-subtle">Finished by month</h3>
+                  <h3 className="mb-3 text-xs font-medium text-muted">Finished by month</h3>
                   <dl className="space-y-2">
                     {MONTHS.map((month, i) => (
                       <CountRow
@@ -105,14 +105,14 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
                 </div>
                 {summary.topRated.length > 0 && (
                   <div>
-                    <h3 className="mb-3 text-xs font-medium text-subtle">Top Rated</h3>
-                    <ol className="divide-y divide-white/5 rounded-lg ring-1 ring-inset ring-white/5">
+                    <h3 className="mb-3 text-xs font-medium text-muted">Top Rated</h3>
+                    <ol className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
                       {summary.topRated.map(({ title, rating }, i) => (
                         <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
-                          <span className="truncate text-[13px] font-semibold text-ink" title={title}>
+                          <span className="truncate text-xs font-semibold text-ink" title={title}>
                             {title}
                           </span>
-                          <span className="shrink-0 text-xs tabular-nums text-muted">{formatRating(rating)}</span>
+                          <span className="shrink-0 text-xs text-muted">{formatRating(rating)}</span>
                         </li>
                       ))}
                     </ol>
@@ -122,13 +122,13 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
             ) : (
               <div className="py-6 text-center">
                 <p className="text-sm font-semibold text-ink">No finished Games to show yet</p>
-                <p className="mt-2 text-[13px] text-muted">
+                <p className="mt-2 text-xs text-muted">
                   Change a Game to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game.
                 </p>
               </div>
             )}
             {undated > 0 && (
-              <p className="text-[13px] text-muted">
+              <p className="text-xs text-muted">
                 {undated === 1
                   ? "1 Complete Game has no Finished date, so it isn't counted."
                   : `${undated} Complete Games have no Finished date, so they aren't counted.`}

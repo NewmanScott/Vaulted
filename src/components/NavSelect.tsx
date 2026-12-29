@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { cn } from "../lib/utils";
+import { fieldInputClass } from "./controlStyles";
 
 interface NavSelectOption {
   value: string;
@@ -10,27 +11,22 @@ interface NavSelectProps {
   value: string;
   onChange: (value: string) => void;
   options: NavSelectOption[];
-  ariaLabel: string;
+  /** For a select with a visible <label>. Without one, give an ariaLabel. */
+  id?: string;
+  ariaLabel?: string;
   className?: string;
 }
 
-export function NavSelect({ value, onChange, options, ariaLabel, className }: NavSelectProps) {
+/** The one dropdown, in the page and in dialogs. */
+export function NavSelect({ value, onChange, options, id, ariaLabel, className }: NavSelectProps) {
   return (
     <div className={cn("relative", className)}>
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
+        id={id}
         aria-label={ariaLabel}
-        className={cn(
-          "w-full appearance-none cursor-pointer truncate",
-          "bg-white/5 border border-white/10 rounded-lg",
-          "min-h-12 pl-3 pr-8",
-          "text-xs font-bold uppercase tracking-widest text-ink/85",
-          "hover:text-white hover:border-white/20 hover:bg-white/[0.07]",
-          "focus:border-white/30 focus:bg-white/[0.07]",
-          "transition-colors",
-          "[color-scheme:dark]"
-        )}
+        className={cn(fieldInputClass, "cursor-pointer appearance-none truncate pr-9")}
       >
         {options.map((option) => (
           <option key={option.value} value={option.value}>
@@ -39,7 +35,7 @@ export function NavSelect({ value, onChange, options, ariaLabel, className }: Na
         ))}
       </select>
       <ChevronDown
-        className="pointer-events-none absolute right-2.5 top-1/2 size-3.5 -translate-y-1/2 text-subtle"
+        className="pointer-events-none absolute right-3 top-1/2 size-4 -translate-y-1/2 text-muted"
         aria-hidden
       />
     </div>

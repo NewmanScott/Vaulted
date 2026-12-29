@@ -1,6 +1,7 @@
 import { GameStatus } from "../types";
 import { cn } from "../lib/utils";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
+import { choiceClass } from "./controlStyles";
 
 interface StatusSelectorProps {
   value: GameStatus;
@@ -21,13 +22,7 @@ export function StatusSelector({ value, onChange, size = "md", label }: StatusSe
             type="button"
             aria-pressed={selected}
             onClick={() => onChange(option.value)}
-            className={cn(
-              "rounded-full border font-black uppercase tracking-widest transition-colors",
-              size === "sm" ? "hit-44 min-h-8 px-3 text-xs" : "min-h-11 px-4 text-xs",
-              selected
-                ? "border-white bg-white text-black"
-                : "border-white/10 bg-white/5 text-muted hover:border-white/25 hover:text-white"
-            )}
+            className={cn(choiceClass(selected), size === "sm" && "hit-44 min-h-8")}
           >
             {option.label}
           </button>

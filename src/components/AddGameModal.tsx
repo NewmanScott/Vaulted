@@ -8,14 +8,8 @@ import { formatReleaseYear } from "../lib/format";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
-import {
-  FormError,
-  Modal,
-  ModalCloseButton,
-  ModalTitle,
-  primaryButtonClass,
-  secondaryButtonClass,
-} from "./Modal";
+import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
 
 interface AddGameModalProps {
   isOpen: boolean;
@@ -185,9 +179,11 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="flex max-h-[80vh] max-w-2xl flex-col">
-      <ModalTitle className="sr-only">Add Game</ModalTitle>
-      <div className="flex shrink-0 items-center gap-3 border-b border-white/10 px-4 py-2 sm:px-5">
-        <Search className="size-5 shrink-0 text-subtle" aria-hidden />
+      <div className="sr-only">
+        <ModalTitle>Add Game</ModalTitle>
+      </div>
+      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-2 sm:px-5">
+        <Search className="size-5 shrink-0 text-muted" aria-hidden />
         <input
           type="search"
           data-autofocus
@@ -196,20 +192,20 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink outline-none placeholder:text-subtle"
+          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink"
         />
         <ModalCloseButton onClose={onClose} className="m-0" />
       </div>
       {results.length > 0 && (
-        <div className="shrink-0 border-b border-white/5 px-5 py-2">
-          <p className="text-xs text-subtle">
-            <span className="tabular-nums text-muted">{results.length}</span> results · pick a Status, then add
+        <div className="shrink-0 border-b border-line px-5 py-2">
+          <p className="text-xs text-muted">
+            <span className="text-muted">{results.length}</span> results · pick a Status, then add
           </p>
         </div>
       )}
       <div className="flex-1 overflow-y-auto p-2" aria-busy={searching}>
         {searching ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-20 text-subtle" role="status">
+          <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted" role="status">
             <Loader2 className="size-6 animate-spin" aria-hidden />
             <p className="text-xs">Searching…</p>
           </div>
@@ -230,9 +226,9 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
             return (
               <div
                 key={g.igdbId}
-                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-white/[0.03]"
+                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-line"
               >
-                <div className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded bg-raised">
+                <div className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded-lg bg-surface">
                   {g.coverUrl ? (
                     <img
                       src={getHighResCoverUrl(g.coverUrl)!}
@@ -249,8 +245,8 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                   )}
                 </div>
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <h3 className="truncate text-sm font-bold text-ink">{g.title}</h3>
-                  <span className="shrink-0 text-xs font-medium text-subtle tabular-nums">
+                  <h3 className="truncate text-sm font-semibold text-ink">{g.title}</h3>
+                  <span className="shrink-0 text-xs font-medium text-muted">
                     {formatReleaseYear(g.releaseYear)}
                   </span>
                 </div>
@@ -259,12 +255,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                   onClick={() => handleAdd(g)}
                   aria-disabled={unavailable}
                   aria-label={wasAdded ? `${g.title} added to collection` : `Add ${g.title} to collection`}
-                  className={cn(
-                    "inline-flex min-h-11 shrink-0 items-center rounded-lg border px-4 text-xs font-bold transition-colors",
-                    wasAdded
-                      ? "cursor-default border-white/10 text-muted"
-                      : "border-white/15 text-ink hover:border-white hover:bg-white hover:text-black aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:border-white/15 aria-disabled:hover:bg-transparent aria-disabled:hover:text-ink"
-                  )}
+                  className={cn(secondaryButtonClass, "shrink-0", wasAdded && "aria-disabled:opacity-100")}
                 >
                   {isAdding ? "Adding…" : wasAdded ? (
                     <>
@@ -276,7 +267,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                 </button>
                 <div className="col-span-2 flex flex-col gap-2">
                   {isOwned ? (
-                    <p className="w-fit rounded-full border border-white/10 bg-white/5 px-3 py-1.5 text-xs font-black uppercase tracking-widest text-muted">
+                    <p className="w-fit rounded-lg border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted">
                       In Collection · {statusLabel(ownedStatus)}
                     </p>
                   ) : (
@@ -293,16 +284,16 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
             );
           })
         ) : (
-          <p className="py-16 text-center text-xs text-subtle">
+          <p className="py-16 text-center text-xs text-muted">
             {trimmedQuery ? `No games found for "${trimmedQuery}".` : "Search by title to find a game."}
           </p>
         )}
       </div>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-white/10 px-5 py-3">
-        <p className="text-xs text-subtle" aria-live="polite">
+      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-5 py-3">
+        <p className="text-xs text-muted" aria-live="polite">
           {addedCount > 0 ? (
             <>
-              <span className="tabular-nums text-muted">{addedCount}</span> added · keep searching or finish
+              <span className="text-muted">{addedCount}</span> added · keep searching or finish
             </>
           ) : (
             "Add as many as you like"

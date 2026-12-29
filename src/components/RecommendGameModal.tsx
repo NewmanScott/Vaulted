@@ -5,7 +5,8 @@ import { formatReleaseYear } from "../lib/format";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Recommendation, Recommendations } from "../types";
-import { FormError, Modal, ModalHeader, secondaryButtonClass } from "./Modal";
+import { secondaryButtonClass } from "./controlStyles";
+import { FormError, Modal, ModalHeader } from "./Modal";
 import { NoCover } from "./NoCover";
 
 interface RecommendGameModalProps {
@@ -127,13 +128,13 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
         <div className="space-y-6">
           {titles.length > 0 ? (
             <>
-              {!shown?.basedOnTaste && <p className="text-[13px] text-muted">{HINT}</p>}
+              {!shown?.basedOnTaste && <p className="text-xs text-muted">{HINT}</p>}
               <ul aria-busy={loading} className={cn("space-y-6 transition-opacity", loading && "opacity-50")}>
                 {titles.map((title) => {
                   const added = addedIds.has(title.igdbId);
                   return (
                     <li key={title.igdbId} className="flex gap-4">
-                      <div className="aspect-[3/4] w-20 shrink-0 self-start overflow-hidden rounded-md border border-white/5 bg-raised">
+                      <div className="aspect-[3/4] w-20 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface">
                         {title.coverUrl ? (
                           <img
                             src={getHighResCoverUrl(title.coverUrl)!}
@@ -148,10 +149,10 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
                         )}
                       </div>
                       <div className="min-w-0 flex-1 py-0.5">
-                        <h3 className="break-words text-base font-bold leading-snug tracking-tight text-ink">
+                        <h3 className="break-words text-base font-semibold leading-snug text-ink">
                           {title.title}
                         </h3>
-                        <p className="mt-1 text-xs tabular-nums text-subtle">
+                        <p className="mt-1 text-xs text-muted">
                           {[formatReleaseYear(title.releaseYear), ...title.genres.map(({ name }) => name)].join(" · ")}
                         </p>
                         <p className="mt-2 break-words text-xs text-muted">{title.reason}</p>
@@ -161,11 +162,7 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
                           aria-disabled={added || busy}
                           aria-label={added ? `Added to Backlog: ${title.title}` : `Add to Backlog: ${title.title}`}
                           onClick={() => !added && !busy && void add(title)}
-                          className={cn(
-                            secondaryButtonClass,
-                            "mt-3 aria-disabled:cursor-not-allowed",
-                            !added && "aria-disabled:opacity-50"
-                          )}
+                          className={cn(secondaryButtonClass, "mt-3", added && "aria-disabled:opacity-100")}
                         >
                           {addingId === title.igdbId ? "Adding…" : added ? "Added to Backlog" : "Add to Backlog"}
                         </button>
@@ -183,11 +180,11 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
           ) : isEmpty ? (
             <div className="py-4 text-center">
               <p className="text-sm font-semibold text-ink">{emptyHeading}</p>
-              <p className="mt-2 text-[13px] text-muted">{emptyHint}</p>
+              <p className="mt-2 text-xs text-muted">{emptyHint}</p>
             </div>
           ) : (
             loading && (
-              <div className="flex flex-col items-center justify-center gap-3 py-10 text-subtle" aria-hidden>
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted" aria-hidden>
                 <Loader2 className="size-6 animate-spin" />
                 <p className="text-xs">Finding titles</p>
               </div>
@@ -202,7 +199,7 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
               type="button"
               aria-disabled={busy}
               onClick={askAgain}
-              className={cn(secondaryButtonClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
+              className={secondaryButtonClass}
             >
               {error || (isEmpty && !ranOut) ? "Try again" : ranOut ? "Start over" : "Show others"}
             </button>

@@ -3,7 +3,8 @@ import { useId, useState, useEffect, type ReactNode } from "react";
 import { Loader2 } from "lucide-react";
 import type { BreakdownRow, CollectionStats } from "../types";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
-import { FormError, Modal, ModalCloseButton, ModalTitle, secondaryButtonClass } from "./Modal";
+import { secondaryButtonClass } from "./controlStyles";
+import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
 
 interface StatsModalProps {
   isOpen: boolean;
@@ -13,7 +14,7 @@ interface StatsModalProps {
   onYearInReviewClick: () => void;
 }
 
-const statLabelClass = "text-xs font-medium text-subtle";
+const statLabelClass = "text-xs font-medium text-muted";
 
 function formatAverage(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
@@ -23,9 +24,9 @@ function formatAverage(value: number | null | undefined): string {
 /** One headline figure. Goes in a <dl>. */
 export function StatTile({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="rounded-lg bg-white/[0.03] px-4 py-3.5 ring-1 ring-inset ring-white/5">
+    <div className="rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
       <dt className={statLabelClass}>{label}</dt>
-      <dd className="mt-1 text-xl font-semibold tabular-nums text-ink">{children}</dd>
+      <dd className="mt-1 text-xl font-semibold text-ink">{children}</dd>
     </div>
   );
 }
@@ -35,12 +36,12 @@ export function CountRow({ label, count, max }: { label: string; count: number; 
   const pct = max > 0 ? (count / max) * 100 : 0;
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
-      <dt className="text-[13px] text-muted">{label}</dt>
+      <dt className="text-xs text-muted">{label}</dt>
       <dd className="flex items-center gap-3">
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-white/5" aria-hidden>
-          <div className="h-full rounded-full bg-white/60" style={{ width: `${pct}%` }} />
+        <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+          <div className="h-full rounded-full bg-control" style={{ width: `${pct}%` }} />
         </div>
-        <span className="w-8 text-right text-[13px] font-semibold tabular-nums text-ink">{count}</span>
+        <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
       </dd>
     </div>
   );
@@ -66,21 +67,21 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
 
   return (
     <div>
-      <table className="w-full text-[13px]" aria-describedby={note && noteId}>
-        <caption className="mb-2 text-left text-xs font-medium text-subtle">By {name}</caption>
+      <table className="w-full text-xs" aria-describedby={note && noteId}>
+        <caption className="mb-2 text-left text-xs font-medium text-muted">By {name}</caption>
         <thead>
-          <tr className="text-xs text-subtle">
+          <tr className="text-xs text-muted">
             <th scope="col" className="py-1 text-left font-medium">{name}</th>
             <th scope="col" className="py-1 pl-3 text-right font-medium">Games</th>
             <th scope="col" className="py-1 pl-3 text-right font-medium">Average Rating</th>
           </tr>
         </thead>
-        <tbody className="divide-y divide-white/5">
+        <tbody className="divide-y divide-line">
           {shown.map((row) => (
             <tr key={row.id}>
               <th scope="row" className="py-2 text-left font-normal text-muted">{row.name}</th>
-              <td className="py-2 pl-3 text-right font-semibold tabular-nums text-ink">{row.count}</td>
-              <td className="whitespace-nowrap py-2 pl-3 text-right tabular-nums text-muted">
+              <td className="py-2 pl-3 text-right font-semibold text-ink">{row.count}</td>
+              <td className="whitespace-nowrap py-2 pl-3 text-right text-muted">
                 {row.averageRating !== null && formatAverage(row.averageRating)}
               </td>
             </tr>
@@ -88,7 +89,7 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
         </tbody>
       </table>
       {note && (
-        <p id={noteId} className="mt-2 text-xs text-subtle">
+        <p id={noteId} className="mt-2 text-xs text-muted">
           {note}
         </p>
       )}
@@ -128,11 +129,11 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
     <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
       <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
         <div className="mb-6 flex items-center justify-between gap-4">
-          <ModalTitle className="text-base font-semibold normal-case tracking-normal text-ink">Stats</ModalTitle>
+          <ModalTitle>Stats</ModalTitle>
           <ModalCloseButton onClose={onClose} />
         </div>
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-subtle" role="status">
+          <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted" role="status">
             <Loader2 className="size-6 animate-spin" aria-hidden />
             <p className="text-xs">Loading stats</p>
           </div>
@@ -147,7 +148,7 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
               <StatTile label="With Notes">{stats.withNotesCount}</StatTile>
             </dl>
             <div>
-              <p className="mb-3 text-xs font-medium text-subtle">By Status</p>
+              <p className="mb-3 text-xs font-medium text-muted">By Status</p>
               <dl className="space-y-3">
                 {STATUS_OPTIONS.map(({ value, label }) => (
                   <CountRow key={value} label={label} count={stats.byStatus[value]} max={stats.totalGames} />
@@ -161,7 +162,7 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
               note="A Game with several Genres counts once in each, so these can add up to more than your total."
             />
             {(stats.topRated || stats.bottomRated) && (
-              <dl className="divide-y divide-white/5 rounded-lg ring-1 ring-inset ring-white/5">
+              <dl className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
                 {(
                   [
                     ["Top Rated", stats.topRated],
@@ -172,10 +173,10 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                     <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
                       <dt className={statLabelClass}>{label}</dt>
                       <dd className="flex min-w-0 items-baseline gap-3">
-                        <p className="truncate text-[13px] font-semibold text-ink" title={game.title}>
+                        <p className="truncate text-xs font-semibold text-ink" title={game.title}>
                           {game.title}
                         </p>
-                        <p className="shrink-0 text-xs tabular-nums text-muted">{game.rating} / 10</p>
+                        <p className="shrink-0 text-xs text-muted">{game.rating} / 10</p>
                       </dd>
                     </div>
                   ) : null,

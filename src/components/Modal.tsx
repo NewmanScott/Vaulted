@@ -10,6 +10,7 @@ import {
 import { motion } from "motion/react";
 import { X } from "lucide-react";
 import { cn } from "../lib/utils";
+import { quietButtonClass } from "./controlStyles";
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -92,7 +93,7 @@ export function Modal({ isOpen, onClose, className, children }: ModalProps) {
         transition={{ duration: 0.15 }}
         onClick={onClose}
         aria-hidden
-        className="absolute inset-0 bg-black/85"
+        className="absolute inset-0 bg-black/70"
       />
       <motion.div
         ref={panelRef}
@@ -104,7 +105,7 @@ export function Modal({ isOpen, onClose, className, children }: ModalProps) {
         animate={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
         className={cn(
-          "relative w-full overflow-hidden rounded-2xl border border-white/10 bg-surface shadow-[0_24px_80px_rgba(0,0,0,0.8)] outline-none",
+          "relative w-full overflow-hidden rounded-xl border border-line bg-canvas shadow-float outline-none",
           className
         )}
       >
@@ -115,10 +116,10 @@ export function Modal({ isOpen, onClose, className, children }: ModalProps) {
 }
 
 /** The dialog's accessible name. Render exactly one per Modal. */
-export function ModalTitle({ children, className }: { children: ReactNode; className?: string }) {
+export function ModalTitle({ children }: { children: ReactNode }) {
   const id = useContext(ModalTitleContext);
   return (
-    <h2 id={id} className={cn("text-sm font-bold uppercase tracking-[0.2em] text-muted", className)}>
+    <h2 id={id} className="break-words text-base font-semibold text-ink">
       {children}
     </h2>
   );
@@ -130,10 +131,7 @@ export function ModalCloseButton({ onClose, className }: { onClose: () => void; 
       type="button"
       onClick={onClose}
       aria-label="Close"
-      className={cn(
-        "-m-2.5 flex size-11 shrink-0 items-center justify-center rounded-full text-muted transition-colors hover:bg-white/5 hover:text-white",
-        className
-      )}
+      className={cn(quietButtonClass, "-m-2.5 size-11 shrink-0 p-0", className)}
     >
       <X className="size-5" aria-hidden />
     </button>
@@ -158,21 +156,9 @@ export function ModalHeader({
   );
 }
 
-export const fieldLabelClass =
-  "mb-3 block text-[10px] font-black uppercase tracking-[0.2em] text-subtle";
-
-export const fieldInputClass =
-  "w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white transition-colors focus:border-white/30";
-
-export const primaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-full bg-white px-5 text-xs font-black uppercase tracking-widest text-black transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-white/60";
-
-export const secondaryButtonClass =
-  "inline-flex min-h-11 items-center justify-center rounded-full border border-white/10 bg-white/5 px-5 text-xs font-black uppercase tracking-widest text-muted transition-colors hover:border-white/20 hover:text-white disabled:cursor-not-allowed disabled:opacity-50";
-
 export function FormError({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="text-xs font-bold text-danger">
+    <p role="alert" className="text-xs font-medium text-danger">
       {children}
     </p>
   );

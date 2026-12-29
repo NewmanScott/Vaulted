@@ -1,4 +1,6 @@
 import type { CatalogTag, FilterChoices } from "../types";
+import { cn } from "../lib/utils";
+import { quietButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 
 interface CollectionFiltersProps {
@@ -57,7 +59,7 @@ export function CollectionFilters({
           type="button"
           onClick={onClear}
           aria-label="Clear Platform and Genre filters"
-          className="inline-flex min-h-12 shrink-0 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white"
+          className={cn(quietButtonClass, "shrink-0")}
         >
           Clear
         </button>
