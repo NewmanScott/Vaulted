@@ -109,7 +109,7 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
                     <ol className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
                       {summary.topRated.map(({ title, rating }, i) => (
                         <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
-                          <span className="truncate text-xs font-semibold text-ink" title={title}>
+                          <span className="truncate text-sm font-semibold text-ink" title={title}>
                             {title}
                           </span>
                           <span className="shrink-0 text-xs text-muted">{formatRating(rating)}</span>

@@ -2,8 +2,8 @@
 @import "@fontsource-variable/inter/wght.css";
 
 /*
- * The whole look is defined here. Lowest text contrast is muted on line, about 5.5:1, so every
- * text color passes WCAG AA on canvas, surface and line.
+ * The whole look is defined here. Ink, control, muted, danger and warn pass WCAG AA as text on
+ * canvas, surface and line. Accent, and the Status colors, don't all pass on line.
  */
 @theme {
   --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;

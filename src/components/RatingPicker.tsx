@@ -45,7 +45,7 @@ export function RatingPicker({ title, rating, onChange, popover, children }: Rat
         aria-label={`Rating: ${ratingName(rating)}. Change Rating of ${title}`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "group/rating hit-44 -mx-1 inline-flex items-center gap-1 rounded-lg px-1 text-muted transition-colors hover:text-ink",
+          "hit-44 -mx-1 inline-flex items-center gap-1 rounded-lg px-1 text-muted transition-colors hover:text-ink",
           open && "text-ink"
         )}
       >

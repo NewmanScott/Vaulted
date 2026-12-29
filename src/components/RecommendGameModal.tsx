@@ -149,7 +149,7 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
                         )}
                       </div>
                       <div className="min-w-0 flex-1 py-0.5">
-                        <h3 className="break-words text-base font-semibold leading-snug text-ink">
+                        <h3 className="break-words text-sm font-semibold leading-snug text-ink">
                           {title.title}
                         </h3>
                         <p className="mt-1 text-xs text-muted">

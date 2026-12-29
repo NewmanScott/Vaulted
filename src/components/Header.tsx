@@ -46,7 +46,7 @@ function UserMenu({
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
           quietButtonClass,
-          "group gap-2 px-2 sm:px-2 lg:pr-3",
+          "group gap-2 px-2 lg:pr-3",
           open && "bg-line text-ink"
         )}
         aria-label={`Account: ${username}`}
@@ -54,7 +54,7 @@ function UserMenu({
         aria-haspopup="menu"
       >
         <span
-          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-xs font-semibold text-ink"
+          className="flex size-7 shrink-0 items-center justify-center rounded-full border border-line bg-surface text-xs font-semibold uppercase text-ink"
           aria-hidden
         >
           {username.charAt(0)}
@@ -151,7 +151,7 @@ function SearchField({ search, onSearch, enabled, placeholder }: { search: strin
       />
       {enabled && (
         <kbd
-          className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded border border-line px-1.5 font-sans text-xs leading-5 text-muted peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden [@media(hover:hover)]:block"
+          className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-lg border border-line px-1.5 font-sans text-xs leading-5 text-muted peer-focus:hidden peer-[:not(:placeholder-shown)]:hidden [@media(hover:hover)]:block"
           aria-hidden
           title="Press / to search"
         >

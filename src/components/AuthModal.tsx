@@ -73,7 +73,7 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
   };
   const tabClass = (active: boolean) =>
     cn(
-      "-mb-px min-h-11 border-b-2 text-sm font-medium transition-colors",
+      "-mb-px min-h-11 min-w-11 border-b-2 text-sm font-medium transition-colors",
       active ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
     );
 

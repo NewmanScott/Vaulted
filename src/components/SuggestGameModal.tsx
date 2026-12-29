@@ -125,7 +125,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
                 )}
               </div>
               <div className="min-w-0 py-0.5">
-                <h3 className="break-words text-base font-semibold leading-snug text-ink">{game.title}</h3>
+                <h3 className="break-words text-sm font-semibold leading-snug text-ink">{game.title}</h3>
                 <p className="mt-1 text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
                 <p className="mt-3 text-xs text-muted">{addedOn(game)}</p>
               </div>

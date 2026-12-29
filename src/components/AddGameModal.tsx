@@ -192,14 +192,14 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 bg-transparent text-base text-ink"
+          className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-ink"
         />
         <ModalCloseButton onClose={onClose} className="m-0" />
       </div>
       {results.length > 0 && (
         <div className="shrink-0 border-b border-line px-5 py-2">
           <p className="text-xs text-muted">
-            <span className="text-muted">{results.length}</span> results · pick a Status, then add
+            {results.length} results · pick a Status, then add
           </p>
         </div>
       )}
@@ -226,7 +226,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
             return (
               <div
                 key={g.igdbId}
-                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-line"
+                className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-surface"
               >
                 <div className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded-lg bg-surface">
                   {g.coverUrl ? (
@@ -293,7 +293,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
         <p className="text-xs text-muted" aria-live="polite">
           {addedCount > 0 ? (
             <>
-              <span className="text-muted">{addedCount}</span> added · keep searching or finish
+              {addedCount} added · keep searching or finish
             </>
           ) : (
             "Add as many as you like"

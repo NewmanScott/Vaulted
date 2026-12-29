@@ -26,6 +26,7 @@ import {
   destructiveButtonClass,
   fieldInputClass,
   fieldLabelClass,
+  menuItemClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "./controlStyles";
@@ -696,7 +697,7 @@ function MatchPicker({
               type="button"
               aria-pressed={row.match?.igdbId === result.igdbId}
               onClick={() => onPick(result)}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm text-ink transition-colors hover:bg-line aria-pressed:bg-accent aria-pressed:text-accent-ink aria-pressed:*:text-accent-ink"
+              className={cn(menuItemClass, "justify-between aria-pressed:bg-accent aria-pressed:text-accent-ink aria-pressed:*:text-accent-ink")}
             >
               <span className="min-w-0 break-words">{result.title}</span>
               <span className="shrink-0 text-xs text-muted">{formatReleaseYear(result.releaseYear)}</span>

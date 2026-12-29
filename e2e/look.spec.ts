@@ -1,5 +1,15 @@
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { registerAccount, uniqueUsername } from "./helpers";
+
+async function addGame(page: Page) {
+  const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+  const response = await page.request.post("/api/games", {
+    headers: { Authorization: `Bearer ${token}` },
+    data: { igdbId: 1001, title: "Focus Game", status: "playing", genres: [], platforms: [] },
+  });
+  expect(response.ok(), await response.text()).toBeTruthy();
+  await page.reload();
+}
 
 test("the font comes from the app itself", async ({ page }) => {
   const outside: string[] = [];
@@ -18,16 +28,33 @@ test("the font comes from the app itself", async ({ page }) => {
   expect(outside).toEqual([]);
 });
 
+test("a tap on a phone's list row reaches the control under it", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 740 });
+  await page.goto("/");
+  await registerAccount(page, uniqueUsername("tap"));
+  await addGame(page);
+  await page.getByRole("button", { name: "View" }).click();
+  await page.getByRole("button", { name: "List" }).click();
+  await page.keyboard.press("Escape");
+
+  for (const name of [/^Status:/, /^Rating:/, "Edit", /^Delete/]) {
+    const control = page.locator("main").getByRole("button", { name, exact: true }).last();
+    // Its own text, from top to bottom, not covered by a neighbour's larger hit area.
+    const covered = await control.evaluate((button) => {
+      const { left, right, top, bottom } = button.getBoundingClientRect();
+      return [top + 1, (top + bottom) / 2, bottom - 1].filter((y) => {
+        const hit = document.elementFromPoint((left + right) / 2, y);
+        return !(hit && button.contains(hit));
+      });
+    });
+    expect(covered, String(name)).toEqual([]);
+  }
+});
+
 test("keyboard focus shows on controls that arrow keys reach", async ({ page }) => {
   await page.goto("/");
   await registerAccount(page, uniqueUsername("look"));
-  const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
-  const response = await page.request.post("/api/games", {
-    headers: { Authorization: `Bearer ${token}` },
-    data: { igdbId: 1001, title: "Focus Game", status: "playing", genres: [], platforms: [] },
-  });
-  expect(response.ok(), await response.text()).toBeTruthy();
-  await page.reload();
+  await addGame(page);
 
   await page.getByRole("button", { name: /^Status: Playing/ }).press("Enter");
   const current = page.getByRole("menuitemradio", { name: "Playing" });

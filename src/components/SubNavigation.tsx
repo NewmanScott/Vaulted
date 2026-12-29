@@ -196,8 +196,8 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
                   <dt className="flex items-center gap-1">
                     {keys.map((key, i) => (
                       <span key={key} className="flex items-center gap-1">
-                        {i > 0 && <span className="text-muted">–</span>}
-                        <kbd className="min-w-5 rounded border border-line px-1.5 text-center font-sans leading-5 text-ink">{key}</kbd>
+                        {i > 0 && <span>–</span>}
+                        <kbd className="min-w-5 rounded-lg border border-line px-1.5 text-center font-sans leading-5 text-ink">{key}</kbd>
                       </span>
                     ))}
                   </dt>

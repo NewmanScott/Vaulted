@@ -173,7 +173,7 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                     <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
                       <dt className={statLabelClass}>{label}</dt>
                       <dd className="flex min-w-0 items-baseline gap-3">
-                        <p className="truncate text-xs font-semibold text-ink" title={game.title}>
+                        <p className="truncate text-sm font-semibold text-ink" title={game.title}>
                           {game.title}
                         </p>
                         <p className="shrink-0 text-xs text-muted">{game.rating} / 10</p>

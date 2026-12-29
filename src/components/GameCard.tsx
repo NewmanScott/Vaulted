@@ -115,7 +115,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
   if (isList) {
     const rated = isRated(game.rating);
     return (
-      <div data-game-id={game._id} className="reveal-scope flex items-center gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:bg-line sm:gap-6 sm:px-6">
+      <div data-game-id={game._id} className="reveal-scope flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted sm:flex-nowrap sm:gap-6 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none sm:gap-6 md:w-80">
           <button
             type="button"
@@ -127,11 +127,11 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
           </button>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold">{game.title}</h3>
-            <div className="mt-0.5 flex flex-wrap items-center gap-x-1 text-xs text-muted">
+            <div className="mt-0.5 flex items-center gap-x-1 text-xs text-muted">
               <span>{formatReleaseYear(game.releaseYear)}</span>
               <span aria-hidden>·</span>
               {quick.status}
-              <span className="inline-flex shrink-0 sm:ml-2 whitespace-nowrap">
+              <span className="ml-2 inline-flex shrink-0 whitespace-nowrap">
                 {quick.rating(
                   <>
                     <Star
@@ -161,7 +161,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
           className="hidden min-w-0 max-w-xl flex-1 overflow-hidden text-ellipsis whitespace-nowrap border-l border-line pl-2 text-xs text-muted md:block"
         />
 
-        <div className="reveal-on-hover ml-auto flex shrink-0 items-center gap-1 transition-opacity">
+        <div className="reveal-on-hover ml-auto flex basis-full shrink-0 items-center justify-end gap-1 sm:basis-auto transition-opacity">
           <button
             type="button"
             onClick={onEdit}
@@ -173,7 +173,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
             type="button"
             onClick={onDelete}
             aria-label={`Delete ${game.title}`}
-            className={cn(quietButtonClass, "text-danger hover:text-danger")}
+            className={cn(quietButtonClass, "text-danger hover:bg-danger/10 hover:text-danger")}
           >
             Delete
           </button>
@@ -183,7 +183,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
   }
 
   return (
-    <div data-game-id={game._id} className="reveal-scope group relative flex gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted">
+    <div data-game-id={game._id} className="reveal-scope relative flex gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted">
       <button
         type="button"
         onClick={onEdit}
