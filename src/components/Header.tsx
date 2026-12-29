@@ -225,10 +225,9 @@ export function Header({
                 aria-label="Add Game"
                 aria-keyshortcuts="a"
                 title="Add Game (A)"
-                className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:ml-2 sm:px-5"
+                className="ml-1 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg bg-white text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:ml-2 sm:px-5"
               >
                 <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
-                <span className="sm:hidden">Add</span>
                 <span className="hidden sm:inline">Add Game</span>
               </button>
             </>
