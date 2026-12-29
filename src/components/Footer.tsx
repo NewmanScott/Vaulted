@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { cn } from "../lib/utils";
+import { pageWidthClass } from "./controlStyles";
 
 interface FooterProps {
   page: number;
@@ -38,7 +39,7 @@ export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterPro
 
   return (
     <footer className="shrink-0 border-t border-line bg-canvas">
-      <div className="mx-auto grid max-w-7xl grid-cols-1 items-center gap-2 px-4 py-3 sm:h-16 sm:grid-cols-3 sm:px-6 sm:py-0 lg:px-10">
+      <div className={cn(pageWidthClass, "grid grid-cols-1 items-center gap-2 py-3 sm:h-16 sm:grid-cols-3 sm:py-0")}>
         <p className="text-center text-xs text-muted sm:text-left">{summary}</p>
 
         <nav className="flex justify-center" aria-label="Pagination">

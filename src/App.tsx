@@ -35,7 +35,8 @@ import { SubNavigation } from "./components/SubNavigation";
 import { CollectionFilters } from "./components/CollectionFilters";
 import { GameGrid } from "./components/GameGrid";
 import { RemoveGameModal } from "./components/RemoveGameModal";
-import { quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
+import { pageWidthClass, quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
+import { cn } from "./lib/utils";
 import { Toaster, useToast } from "./components/Toast";
 import { STATUS_FILTERS, STATUS_OPTIONS } from "./lib/gameStatus";
 
@@ -400,11 +401,24 @@ export default function App() {
         onPageSizeChange={collection.setPageSize}
         statusFilter={statusFilter}
         onFilterByStatus={collection.filterByStatus}
+        isFiltered={user !== null && isFiltered}
+        filters={
+          user && (
+            <CollectionFilters
+              choices={choices}
+              platform={platform}
+              genre={genre}
+              onFilterByPlatform={collection.filterByPlatform}
+              onFilterByGenre={collection.filterByGenre}
+              onClear={clearFilters}
+            />
+          )
+        }
       />
       </div>
 
       <main tabIndex={-1} className="flex-1 overflow-auto py-4 outline-none sm:py-6 lg:py-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+        <div className={pageWidthClass}>
           {error && (
             <div
               role="alert"
@@ -420,23 +434,11 @@ export default function App() {
               </button>
             </div>
           )}
-          {user && (
-            <div className="mb-4 flex flex-wrap items-center gap-2 empty:hidden sm:mb-6">
-              <CollectionFilters
-                choices={choices}
-                platform={platform}
-                genre={genre}
-                onFilterByPlatform={collection.filterByPlatform}
-                onFilterByGenre={collection.filterByGenre}
-                onClear={clearFilters}
-              />
-              {statusFilter === "backlog" && (
-                <button type="button" onClick={() => setIsSuggestOpen(true)} className={secondaryButtonClass}>
-                  <Shuffle className="size-4" aria-hidden />
-                  Suggest a Game
-                </button>
-              )}
-            </div>
+          {user && statusFilter === "backlog" && (
+            <button type="button" onClick={() => setIsSuggestOpen(true)} className={cn(secondaryButtonClass, "mb-4 sm:mb-6")}>
+              <Shuffle className="size-4" aria-hidden />
+              Suggest a Game
+            </button>
           )}
           <GameGrid
             loading={loading}
