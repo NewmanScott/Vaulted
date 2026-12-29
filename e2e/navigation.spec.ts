@@ -60,4 +60,18 @@ test.describe("Navigation", () => {
     await expect(view).toHaveAttribute("aria-expanded", "false");
     await expect(view).toBeFocused();
   });
+
+  test("Add Game opened from the View menu gives focus back to it", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("back"));
+
+    await page.getByRole("button", { name: "View", exact: true }).click();
+    const size = page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "12" });
+    await expect(size).toBeFocused();
+    await page.keyboard.press("a");
+    await expect(page.getByRole("searchbox", { name: "Search for a game to add" })).toBeFocused();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(size).toBeFocused();
+  });
 });

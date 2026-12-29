@@ -193,7 +193,8 @@ test.describe("Platform and Genre filters", () => {
       page.getByRole("group", { name: "Layout" }),
       page.getByRole("button", { name: "View", exact: true }),
     ];
-    let right = 80; // (1440 - 1280) / 2: the content is 1280px wide.
+    // The content is 1280px wide, from 80 to 1360. The first tab's focus ring starts 4px before it.
+    let right = 76;
     for (const control of controls) {
       const box = (await control.boundingBox())!;
       expect(box.x).toBeGreaterThanOrEqual(right);
@@ -248,7 +249,7 @@ test.describe("Platform and Genre filters", () => {
     });
   }
 
-  test("work by keyboard from the View menu on a phone, which says when they are on", async ({ page }) => {
+  test("work by keyboard from the View menu on a phone, and its button says when a filter is on", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await seed(page, GAMES);
     await expect(platform(page)).toHaveCount(0);

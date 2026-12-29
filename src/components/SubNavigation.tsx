@@ -77,7 +77,7 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
   return (
     <div
       ref={ref}
-      className="no-scrollbar flex min-w-0 gap-6 self-stretch overflow-x-auto"
+      className="no-scrollbar -ml-1 flex min-w-0 gap-4 self-stretch overflow-x-auto"
       style={{ maskImage: mask, WebkitMaskImage: mask }}
       role="group"
       aria-label="Filter by status"
@@ -93,7 +93,7 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
           className={cn(
             // The row clips its overflow, so the focus ring goes inside.
             // The top border balances the underline, so the label stays centered in the row.
-            "min-w-11 shrink-0 scroll-mx-8 whitespace-nowrap border-y-2 border-transparent text-sm font-medium transition-colors focus-visible:-outline-offset-2",
+            "min-w-11 shrink-0 scroll-mx-8 whitespace-nowrap border-y-2 px-1 border-transparent text-sm font-medium transition-colors focus-visible:-outline-offset-2",
             statusFilter === tab.value ? "border-b-accent text-ink" : "text-control hover:text-ink"
           )}
         >
@@ -137,7 +137,8 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, filters
       className="relative"
       // Tabbing out closes it, and so does clearing the filters, which moves focus to the collection.
       onBlur={(e) => {
-        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+        // A dialog opened by a shortcut doesn't: it gives focus back here when it closes.
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget) && !e.relatedTarget.closest('[role="dialog"]')) setOpen(false);
       }}
     >
       <button
@@ -158,6 +159,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, filters
       </button>
 
       {open && (
+        // The heights taken off are the header's and this row's, plus a gap at the bottom of the screen.
         <div
           id={panelId}
           className={cn(menuPanelClass, "absolute right-0 top-full z-50 mt-2 max-h-[calc(100dvh-14rem)] w-60 overflow-y-auto md:max-h-[calc(100dvh-10.5rem)]")}
@@ -246,6 +248,9 @@ export function SubNavigation({
         <div className="flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-2 xl:flex">{filters}</div>
           <div className="hidden items-center gap-2 md:flex">
+            <span className="hidden text-xs text-muted lg:inline" aria-hidden>
+              Sort
+            </span>
             {sortSelect}
             <div role="group" aria-label="Layout" className="flex gap-1">
               <LayoutChoices viewMode={viewMode} onViewModeChange={onViewModeChange} iconOnly />
