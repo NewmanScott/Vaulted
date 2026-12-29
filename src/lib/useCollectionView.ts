@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
 import { vaulted, VaultedClientError } from "./vaultedClient";
 import { collectionViewReducer, initialCollectionView, queryOf } from "./collectionView";
 import { queryFromUrl, queryToUrl } from "./collectionUrl";
+import { savedPageSize, savePageSize } from "./savedChoices";
 import type { CatalogTag, CollectionQuery, SortOption, SortOrder, StatusFilter } from "../types";
 
 const SEARCH_DEBOUNCE_MS = 300;
@@ -10,11 +11,12 @@ const LOAD_FAILED = "Your games couldn't be loaded. Try again.";
 /**
  * The collection view: the query the user has chosen and the page of Games it loads.
  * The query starts from the URL and stays in step with it, Back and Forward included.
+ * The page size isn't in the URL: it starts from the one saved in the browser.
  * Loads while `signedIn`; when it stops being, the Games go but the query stays until `loggedOut`.
  */
 export function useCollectionView(signedIn: boolean) {
   const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView, (initial) =>
-    collectionViewReducer(initial, { type: "restored", query: queryFromUrl(window.location.search) })
+    collectionViewReducer({ ...initial, limit: savedPageSize() }, { type: "restored", query: queryFromUrl(window.location.search) })
   );
   const { search, sort, order, status, page, limit, historyEntry } = view;
   const platform = view.platform?.id ?? null;
@@ -114,7 +116,10 @@ export function useCollectionView(signedIn: boolean) {
       filterByPlatform: (platform: CatalogTag | null) => dispatch({ type: "filteredByPlatform", platform }),
       filterByGenre: (genre: CatalogTag | null) => dispatch({ type: "filteredByGenre", genre }),
       clearFilters: () => dispatch({ type: "filtersCleared" }),
-      setPageSize: (limit: number) => dispatch({ type: "pageSizeChanged", limit }),
+      setPageSize: (limit: number) => {
+        savePageSize(limit);
+        dispatch({ type: "pageSizeChanged", limit });
+      },
       goToPage: (page: number) => dispatch({ type: "wentToPage", page }),
       pageEmptied: () => dispatch({ type: "pageEmptied" }),
       loggedOut: () => dispatch({ type: "loggedOut" }),

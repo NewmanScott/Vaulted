@@ -133,7 +133,7 @@ export function collectionViewReducer(state: CollectionViewState, action: Collec
         typing: false,
       };
     case "loggedOut":
-      return { ...initialCollectionView, historyEntry: state.historyEntry };
+      return { ...initialCollectionView, limit: state.limit, historyEntry: state.historyEntry };
     case "sessionEnded": {
       const { choices, games, total, loading, error } = initialCollectionView;
       return { ...state, choices, games, total, loading, error, typing: false };
