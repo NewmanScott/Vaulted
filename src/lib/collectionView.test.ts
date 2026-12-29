@@ -75,7 +75,7 @@ describe("collectionViewReducer", () => {
     expect(state).toMatchObject({ search: "mario", sort: "rating", order: "desc", status: "complete", page: 2 });
   });
 
-  it("logging out resets the view to its initial state", () => {
+  it("logging out resets everything in the view but the page size", () => {
     let state = collectionViewReducer(initialCollectionView, { type: "searched", search: "mario" });
     state = collectionViewReducer(state, { type: "sortedBy", sort: "title", order: "asc" });
     state = collectionViewReducer(state, { type: "filteredByStatus", status: "dropped" });
@@ -96,7 +96,7 @@ describe("collectionViewReducer", () => {
       genre: null,
       choices: { platforms: [], genres: [] },
       page: 1,
-      limit: 12,
+      limit: 96,
       games: [],
       total: 0,
       loading: false,

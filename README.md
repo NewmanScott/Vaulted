@@ -33,6 +33,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 | **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
 | **Search** | Debounced local collection search + IGDB lookup in add flow |
 | **URL** | Search, filters, sort and page live in the URL, so refresh, Back and Forward work |
+| **Saved choices** | Layout and games per page are remembered in the browser |
 | **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
 
 ---
@@ -64,7 +65,7 @@ flowchart LR
   IGDB --> IGDBAPI
 ```
 
-**Request flow:** the React app stores a JWT in `localStorage`, attaches it to API calls via an Axios interceptor, and the Express server validates it before any user-scoped operation. Games are stored with a compound unique index on `(userId, igdbId)` to prevent duplicates per account.
+**Request flow:** the React app stores a JWT in `localStorage` (or in memory when the browser blocks it), attaches it to API calls via an Axios interceptor, and the Express server validates it before any user-scoped operation. Games are stored with a compound unique index on `(userId, igdbId)` to prevent duplicates per account.
 
 ---
 

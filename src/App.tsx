@@ -7,6 +7,7 @@ import { downloadGames, type ExportFormat } from "./lib/collectionExport";
 import { useCollectionView } from "./lib/useCollectionView";
 import { useQuickChanges } from "./lib/useQuickChanges";
 import { getToken, setToken, clearToken } from "./lib/auth";
+import { savedLayout, saveLayout } from "./lib/savedChoices";
 import {
   AuthSession,
   Game,
@@ -46,7 +47,7 @@ const statusLabel = (status: string) => STATUS_OPTIONS.find((option) => option.v
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
   const [authLoading, setAuthLoading] = useState(true);
-  const [viewMode, setViewMode] = useState<ViewMode>("grid");
+  const [viewMode, setViewMode] = useState<ViewMode>(savedLayout);
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
@@ -388,7 +389,10 @@ export default function App() {
 
       <SubNavigation
         viewMode={viewMode}
-        onViewModeChange={setViewMode}
+        onViewModeChange={(mode) => {
+          saveLayout(mode);
+          setViewMode(mode);
+        }}
         sort={sort}
         order={order}
         onSortBy={collection.sortBy}

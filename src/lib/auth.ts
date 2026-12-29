@@ -1,13 +1,15 @@
+import { readStored, store } from "./browserStorage";
+
 const TOKEN_KEY = "vaulted_token";
 
 export function getToken(): string | null {
-  return localStorage.getItem(TOKEN_KEY);
+  return readStored(TOKEN_KEY);
 }
 
 export function setToken(token: string) {
-  localStorage.setItem(TOKEN_KEY, token);
+  store(TOKEN_KEY, token);
 }
 
 export function clearToken() {
-  localStorage.removeItem(TOKEN_KEY);
+  store(TOKEN_KEY, null);
 }

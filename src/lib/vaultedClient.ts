@@ -275,7 +275,7 @@ export type VaultedClient = ReturnType<typeof createVaultedClient>;
 /** Dispatched on `window` when the server ends the session. */
 export const LOGOUT_EVENT = "vaulted:logout";
 
-/** The browser's client: the token lives in localStorage, and an expired session logs out. */
+/** The browser's client: the token is kept in the browser, and an expired session logs out. */
 export const vaulted: VaultedClient = createVaultedClient({
   fetch: (input, init) => window.fetch(input, init),
   getToken,

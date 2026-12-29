@@ -26,6 +26,8 @@ export async function registerAccount(page: Page, username: string, password = T
 
 export async function loginAccount(page: Page, username: string, password = TEST_PASSWORD) {
   await openAuthModal(page);
+  // The dialog reopens on Create Account when that was used last.
+  await page.getByRole("dialog").getByRole("button", { name: "Login" }).first().click();
   await page.locator('input[autocomplete="username"]').fill(username);
   await page.locator('input[autocomplete="current-password"]').fill(password);
   await page.locator("form").getByRole("button", { name: "Login" }).click();
