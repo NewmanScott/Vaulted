@@ -130,6 +130,19 @@ export interface Suggestion {
   hasAnother: boolean;
 }
 
+/** A Catalog title outside the Collection, offered to the player to add. */
+export interface Recommendation extends IGDBGame {
+  /** Why it was picked, ready to show the player. */
+  reason: string;
+}
+
+export interface Recommendations {
+  /** Three, or as many as are left; empty when the player has been shown every one. */
+  titles: Recommendation[];
+  /** False when the player likes nothing yet, so the titles are only highly rated ones. */
+  basedOnTaste: boolean;
+}
+
 /** What the list endpoint answers: one page of a Collection. */
 export interface GamePage {
   games: Game[];

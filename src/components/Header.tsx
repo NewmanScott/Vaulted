@@ -1,4 +1,4 @@
-import { Search, Download, Upload, LogOut, User, BarChart2, Plus, ChevronDown } from "lucide-react";
+import { Search, Download, Upload, LogOut, User, BarChart2, Compass, Plus, ChevronDown } from "lucide-react";
 import type { ExportFormat } from "../lib/collectionExport";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
@@ -11,11 +11,15 @@ interface HeaderProps {
   onLoginClick: () => void;
   onAddClick: () => void;
   onProfileClick: () => void;
+  onRecommendClick: () => void;
   onStatsClick: () => void;
   onExport: (format: ExportFormat) => void;
   onImportClick: () => void;
   onLogout: () => void;
 }
+
+const NAV_BUTTON =
+  "inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white sm:px-3 md:px-2 lg:px-3";
 
 const MENU_ITEM =
   "flex w-full items-center gap-2 min-h-11 px-4 text-left text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white focus-visible:bg-white/5 focus-visible:text-white";
@@ -44,7 +48,7 @@ function UserMenu({
         type="button"
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "group inline-flex min-h-11 items-center gap-2 rounded-full pl-1.5 pr-2 transition-colors sm:pr-3 md:pr-2 lg:pr-3",
+          "group inline-flex min-h-11 items-center gap-2 rounded-full px-1.5 transition-colors sm:pr-2 lg:pr-3",
           open ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
         )}
         aria-label={`Account: ${username}`}
@@ -57,11 +61,11 @@ function UserMenu({
         >
           {username.charAt(0)}
         </span>
-        <span className="hidden max-w-[8rem] truncate text-xs font-bold uppercase tracking-widest sm:block md:hidden lg:block" aria-hidden>
+        <span className="hidden max-w-[8rem] truncate text-xs font-bold uppercase tracking-widest lg:block" aria-hidden>
           {username}
         </span>
         <ChevronDown
-          className={cn("size-3.5 shrink-0 text-subtle transition-transform group-hover:text-white", open && "rotate-180 text-white")}
+          className={cn("hidden size-3.5 shrink-0 text-subtle transition-transform sm:block group-hover:text-white", open && "rotate-180 text-white")}
           aria-hidden
         />
       </button>
@@ -72,7 +76,7 @@ function UserMenu({
             role="menu"
             className="min-w-[9rem] overflow-hidden rounded-xl border border-white/10 bg-raised py-1 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
           >
-            <p className="truncate border-b border-white/5 px-4 pb-2 pt-1.5 text-xs text-subtle sm:hidden md:block lg:hidden">{username}</p>
+            <p className="truncate border-b border-white/5 px-4 pb-2 pt-1.5 text-xs text-subtle lg:hidden">{username}</p>
             <button
               type="button"
               role="menuitem"
@@ -167,6 +171,7 @@ export function Header({
   onLoginClick,
   onAddClick,
   onProfileClick,
+  onRecommendClick,
   onStatsClick,
   onExport,
   onImportClick,
@@ -196,9 +201,19 @@ export function Header({
             <>
               <button
                 type="button"
+                onClick={onRecommendClick}
+                aria-label="Recommend a Game"
+                title="Recommend a Game"
+                className={NAV_BUTTON}
+              >
+                <Compass className="size-4" aria-hidden />
+                <span className="hidden xl:inline">Recommend</span>
+              </button>
+              <button
+                type="button"
                 onClick={onStatsClick}
                 aria-label="Stats"
-                className="inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg px-2 text-xs font-bold uppercase tracking-widest text-muted transition-colors hover:bg-white/5 hover:text-white sm:px-3 md:px-2 lg:px-3"
+                className={NAV_BUTTON}
               >
                 <BarChart2 className="size-4" aria-hidden />
                 <span className="hidden sm:inline md:hidden lg:inline">Stats</span>
@@ -210,10 +225,9 @@ export function Header({
                 aria-label="Add Game"
                 aria-keyshortcuts="a"
                 title="Add Game (A)"
-                className="ml-1 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:ml-2 sm:px-5"
+                className="ml-1 inline-flex min-h-11 min-w-11 items-center justify-center gap-1.5 rounded-lg bg-white text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200 sm:ml-2 sm:px-5"
               >
                 <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
-                <span className="sm:hidden">Add</span>
                 <span className="hidden sm:inline">Add Game</span>
               </button>
             </>

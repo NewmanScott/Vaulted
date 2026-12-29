@@ -13,12 +13,32 @@ export interface CatalogResult {
   platforms: CatalogTag[];
 }
 
+/** A title with what the Catalog's own users and critics make of it. */
+export interface RatedTitle extends CatalogResult {
+  /** From 0 to 100, or null when nobody has rated it. */
+  catalogRating: number | null;
+  ratingCount: number;
+}
+
+export interface SimilarTitle extends RatedTitle {
+  /** Which of the ids asked about it is similar to. */
+  similarTo: number[];
+}
+
+/** A highly rated title has at least this Catalog rating, out of 100, from at least this many ratings. */
+export const HIGH_CATALOG_RATING = 75;
+export const MIN_CATALOG_RATINGS = 50;
+
 /** The external source of game titles that users search when adding a Game. */
 export interface Catalog {
   /** Finds titles matching `query`, which the caller has already trimmed and checked is non-empty. */
   search(query: string): Promise<CatalogResult[]>;
   /** Finds titles by Catalog id, at most MAX_CATALOG_LOOKUP at a time, in any order. Ids the Catalog doesn't have are left out. */
   lookup(igdbIds: readonly number[]): Promise<CatalogResult[]>;
+  /** The highest-rated titles, best first: in any of these Genres, or in every Genre when none is given. */
+  highlyRated(genreIds?: readonly number[]): Promise<RatedTitle[]>;
+  /** Titles the Catalog lists as similar to any of these, each once, in any order. */
+  similarTo(igdbIds: readonly number[]): Promise<SimilarTitle[]>;
 }
 
 /** A Catalog id is a positive whole number. */

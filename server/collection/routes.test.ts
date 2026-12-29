@@ -4,9 +4,9 @@ import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config } from "../../config/env.ts";
-import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
+import { MAX_CATALOG_LOOKUP, type Recommendations } from "../../src/types.ts";
 import { createApp } from "../app.ts";
-import { createFakeCatalog } from "../catalog/fakeCatalog.ts";
+import { CATALOG_FIXTURES, createFakeCatalog } from "../catalog/fakeCatalog.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 
 useTestDatabase();
@@ -22,7 +22,7 @@ const titles = Array.from({ length: MAX_CATALOG_LOOKUP }, (_, i) => ({
 
 let server: Server;
 beforeAll(async () => {
-  const app = createApp({ catalog: createFakeCatalog(titles) });
+  const app = createApp({ catalog: createFakeCatalog([...titles, ...CATALOG_FIXTURES]) });
   await new Promise<void>((resolve) => (server = app.listen(0, resolve)));
 });
 afterAll(() => {
@@ -30,6 +30,7 @@ afterAll(() => {
 });
 
 const token = jwt.sign({ userId: new mongoose.Types.ObjectId().toString() }, config.jwtSecret);
+const otherToken = jwt.sign({ userId: new mongoose.Types.ObjectId().toString() }, config.jwtSecret);
 
 function post(path: string, body: unknown, headers: Record<string, string> = { Authorization: `Bearer ${token}` }) {
   return fetch(`http://localhost:${(server.address() as AddressInfo).port}${path}`, {
@@ -75,4 +76,56 @@ describe("POST /api/igdb/lookup", () => {
       expect((await post("/api/igdb/lookup", { igdbIds })).status).toBe(400);
     }
   );
+});
+
+describe("POST /api/games/recommendations", () => {
+  const recommendations = async (body: unknown = {}, as = token): Promise<Recommendations> => {
+    const response = await post("/api/games/recommendations", body, { Authorization: `Bearer ${as}` });
+    expect(response.status).toBe(200);
+    return response.json();
+  };
+  const addRated = (igdbId: number, rating: number, as = token) =>
+    post(
+      "/api/games/import",
+      { games: [{ igdbId, status: "complete", rating }] },
+      { Authorization: `Bearer ${as}` }
+    );
+  const highlyRated = [2001, 2002, 2003, 2004, 2005, 2006, 2007];
+
+  it("recommends from the player's own Ratings, and nobody else's", async () => {
+    await addRated(1001, 10);
+
+    const mine = await recommendations();
+    expect(mine.basedOnTaste).toBe(true);
+    expect(mine.titles).toHaveLength(3);
+    expect(mine.titles.every(({ igdbId }) => [2001, 2002, 2003, 2007, 2008].includes(igdbId))).toBe(true);
+
+    expect((await recommendations({}, otherToken)).basedOnTaste).toBe(false);
+  });
+
+  it.each(["playing", "complete", "backlog", "dropped"])("leaves out a title that is %s", async (status) => {
+    await post("/api/games/import", { games: [{ igdbId: 2001, status }] });
+
+    const { titles } = await recommendations({ shown: highlyRated.slice(1) });
+
+    expect(titles).toEqual([]);
+  });
+
+  it("repeats nothing already shown, and gives as many as are left", async () => {
+    const { titles } = await recommendations({ shown: highlyRated.slice(0, 5) });
+    expect(titles.map(({ igdbId }) => igdbId).sort()).toEqual([2006, 2007]);
+  });
+
+  it("can give different titles for the same Collection", async () => {
+    const draws = await Promise.all(Array.from({ length: 20 }, () => recommendations()));
+    expect(new Set(draws.map(({ titles }) => titles[0].igdbId)).size).toBeGreaterThan(1);
+  });
+
+  it.each([["x"], [["1"]], [[1.5]]])("refuses anything but Catalog ids as shown", async (shown) => {
+    expect((await post("/api/games/recommendations", { shown })).status).toBe(400);
+  });
+
+  it("needs a session", async () => {
+    expect((await post("/api/games/recommendations", {}, {})).status).toBe(401);
+  });
 });

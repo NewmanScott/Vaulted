@@ -1,6 +1,12 @@
 import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
-import type { CatalogTag } from "../../src/types.ts";
-import type { Catalog, CatalogResult } from "./catalog.ts";
+import { MAX_CATALOG_LOOKUP, type CatalogTag } from "../../src/types.ts";
+import {
+  HIGH_CATALOG_RATING,
+  MIN_CATALOG_RATINGS,
+  type Catalog,
+  type CatalogResult,
+  type RatedTitle,
+} from "./catalog.ts";
 
 /** The slice of an HTTP client the IGDB adapter needs. `axios.post` satisfies it. */
 export type HttpPost = (
@@ -23,7 +29,9 @@ const GAMES_URL = "https://api.igdb.com/v4/games";
 const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 /** IGDB allows four requests per second. */
 const REQUEST_INTERVAL_MS = 250;
-const GAME_FIELDS = "fields name, cover.url, first_release_date, genres.name, platforms.name;";
+const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
+const GAME_FIELDS = `fields ${FIELD_NAMES};`;
+const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
   id: number;
@@ -32,6 +40,9 @@ interface IgdbGame {
   first_release_date?: number;
   genres?: IgdbTag[];
   platforms?: IgdbTag[];
+  total_rating?: number;
+  total_rating_count?: number;
+  similar_games?: number[];
 }
 
 /** A bare id when IGDB can't expand the reference. */
@@ -56,6 +67,14 @@ function toCatalogResult(game: IgdbGame): CatalogResult {
       : null,
     genres: toTags(game.genres),
     platforms: toTags(game.platforms),
+  };
+}
+
+function toRatedTitle(game: IgdbGame): RatedTitle {
+  return {
+    ...toCatalogResult(game),
+    catalogRating: game.total_rating ?? null,
+    ratingCount: game.total_rating_count ?? 0,
   };
 }
 
@@ -96,7 +115,7 @@ export function createIgdbCatalog({
     if (slot > requestedAt) await new Promise((resolve) => setTimeout(resolve, slot - requestedAt));
   }
 
-  async function queryGames(query: string): Promise<CatalogResult[]> {
+  async function queryGames(query: string): Promise<IgdbGame[]> {
     if (!clientId || !clientSecret) {
       throw new Error("IGDB credentials missing");
     }
@@ -105,14 +124,45 @@ export function createIgdbCatalog({
     await requestSlot();
     const { data } = await post(GAMES_URL, query, { headers });
 
-    return (data as IgdbGame[]).map(toCatalogResult);
+    return data as IgdbGame[];
   }
 
   return {
-    search: (query) => queryGames(`search "${escapeIgdbSearch(query)}"; ${GAME_FIELDS} limit 10;`),
+    async search(query) {
+      const games = await queryGames(`search "${escapeIgdbSearch(query)}"; ${GAME_FIELDS} limit 10;`);
+      return games.map(toCatalogResult);
+    },
     async lookup(igdbIds) {
       if (igdbIds.length === 0) return [];
-      return queryGames(`where id = (${igdbIds.join(",")}); ${GAME_FIELDS} limit ${igdbIds.length};`);
+      const games = await queryGames(`where id = (${igdbIds.join(",")}); ${GAME_FIELDS} limit ${igdbIds.length};`);
+      return games.map(toCatalogResult);
+    },
+    async highlyRated(genreIds = []) {
+      const filters = [
+        `total_rating >= ${HIGH_CATALOG_RATING}`,
+        `total_rating_count >= ${MIN_CATALOG_RATINGS}`,
+        // Without these the list fills up with special editions and DLC of the same few titles.
+        "version_parent = null",
+        "parent_game = null",
+        ...(genreIds.length > 0 ? [`genres = (${genreIds.join(",")})`] : []),
+      ];
+      const games = await queryGames(
+        `where ${filters.join(" & ")}; ${RATED_FIELDS} sort total_rating desc; limit ${MAX_CATALOG_LOOKUP};`
+      );
+      return games.map(toRatedTitle);
+    },
+    async similarTo(igdbIds) {
+      if (igdbIds.length === 0) return [];
+      const sources = await queryGames(
+        `where id = (${igdbIds.join(",")}); fields similar_games; limit ${igdbIds.length};`
+      );
+      const ids = [...new Set(sources.flatMap((source) => source.similar_games ?? []))].slice(0, MAX_CATALOG_LOOKUP);
+      if (ids.length === 0) return [];
+      const games = await queryGames(`where id = (${ids.join(",")}); ${RATED_FIELDS} limit ${ids.length};`);
+      return games.map((game) => ({
+        ...toRatedTitle(game),
+        similarTo: sources.filter((source) => source.similar_games?.includes(game.id)).map((source) => source.id),
+      }));
     },
   };
 }
