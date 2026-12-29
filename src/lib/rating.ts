@@ -18,7 +18,7 @@ export function getRatingColor(rating: number): string {
 /** Light red (0/10) → light green (10/10); legible as text on the dark canvas. */
 const RATING_TEXT_RED = { r: 248, g: 113, b: 113 };
 const RATING_TEXT_GREEN = { r: 74, g: 222, b: 128 };
-export const UNRATED_TEXT_COLOR = "rgb(161, 161, 170)";
+export const UNRATED_TEXT_COLOR = "var(--color-muted)";
 
 export function getRatingTextColor(rating: number | null | undefined): string {
   if (!isRated(rating)) return UNRATED_TEXT_COLOR;

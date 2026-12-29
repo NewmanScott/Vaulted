@@ -5,7 +5,7 @@ import { usePanelPlacement } from "../lib/usePanelPlacement";
 import { isRated } from "../lib/rating";
 import { cn } from "../lib/utils";
 import { RatingSelector } from "./RatingSelector";
-import { fieldLabelClass } from "./Modal";
+import { fieldLabelClass, menuPanelClass } from "./controlStyles";
 
 /** Open state for a card's Rating popover. The card holds it, since choosing Complete can open it. */
 export function useRatingPopover() {
@@ -45,8 +45,8 @@ export function RatingPicker({ title, rating, onChange, popover, children }: Rat
         aria-label={`Rating: ${ratingName(rating)}. Change Rating of ${title}`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "group/rating hit-44 -mx-1 inline-flex items-center gap-1 rounded px-1 text-subtle transition-colors hover:text-white",
-          open && "text-white"
+          "hit-44 -mx-1 inline-flex items-center gap-1 rounded-lg px-1 text-muted transition-colors hover:text-ink",
+          open && "text-ink"
         )}
       >
         {children}
@@ -61,9 +61,9 @@ export function RatingPicker({ title, rating, onChange, popover, children }: Rat
             if (e.key === "Tab") setOpen(false);
           }}
           style={style}
-          className="absolute z-40 w-80 rounded-xl border border-white/10 bg-raised p-3 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+          className={cn(menuPanelClass, "absolute z-40 w-80 p-3")}
         >
-          <p id={labelId} className={cn(fieldLabelClass, "mb-2.5")}>
+          <p id={labelId} className={fieldLabelClass}>
             Rating<span className="sr-only"> for {title}</span>
           </p>
           <RatingSelector rating={rating} onChange={onChange} labelledBy={labelId} selectOnArrow={false} />

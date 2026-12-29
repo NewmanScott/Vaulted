@@ -1,18 +1,48 @@
 @import "tailwindcss";
+@import "@fontsource-variable/inter/wght.css";
 
 /*
- * Vaulted palette: dark monochrome. Contrast is measured against surface (#0f0f0f):
- * ink ≈ 18:1, muted ≈ 8:1, subtle ≈ 5.6:1. All pass WCAG AA for small text.
+ * The whole look is defined here. Ink, control, muted, danger and warn pass WCAG AA as text on
+ * canvas, surface and line. Accent, and the Status colors, don't all pass on line.
  */
 @theme {
-  --color-canvas: #0a0a0a;
-  --color-surface: #0f0f0f;
-  --color-raised: #161616;
-  --color-ink: #f4f4f5;
-  --color-muted: #a1a1aa;
-  --color-subtle: #8b8b94;
+  --font-sans: "Inter Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-canvas: #14161b;
+  /* Controls and panels. Dialogs use canvas, so the controls in them stand out. */
+  --color-surface: #1e2128;
+  /* Hairlines, and the fill of a hovered control. */
+  --color-line: #262a33;
+  --color-ink: #eef0f4;
+  --color-control: #c3c8d2;
+  --color-muted: #9aa1ae;
+  /* Primary actions, selected states and focus. */
+  --color-accent: #4f8cff;
+  --color-accent-ink: #07132b;
   --color-danger: #f87171;
   --color-warn: #fbbf24;
+  /* These mark Status only. */
+  --color-playing: #4f8cff;
+  --color-complete: #3fbf7f;
+  --color-backlog: #8b93a3;
+  --color-dropped: #e0655f;
+
+  /* The only text sizes: secondary, body, dialog titles, wordmark and headline figures. */
+  --text-*: initial;
+  --text-xs: 13px;
+  --text-xs--line-height: 1.45;
+  --text-sm: 14px;
+  --text-sm--line-height: 1.45;
+  --text-base: 16px;
+  --text-base--line-height: 1.4;
+  --text-xl: 20px;
+  --text-xl--line-height: 1.4;
+
+  /* lg for controls and covers, xl for dialogs and menus. */
+  --radius-lg: 8px;
+  --radius-xl: 12px;
+
+  --shadow-float: 0 12px 40px rgb(0 0 0 / 0.5);
 }
 
 html,
@@ -26,28 +56,32 @@ body {
   overflow-x: auto;
   background-color: var(--color-canvas);
   color-scheme: dark;
+  font-variant-numeric: tabular-nums;
 }
 
 ::placeholder {
-  color: var(--color-subtle);
+  color: var(--color-muted);
   opacity: 1;
 }
 
-/* One visible focus treatment for keyboard users everywhere. */
-:focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 2px;
-}
+/* In the base layer, so a control whose container clips can pull the ring inside with a utility. */
+@layer base {
+  /* One visible focus treatment for keyboard users everywhere. */
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
 
-input:focus-visible,
-textarea:focus-visible,
-select:focus-visible {
-  outline-color: rgb(255 255 255 / 0.55);
-  outline-offset: 0;
-}
+  input:focus-visible,
+  textarea:focus-visible,
+  select:focus-visible {
+    outline-offset: 0;
+  }
 
-[tabindex="-1"]:focus-visible {
-  outline: none;
+  /* Containers focused by script. Buttons with tabindex -1 are menu items and radios, which need the ring. */
+  [tabindex="-1"]:not(button):focus-visible {
+    outline: none;
+  }
 }
 
 select option {

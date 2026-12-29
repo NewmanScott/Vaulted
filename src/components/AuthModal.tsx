@@ -1,6 +1,7 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, type FormEvent } from "react";
 import { cn } from "../lib/utils";
+import { fieldInputClass, fieldLabelClass, primaryButtonClass } from "./controlStyles";
 import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
 import {
   AUTH_ERRORS,
@@ -10,12 +11,7 @@ import {
 
 type AuthMode = "login" | "register";
 
-const labelClass = "mb-1.5 block text-xs font-medium text-muted";
-
-const inputClass =
-  "w-full rounded-lg border border-white/10 bg-white/[0.03] px-3.5 py-2.5 text-sm text-ink transition-colors hover:border-white/20 focus:border-white/40";
-
-const hintClass = "mt-1.5 text-xs text-subtle";
+const hintClass = "mt-1.5 text-xs text-muted";
 
 interface AuthModalProps {
   isOpen: boolean;
@@ -77,18 +73,18 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
   };
   const tabClass = (active: boolean) =>
     cn(
-      "-mb-px min-h-11 border-b-2 text-sm font-medium transition-colors",
-      active ? "border-white text-ink" : "border-transparent text-muted hover:text-ink"
+      "-mb-px min-h-11 min-w-11 border-b-2 text-sm font-medium transition-colors",
+      active ? "border-accent text-ink" : "border-transparent text-muted hover:text-ink"
     );
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-md">
       <div className="flex items-center justify-between gap-4 px-6 pt-5">
-        <ModalTitle className="text-base font-semibold normal-case tracking-normal text-ink">Your Account</ModalTitle>
+        <ModalTitle>Your account</ModalTitle>
         <ModalCloseButton onClose={onClose} />
       </div>
 
-      <div className="mt-3 flex gap-6 border-b border-white/5 px-6">
+      <div className="mt-3 flex gap-6 border-b border-line px-6">
         <button
           type="button"
           aria-pressed={mode === "login"}
@@ -103,13 +99,13 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
           onClick={() => switchMode("register")}
           className={tabClass(mode === "register")}
         >
-          Create Account
+          Create account
         </button>
       </div>
 
       <form onSubmit={handleSubmit} noValidate className="space-y-5 px-6 py-6">
         <div>
-          <label htmlFor={usernameId} className={labelClass}>
+          <label htmlFor={usernameId} className={fieldLabelClass}>
             Username
           </label>
           <input
@@ -127,12 +123,12 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
             maxLength={24}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            className={inputClass}
+            className={fieldInputClass}
           />
           {mode === "register" && <p className={hintClass}>3–24 letters, numbers or underscores.</p>}
         </div>
         <div>
-          <label htmlFor={passwordId} className={labelClass}>
+          <label htmlFor={passwordId} className={fieldLabelClass}>
             Password
           </label>
           <input
@@ -146,7 +142,7 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             aria-invalid={error ? true : undefined}
             aria-describedby={error ? errorId : undefined}
-            className={inputClass}
+            className={fieldInputClass}
           />
           {mode === "register" && <p className={hintClass}>At least 6 characters.</p>}
         </div>
@@ -160,9 +156,9 @@ export function AuthModal({ isOpen, onClose, onLogin, onRegister }: AuthModalPro
         <button
           type="submit"
           disabled={submitting}
-          className="min-h-11 w-full rounded-lg bg-white px-5 text-sm font-semibold text-black transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:bg-white/60"
+          className={cn(primaryButtonClass, "w-full")}
         >
-          {submitting ? "Please wait…" : mode === "login" ? "Login" : "Create Account"}
+          {submitting ? "Please wait…" : mode === "login" ? "Login" : "Create account"}
         </button>
       </form>
     </Modal>

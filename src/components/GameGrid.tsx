@@ -3,6 +3,7 @@ import { Game, GameChanges, StatusFilter, ViewMode } from "../types";
 import type { QuickChangeOptions } from "../lib/useQuickChanges";
 import { STATUS_FILTERS } from "../lib/gameStatus";
 import { GameCard } from "./GameCard";
+import { primaryButtonClass } from "./controlStyles";
 import { cn } from "../lib/utils";
 
 interface GameGridProps {
@@ -22,8 +23,7 @@ interface GameGridProps {
   onAddClick: () => void;
 }
 
-const emptyActionClass =
-  "mt-6 inline-flex min-h-11 items-center gap-1.5 rounded-lg bg-white px-5 text-xs font-bold uppercase tracking-widest text-black transition-colors hover:bg-gray-200";
+const emptyActionClass = cn(primaryButtonClass, "mt-6");
 
 function emptyMessage({
   isLoggedIn,
@@ -69,7 +69,7 @@ export function GameGrid({
 }: GameGridProps) {
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-32 text-subtle" role="status">
+      <div className="flex flex-col items-center justify-center gap-3 py-32 text-muted" role="status">
         <Loader2 className="size-8 animate-spin" aria-hidden />
         <p className="text-xs">Loading your games…</p>
       </div>
@@ -79,10 +79,10 @@ export function GameGrid({
   if (!games || games.length === 0) {
     const { title, hint, canAdd } = emptyMessage({ isLoggedIn, search, statusFilter, isFiltered });
     return (
-      <div className="flex flex-col items-center rounded-xl border border-dashed border-white/15 px-6 py-20 text-center sm:py-28">
-        <Library className="size-6 text-subtle" strokeWidth={1.75} aria-hidden />
-        <p className="mt-4 text-[15px] font-semibold text-ink">{title}</p>
-        <p className="mt-1.5 max-w-xs text-[13px] leading-relaxed text-subtle">{hint}</p>
+      <div className="flex flex-col items-center rounded-lg border border-dashed border-line px-6 py-20 text-center sm:py-28">
+        <Library className="size-6 text-muted" strokeWidth={1.75} aria-hidden />
+        <p className="mt-4 text-sm font-semibold text-ink">{title}</p>
+        <p className="mt-1.5 max-w-xs text-xs leading-relaxed text-muted">{hint}</p>
         {isLoggedIn && isFiltered && (
           <button type="button" onClick={onClearFilters} className={emptyActionClass}>
             Clear filters
@@ -94,7 +94,7 @@ export function GameGrid({
             onClick={onAddClick}
             className={emptyActionClass}
           >
-            <Plus className="size-3.5" strokeWidth={2.75} aria-hidden />
+            <Plus className="size-4" strokeWidth={2.75} aria-hidden />
             Add your first Game
           </button>
         )}

@@ -5,6 +5,7 @@ import { usePopover } from "../lib/usePopover";
 import { PAGE_SIZES, ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
 import { SORT_CHOICES } from "../lib/collectionUrl";
 import { STATUS_FILTERS } from "../lib/gameStatus";
+import { choiceClass, fieldLabelClass, menuPanelClass, secondaryButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 
 interface SubNavigationProps {
@@ -70,7 +71,7 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
   }, [statusFilter, ref]);
 
   return (
-    <div className="min-w-0 rounded-lg border border-white/10 bg-white/5 p-0.5 md:shrink-0">
+    <div className="min-w-0 rounded-lg border border-line bg-surface p-0.5 md:shrink-0">
       <div
         ref={ref}
         className="no-scrollbar flex items-center gap-0.5 overflow-x-auto"
@@ -87,8 +88,11 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
             title={`${tab.label} (${index + 1})`}
             onClick={() => onFilterByStatus(tab.value)}
             className={cn(
-              "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-md px-3 text-xs font-semibold transition-colors",
-              statusFilter === tab.value ? "bg-white/10 text-white" : "text-muted hover:text-white"
+              // The row clips its overflow, so the focus ring goes inside.
+              "inline-flex min-h-11 shrink-0 items-center whitespace-nowrap rounded-lg px-3 text-sm font-medium transition-colors focus-visible:-outline-offset-2",
+              statusFilter === tab.value
+                ? "bg-accent text-accent-ink focus-visible:outline-accent-ink"
+                : "text-control hover:text-ink"
             )}
           >
             {tab.label}
@@ -98,9 +102,6 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
     </div>
   );
 }
-
-const OPTION =
-  "flex min-h-11 w-full items-center gap-2.5 rounded-md px-3 text-left text-xs font-semibold transition-colors";
 
 type ViewMenuProps = Pick<SubNavigationProps, "viewMode" | "onViewModeChange" | "limit" | "onPageSizeChange"> & {
   sortValue: string;
@@ -121,25 +122,20 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
         onClick={() => setOpen((isOpen) => !isOpen)}
         aria-expanded={open}
         aria-controls={panelId}
-        className={cn(
-          "inline-flex min-h-12 min-w-12 items-center justify-center gap-2 rounded-lg border px-3 text-xs font-bold uppercase tracking-widest transition-colors",
-          open
-            ? "border-white/20 bg-white/10 text-white"
-            : "border-white/10 bg-white/5 text-ink/85 hover:border-white/20 hover:bg-white/[0.07] hover:text-white"
-        )}
+        className={cn(secondaryButtonClass, "min-w-11 px-3", open && "bg-line text-ink")}
       >
-        <SlidersHorizontal className="size-3.5" aria-hidden />
+        <SlidersHorizontal className="size-4" aria-hidden />
         <span className="sr-only sm:not-sr-only">View</span>
       </button>
 
       {open && (
         <div
           id={panelId}
-          className="absolute right-0 top-full z-50 mt-2 w-60 rounded-xl border border-white/10 bg-raised p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+          className={cn(menuPanelClass, "absolute right-0 top-full z-50 mt-2 w-60")}
         >
           {/* Below md the Sort select is hidden, so Sort lives here. */}
           <div className="mb-2 md:hidden">
-            <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-subtle" id={`${panelId}-sort`}>
+            <p className={cn(fieldLabelClass, "px-3 pt-2")} id={`${panelId}-sort`}>
               Sort
             </p>
             <div role="group" aria-labelledby={`${panelId}-sort`} className="grid grid-cols-2 gap-1">
@@ -149,10 +145,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
                   type="button"
                   aria-pressed={sortValue === option.value}
                   onClick={() => onSortChange(option.value)}
-                  className={cn(
-                    OPTION,
-                    sortValue === option.value ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
-                  )}
+                  className={cn(choiceClass(sortValue === option.value), "justify-start")}
                 >
                   {option.label}
                 </button>
@@ -160,7 +153,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
             </div>
           </div>
 
-          <p className="px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-subtle" id={`${panelId}-layout`}>
+          <p className={cn(fieldLabelClass, "px-3 pt-2")} id={`${panelId}-layout`}>
             Layout
           </p>
           <div role="group" aria-labelledby={`${panelId}-layout`} className="grid grid-cols-2 gap-1">
@@ -170,10 +163,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
                 type="button"
                 aria-pressed={viewMode === value}
                 onClick={() => onViewModeChange(value)}
-                className={cn(
-                  OPTION,
-                  viewMode === value ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
-                )}
+                className={cn(choiceClass(viewMode === value), "justify-start")}
               >
                 <Icon className="size-4" aria-hidden />
                 {label}
@@ -181,7 +171,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
             ))}
           </div>
 
-          <p className="mt-2 px-3 pb-1 pt-2 text-[10px] font-bold uppercase tracking-[0.2em] text-subtle" id={`${panelId}-size`}>
+          <p className={cn(fieldLabelClass, "mt-2 px-3 pt-2")} id={`${panelId}-size`}>
             Games per page
           </p>
           <div role="group" aria-labelledby={`${panelId}-size`} className="grid grid-cols-3 gap-1">
@@ -191,27 +181,23 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
                 type="button"
                 aria-pressed={limit === size}
                 onClick={() => onPageSizeChange(size)}
-                className={cn(
-                  OPTION,
-                  "justify-center tabular-nums",
-                  limit === size ? "bg-white/10 text-white" : "text-muted hover:bg-white/5 hover:text-white"
-                )}
+                className={choiceClass(limit === size)}
               >
                 {size}
               </button>
             ))}
           </div>
 
-          <div className="mt-2 hidden border-t border-white/5 px-3 pb-1.5 pt-3 [@media(hover:hover)]:block">
-            <p className="pb-2 text-[10px] font-bold uppercase tracking-[0.2em] text-subtle">Shortcuts</p>
+          <div className="mt-2 hidden border-t border-line px-3 pb-1.5 pt-3 [@media(hover:hover)]:block">
+            <p className={fieldLabelClass}>Shortcuts</p>
             <dl className="grid grid-cols-[auto_1fr] items-center gap-x-3 gap-y-1.5 text-xs text-muted">
               {SHORTCUTS.map(({ keys, action }) => (
                 <div key={action} className="contents">
                   <dt className="flex items-center gap-1">
                     {keys.map((key, i) => (
                       <span key={key} className="flex items-center gap-1">
-                        {i > 0 && <span className="text-subtle">–</span>}
-                        <kbd className="min-w-5 rounded border border-white/15 px-1.5 text-center font-sans leading-5 text-ink">{key}</kbd>
+                        {i > 0 && <span>–</span>}
+                        <kbd className="min-w-5 rounded-lg border border-line px-1.5 text-center font-sans leading-5 text-ink">{key}</kbd>
                       </span>
                     ))}
                   </dt>
@@ -244,13 +230,13 @@ export function SubNavigation({
   };
 
   return (
-    <div className="border-b border-white/5 bg-canvas">
+    <div className="border-b border-line bg-canvas">
       <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
         <div className="flex items-center justify-between gap-2 py-3 md:gap-4">
           <StatusFilters statusFilter={statusFilter} onFilterByStatus={onFilterByStatus} />
 
           <div className="flex shrink-0 items-center gap-2">
-            <span className="hidden text-xs text-subtle lg:inline">Sort</span>
+            <span className="hidden text-xs text-muted lg:inline">Sort</span>
             <NavSelect
               ariaLabel="Sort collection"
               value={sortValue}

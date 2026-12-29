@@ -1,5 +1,6 @@
 import { Game } from "../types";
-import { Modal, ModalTitle, secondaryButtonClass } from "./Modal";
+import { destructiveButtonClass, secondaryButtonClass } from "./controlStyles";
+import { Modal, ModalTitle } from "./Modal";
 
 interface RemoveGameModalProps {
   game: Game | null;
@@ -19,9 +20,7 @@ export function RemoveGameModal({ game, onClose, onConfirm }: RemoveGameModalPro
     <Modal isOpen={game !== null} onClose={onClose} className="max-w-sm">
       <div className="space-y-6 p-6 sm:p-8">
         <div className="space-y-2">
-          <ModalTitle className="text-base normal-case tracking-tight text-white">
-            Remove {game?.title}?
-          </ModalTitle>
+          <ModalTitle>Remove {game?.title}?</ModalTitle>
           <p className="text-sm text-muted">Its rating, status and notes go with it. You can undo for a few seconds.</p>
         </div>
         {/* Cancel comes first in reading order, so on a phone, where the buttons stack, the safe choice is on top. */}
@@ -29,11 +28,7 @@ export function RemoveGameModal({ game, onClose, onConfirm }: RemoveGameModalPro
           <button type="button" data-autofocus onClick={onClose} className={secondaryButtonClass}>
             Cancel
           </button>
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="inline-flex min-h-11 items-center justify-center rounded-full bg-danger px-5 text-xs font-black uppercase tracking-widest text-black transition-colors hover:bg-red-300"
-          >
+          <button type="button" onClick={handleRemove} className={destructiveButtonClass}>
             Remove
           </button>
         </div>

@@ -88,7 +88,8 @@ test.describe("Saved layout and page size", () => {
     await expect(page.getByText("Your collection is empty.")).toBeVisible();
 
     await expectChosen(page, "List", 12);
-    expect(new Set(sizes)).toEqual(new Set(["12"]));
+    // The empty message shows before the first load begins, so wait for its request.
+    await expect.poll(() => [...new Set(sizes)]).toEqual(["12"]);
   });
 
   test("with storage blocked, a player can log in, add a Game and change both choices until a reload", async ({ page }) => {

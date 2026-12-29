@@ -5,6 +5,7 @@ import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { usePopover } from "../lib/usePopover";
 import { usePanelPlacement } from "../lib/usePanelPlacement";
 import { cn } from "../lib/utils";
+import { menuItemClass, menuPanelClass } from "./controlStyles";
 
 interface StatusMenuProps {
   title: string;
@@ -63,8 +64,8 @@ export function StatusMenu({ title, status, onChange }: StatusMenuProps) {
         aria-label={`Status: ${label}. Change Status of ${title}`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "hit-44 -mx-1 inline-flex items-center gap-0.5 rounded px-1 transition-colors hover:text-white",
-          open && "text-white"
+          "hit-44 -mx-1 inline-flex items-center gap-0.5 rounded-lg px-1 transition-colors hover:text-ink",
+          open && "text-ink"
         )}
       >
         {label}
@@ -77,7 +78,7 @@ export function StatusMenu({ title, status, onChange }: StatusMenuProps) {
           aria-label={`Status of ${title}`}
           onKeyDown={handleKeyDown}
           style={style}
-          className="absolute z-40 w-44 rounded-xl border border-white/10 bg-raised p-1.5 shadow-[0_8px_32px_rgba(0,0,0,0.6)]"
+          className={cn(menuPanelClass, "absolute z-40 w-44")}
         >
           {STATUS_OPTIONS.map((option, index) => {
             const checked = option.value === status;
@@ -92,13 +93,10 @@ export function StatusMenu({ title, status, onChange }: StatusMenuProps) {
                 aria-checked={checked}
                 tabIndex={-1}
                 onClick={() => pick(option.value)}
-                className={cn(
-                  "flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-xs font-bold uppercase tracking-widest transition-colors",
-                  checked ? "text-white" : "text-muted hover:bg-white/5 hover:text-white focus-visible:bg-white/5"
-                )}
+                className={cn(menuItemClass, "justify-between", checked && "text-ink")}
               >
                 {option.label}
-                {checked && <Check className="size-3.5" strokeWidth={2.75} aria-hidden />}
+                {checked && <Check className="size-4 text-accent" strokeWidth={2.75} aria-hidden />}
               </button>
             );
           })}

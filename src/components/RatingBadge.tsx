@@ -11,8 +11,7 @@ export function RatingBadge({ rating, className }: RatingBadgeProps) {
   return (
     <span
       className={cn(
-        "rounded px-2 py-0.5 text-[10px] font-black tabular-nums text-white shadow-lg",
-        !isRated(rating) && "uppercase tracking-wide",
+        "rounded-lg px-2 py-0.5 text-xs font-semibold text-ink",
         className,
       )}
       style={{ backgroundColor: isRated(rating) ? getRatingColor(rating) : UNRATED_COLOR }}

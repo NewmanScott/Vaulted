@@ -23,14 +23,15 @@ import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
 import {
+  destructiveButtonClass,
   fieldInputClass,
   fieldLabelClass,
-  FormError,
-  Modal,
-  ModalHeader,
+  menuItemClass,
   primaryButtonClass,
   secondaryButtonClass,
-} from "./Modal";
+} from "./controlStyles";
+import { FormError, Modal, ModalHeader } from "./Modal";
+import { NavSelect } from "./NavSelect";
 
 interface ImportModalProps {
   onClose: () => void;
@@ -64,8 +65,6 @@ const messageOf = (error: unknown, fallback: string) =>
   error instanceof VaultedClientError || error instanceof ImportFileError ? error.message : fallback;
 
 const plural = (count: number, one: string, many = `${one}s`) => `${count.toLocaleString("en")} ${count === 1 ? one : many}`;
-
-const compactButtonClass = cn(secondaryButtonClass, "rounded-lg px-4");
 
 /** Picks a CSV file, matches its rows to the Catalog, has the player review them, and only then saves. */
 export function ImportModal({ onClose, onImported }: ImportModalProps) {
@@ -232,36 +231,36 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
 
   const progressBar = (label: string, note: string) => (
     <div className="space-y-4 py-10 text-center">
-      <p className="text-sm font-bold text-ink">{label}</p>
-      <progress aria-label={label} value={progress.done} max={progress.total} className="h-2 w-full max-w-sm accent-white" />
-      <p className="text-xs text-muted tabular-nums">
+      <p className="text-sm font-semibold text-ink">{label}</p>
+      <progress aria-label={label} value={progress.done} max={progress.total} className="h-2 w-full max-w-sm accent-accent" />
+      <p className="text-xs text-muted">
         {progress.done.toLocaleString("en")} of {progress.total.toLocaleString("en")}
       </p>
-      <p className="text-xs text-subtle">{note}</p>
+      <p className="text-xs text-muted">{note}</p>
     </div>
   );
 
   const footer: Record<typeof step, ReactNode> = {
     pick: (
-      <button type="button" onClick={onClose} className={compactButtonClass}>
+      <button type="button" onClick={onClose} className={secondaryButtonClass}>
         Cancel
       </button>
     ),
     matching: (
-      <button type="button" onClick={cancelMatching} className={compactButtonClass}>
+      <button type="button" onClick={cancelMatching} className={secondaryButtonClass}>
         Cancel matching
       </button>
     ),
     review: (
       <>
-        <button type="button" onClick={requestClose} className={compactButtonClass}>
+        <button type="button" onClick={requestClose} className={secondaryButtonClass}>
           Cancel
         </button>
         <button
           type="button"
           onClick={() => void save()}
           disabled={toImport.length === 0}
-          className={cn(primaryButtonClass, "rounded-lg")}
+          className={primaryButtonClass}
         >
           Import {plural(toImport.length, "Game")}
         </button>
@@ -269,7 +268,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
     ),
     saving: null,
     done: (
-      <button type="button" onClick={onClose} className={cn(primaryButtonClass, "rounded-lg")}>
+      <button type="button" onClick={onClose} className={primaryButtonClass}>
         Done
       </button>
     ),
@@ -277,7 +276,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
 
   return (
     <Modal isOpen onClose={requestClose} className="flex max-h-[90vh] max-w-3xl flex-col">
-      <ModalHeader onClose={requestClose} className="mb-0 shrink-0 border-b border-white/5 px-5 py-4 sm:px-8">
+      <ModalHeader onClose={requestClose} className="mb-0 shrink-0 border-b border-line px-5 py-4 sm:px-8">
         Import Games
       </ModalHeader>
 
@@ -306,7 +305,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                 }}
                 className={cn(
                   fieldInputClass,
-                  "cursor-pointer file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-white file:px-4 file:text-xs file:font-bold file:text-black"
+                  "cursor-pointer file:mr-4 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-0 file:bg-accent file:px-4 file:text-sm file:font-semibold file:text-accent-ink"
                 )}
               />
             </div>
@@ -320,14 +319,14 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
         {step === "review" && (
           <div className="space-y-5">
             {(error || counts.unchecked > 0) && (
-              <div className="flex flex-col gap-3 rounded-xl border border-danger/30 bg-danger/10 p-4 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 rounded-lg border border-danger/30 bg-danger/10 p-4 sm:flex-row sm:items-center">
                 <div className="flex-1">
                   <FormError>
                     {counts.unchecked > 0 && `${plural(counts.unchecked, "row")} not checked yet. `}
                     {error}
                   </FormError>
                 </div>
-                <button type="button" onClick={() => void match(rows, { retry: true })} className={compactButtonClass}>
+                <button type="button" onClick={() => void match(rows, { retry: true })} className={secondaryButtonClass}>
                   Try again
                 </button>
               </div>
@@ -347,20 +346,16 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
               <label htmlFor={`${fileId}-show`} className={fieldLabelClass}>
                 Show
               </label>
-              <select
+              <NavSelect
                 id={`${fileId}-show`}
                 value={filter}
-                onChange={(e) => applyFilter(e.target.value as RowFilter)}
-                className={cn(fieldInputClass, "[color-scheme:dark]")}
-              >
-                <option value="all">All rows ({counts.all})</option>
-                <option value="problems">Invalid values ({counts.problems})</option>
-                {ROW_STATES.map((state) => (
-                  <option key={state} value={state}>
-                    {STATE_LABELS[state]} ({counts[state]})
-                  </option>
-                ))}
-              </select>
+                onChange={(value) => applyFilter(value as RowFilter)}
+                options={[
+                  { value: "all", label: `All rows (${counts.all})` },
+                  { value: "problems", label: `Invalid values (${counts.problems})` },
+                  ...ROW_STATES.map((state) => ({ value: state, label: `${STATE_LABELS[state]} (${counts[state]})` })),
+                ]}
+              />
             </div>
 
             <ul ref={listRef} tabIndex={-1} aria-label="Rows in the file" className="space-y-3 outline-none">
@@ -373,21 +368,21 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                 />
               ))}
             </ul>
-            {shown.length === 0 && <p className="py-6 text-center text-sm text-subtle">No rows like this.</p>}
+            {shown.length === 0 && <p className="py-6 text-center text-sm text-muted">No rows like this.</p>}
 
             {pages > 1 && (
               <nav aria-label="Pages of rows" className="flex items-center justify-between gap-3">
-                <button type="button" disabled={page === 0} onClick={() => goToPage(page - 1)} className={compactButtonClass}>
+                <button type="button" disabled={page === 0} onClick={() => goToPage(page - 1)} className={secondaryButtonClass}>
                   Previous
                 </button>
-                <p className="text-xs text-muted tabular-nums">
+                <p className="text-xs text-muted">
                   Page {page + 1} of {pages}
                 </p>
                 <button
                   type="button"
                   disabled={page === pages - 1}
                   onClick={() => goToPage(page + 1)}
-                  className={compactButtonClass}
+                  className={secondaryButtonClass}
                 >
                   Next
                 </button>
@@ -406,9 +401,9 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                   ["Failed", outcome.failures.length],
                 ] as const
               ).map(([label, count]) => (
-                <div key={label} className="flex flex-col-reverse rounded-xl border border-white/10 bg-white/5 p-4">
+                <div key={label} className="flex flex-col-reverse rounded-lg border border-line bg-surface p-4">
                   <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="text-2xl font-bold tabular-nums text-ink">{count.toLocaleString("en")}</dd>
+                  <dd className="text-xl font-semibold text-ink">{count.toLocaleString("en")}</dd>
                 </div>
               ))}
             </dl>
@@ -418,12 +413,12 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                 <ul aria-label="Failed" className="space-y-2 text-sm">
                   {outcome.failures.slice(0, ROWS_PER_PAGE).map(({ title, error: reason }, index) => (
                     <li key={index} className="break-words text-muted">
-                      <span className="font-bold text-ink">{title}</span>: {reason}
+                      <span className="font-semibold text-ink">{title}</span>: {reason}
                     </li>
                   ))}
                 </ul>
                 {outcome.failures.length > ROWS_PER_PAGE && (
-                  <p className="text-xs text-subtle">And {plural(outcome.failures.length - ROWS_PER_PAGE, "more", "more")}.</p>
+                  <p className="text-xs text-muted">And {plural(outcome.failures.length - ROWS_PER_PAGE, "more", "more")}.</p>
                 )}
               </>
             )}
@@ -435,9 +430,9 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
         <div
           role="group"
           aria-labelledby={`${fileId}-leave`}
-          className="flex shrink-0 flex-col gap-3 border-t border-white/5 px-5 py-4 sm:flex-row sm:items-center sm:px-8"
+          className="flex shrink-0 flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:px-8"
         >
-          <p id={`${fileId}-leave`} className="flex-1 text-sm font-bold text-ink">
+          <p id={`${fileId}-leave`} className="flex-1 text-sm font-semibold text-ink">
             Leave this import?
             <span className="block text-xs font-normal text-muted">Nothing has been saved, and your choices will be lost.</span>
           </p>
@@ -446,14 +441,14 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
               ref={keepRef}
               type="button"
               onClick={keepGoing}
-              className={cn(primaryButtonClass, "flex-1 rounded-lg sm:flex-none")}
+              className={cn(primaryButtonClass, "flex-1 sm:flex-none")}
             >
               Keep going
             </button>
             <button
               type="button"
               onClick={onClose}
-              className={cn(compactButtonClass, "flex-1 text-danger hover:border-danger/40 hover:text-danger sm:flex-none")}
+              className={cn(destructiveButtonClass, "flex-1 sm:flex-none")}
             >
               Leave
             </button>
@@ -461,7 +456,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
         </div>
       ) : (
         footer[step] && (
-          <div className="flex shrink-0 justify-end gap-3 border-t border-white/5 px-5 py-4 sm:px-8">{footer[step]}</div>
+          <div className="flex shrink-0 justify-end gap-3 border-t border-line px-5 py-4 sm:px-8">{footer[step]}</div>
         )
       )}
     </Modal>
@@ -491,14 +486,14 @@ function ReviewRow({
   const fields = [...new Set([...Object.keys(problems), ...Object.keys(row.edits)])] as ImportField[];
 
   return (
-    <li className="rounded-xl border border-white/10 bg-white/[0.02] p-4">
+    <li className="rounded-lg border border-line p-4">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-start">
         <div className="min-w-0 flex-1 space-y-1">
-          <h3 className="break-words text-sm font-bold text-ink">
-            <span className="font-normal text-subtle tabular-nums">Row {row.number} · </span>
+          <h3 className="break-words text-sm font-semibold text-ink">
+            <span className="font-normal text-muted">Row {row.number} · </span>
             {fileTitle}
           </h3>
-          <p className={cn("text-xs font-bold", STATE_COLORS[state] ?? "text-muted")}>
+          <p className={cn("text-xs font-semibold", STATE_COLORS[state] ?? "text-muted")}>
             {STATE_LABELS[state]}
             {state === "repeat" && ` (same as row ${repeatOf})`}
           </p>
@@ -515,7 +510,7 @@ function ReviewRow({
             aria-expanded={choosing}
             aria-label={`${row.match ? "Change" : "Choose"} match for ${name}`}
             onClick={() => setChoosing(!choosing)}
-            className={compactButtonClass}
+            className={secondaryButtonClass}
           >
             {row.match ? "Change" : "Choose"}
           </button>
@@ -523,7 +518,7 @@ function ReviewRow({
             type="button"
             aria-label={`${row.skipped ? "Include" : "Skip"} ${name}`}
             onClick={() => onChange({ skipped: !row.skipped })}
-            className={compactButtonClass}
+            className={secondaryButtonClass}
           >
             {row.skipped ? "Include" : "Skip"}
           </button>
@@ -543,7 +538,7 @@ function ReviewRow({
       )}
 
       {fields.length > 0 && (
-        <div className="mt-4 space-y-3 border-t border-white/5 pt-4">
+        <div className="mt-4 space-y-3 border-t border-line pt-4">
           {fields.map((field) => (
             <div key={field} className="space-y-2">
               {problems[field] && (
@@ -579,7 +574,6 @@ function FieldEditor({
   onEdit: (text: string) => void;
 }) {
   const edited = row.edits[field] ?? "";
-  const className = cn(fieldInputClass, "[color-scheme:dark]");
 
   if (field === "notes") {
     const text = row.edits.notes ?? row.cells.notes ?? "";
@@ -590,9 +584,9 @@ function FieldEditor({
           rows={4}
           value={text}
           onChange={(e) => onEdit(e.target.value)}
-          className={className}
+          className={fieldInputClass}
         />
-        <p className={cn("text-xs tabular-nums", text.length > NOTES_MAX_LENGTH ? "text-warn" : "text-subtle")}>
+        <p className={cn("text-xs", text.length > NOTES_MAX_LENGTH ? "text-warn" : "text-muted")}>
           {text.length}/{NOTES_MAX_LENGTH}
         </p>
       </>
@@ -606,7 +600,7 @@ function FieldEditor({
         aria-label={label}
         value={row.edits[field] ?? (isCalendarDay(row.cells[field]) ? row.cells[field] : "")}
         onChange={(e) => onEdit(e.target.value)}
-        className={className}
+        className={fieldInputClass}
       />
     );
   }
@@ -619,7 +613,7 @@ function FieldEditor({
         value={isTimestamp(edited) ? localToday(new Date(edited)) : ""}
         // Midday where the player is, so it reads as that day.
         onChange={(e) => onEdit(e.target.value && new Date(`${e.target.value}T12:00`).toISOString())}
-        className={className}
+        className={fieldInputClass}
       />
     );
   }
@@ -635,14 +629,12 @@ function FieldEditor({
   const select = options[field];
   if (!select) return null;
   return (
-    <select aria-label={label} value={edited} onChange={(e) => onEdit(e.target.value)} className={className}>
-      <option value="">{select.empty}</option>
-      {select.choices.map(({ value, label: text }) => (
-        <option key={value} value={value}>
-          {text}
-        </option>
-      ))}
-    </select>
+    <NavSelect
+      ariaLabel={label}
+      value={edited}
+      onChange={onEdit}
+      options={[{ value: "", label: select.empty }, ...select.choices]}
+    />
   );
 }
 
@@ -681,7 +673,7 @@ function MatchPicker({
   };
 
   return (
-    <div className="mt-4 space-y-3 border-t border-white/5 pt-4">
+    <div className="mt-4 space-y-3 border-t border-line pt-4">
       <form onSubmit={(e) => void search(e)} className="flex gap-2">
         <input
           type="search"
@@ -690,12 +682,12 @@ function MatchPicker({
           onChange={(e) => setQuery(e.target.value)}
           className={cn(fieldInputClass, "min-w-0")}
         />
-        <button type="submit" aria-disabled={searching} className={compactButtonClass}>
+        <button type="submit" aria-disabled={searching} className={secondaryButtonClass}>
           {searching ? "Searching…" : "Search"}
         </button>
       </form>
       {error && <FormError>{error}</FormError>}
-      <p role="status" className="text-xs text-subtle">
+      <p role="status" className="text-xs text-muted">
         {!searching && searched && (results.length > 0 ? plural(results.length, "title") : "No titles found. Try another search.")}
       </p>
       <ul className="space-y-1">
@@ -705,10 +697,10 @@ function MatchPicker({
               type="button"
               aria-pressed={row.match?.igdbId === result.igdbId}
               onClick={() => onPick(result)}
-              className="flex min-h-11 w-full items-center justify-between gap-3 rounded-lg px-3 text-left text-sm text-ink transition-colors hover:bg-white/5 aria-pressed:bg-white/10"
+              className={cn(menuItemClass, "justify-between aria-pressed:bg-accent aria-pressed:text-accent-ink aria-pressed:*:text-accent-ink")}
             >
               <span className="min-w-0 break-words">{result.title}</span>
-              <span className="shrink-0 text-xs text-subtle tabular-nums">{formatReleaseYear(result.releaseYear)}</span>
+              <span className="shrink-0 text-xs text-muted">{formatReleaseYear(result.releaseYear)}</span>
             </button>
           </li>
         ))}

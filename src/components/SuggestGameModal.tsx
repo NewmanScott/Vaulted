@@ -5,7 +5,8 @@ import { formatReleaseYear } from "../lib/format";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Game, Suggestion, SuggestionMode } from "../types";
-import { FormError, Modal, ModalHeader, primaryButtonClass, secondaryButtonClass } from "./Modal";
+import { choiceClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { FormError, Modal, ModalHeader } from "./Modal";
 import { NoCover } from "./NoCover";
 
 interface SuggestGameModalProps {
@@ -98,12 +99,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
                   type="button"
                   aria-pressed={mode === value}
                   onClick={() => mode !== value && void suggest(value)}
-                  className={cn(
-                    "min-h-11 rounded-full border px-4 text-xs font-black uppercase tracking-widest transition-colors",
-                    mode === value
-                      ? "border-white bg-white text-black"
-                      : "border-white/10 bg-white/5 text-muted hover:border-white/25 hover:text-white"
-                  )}
+                  className={choiceClass(mode === value)}
                 >
                   {label}
                 </button>
@@ -113,7 +109,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
 
           {game ? (
             <div aria-busy={loading} className={cn("flex gap-4 transition-opacity", loading && "opacity-50")}>
-              <div className="aspect-[3/4] w-28 shrink-0 self-start overflow-hidden rounded-md border border-white/5 bg-raised">
+              <div className="aspect-[3/4] w-28 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface">
                 {game.coverUrl ? (
                   <img
                     key={game._id}
@@ -129,22 +125,22 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
                 )}
               </div>
               <div className="min-w-0 py-0.5">
-                <h3 className="break-words text-base font-bold leading-snug tracking-tight text-ink">{game.title}</h3>
-                <p className="mt-1 text-xs tabular-nums text-subtle">{formatReleaseYear(game.releaseYear)}</p>
+                <h3 className="break-words text-sm font-semibold leading-snug text-ink">{game.title}</h3>
+                <p className="mt-1 text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
                 <p className="mt-3 text-xs text-muted">{addedOn(game)}</p>
               </div>
             </div>
           ) : isEmpty ? (
             <div className="py-4 text-center">
               <p className="text-sm font-semibold text-ink">Your Backlog is empty</p>
-              <p className="mt-2 text-[13px] text-muted">Add a Game you want to play and mark it Backlog.</p>
+              <p className="mt-2 text-xs text-muted">Add a Game you want to play and mark it Backlog.</p>
               <button type="button" onClick={onAddClick} className={cn(primaryButtonClass, "mt-6")}>
                 Add Game
               </button>
             </div>
           ) : (
             loading && (
-              <div className="flex flex-col items-center justify-center gap-3 py-10 text-subtle" aria-hidden>
+              <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted" aria-hidden>
                 <Loader2 className="size-6 animate-spin" />
                 <p className="text-xs">Finding a Game</p>
               </div>
@@ -166,7 +162,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
                   type="button"
                   aria-disabled={loading}
                   onClick={() => !loading && void suggest(mode)}
-                  className={cn(secondaryButtonClass, "aria-disabled:cursor-not-allowed aria-disabled:opacity-50")}
+                  className={secondaryButtonClass}
                 >
                   {game && !error ? "Another" : "Try again"}
                 </button>

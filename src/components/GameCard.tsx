@@ -8,6 +8,7 @@ import { RatingBadge } from "./RatingBadge";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { cn } from "../lib/utils";
 import type { QuickChangeOptions } from "../lib/useQuickChanges";
+import { quietButtonClass } from "./controlStyles";
 import { StatusMenu } from "./StatusMenu";
 import { RatingPicker, useRatingPopover } from "./RatingPicker";
 
@@ -114,20 +115,20 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
   if (isList) {
     const rated = isRated(game.rating);
     return (
-      <div data-game-id={game._id} className="reveal-scope flex items-center gap-4 rounded-lg border border-white/5 bg-white/[0.02] p-3 transition-colors hover:bg-white/[0.05] sm:gap-6 sm:px-6">
+      <div data-game-id={game._id} className="reveal-scope flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted sm:flex-nowrap sm:gap-6 sm:px-6">
         <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none sm:gap-6 md:w-80">
           <button
             type="button"
             onClick={onEdit}
-            className="h-14 w-11 shrink-0 overflow-hidden rounded border border-white/5 bg-raised transition-colors hover:border-white/20"
+            className="h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted"
             aria-label={`Edit ${game.title}`}
           >
             <Cover game={game} width={44} height={56} />
           </button>
           <div className="min-w-0">
-            <h3 className="truncate text-sm font-bold tracking-tight">{game.title}</h3>
-            <div className="mt-0.5 flex items-center gap-x-1 text-[11px] text-subtle">
-              <span className="tabular-nums">{formatReleaseYear(game.releaseYear)}</span>
+            <h3 className="truncate text-sm font-semibold">{game.title}</h3>
+            <div className="mt-0.5 flex items-center gap-x-1 text-xs text-muted">
+              <span>{formatReleaseYear(game.releaseYear)}</span>
               <span aria-hidden>·</span>
               {quick.status}
               <span className="ml-2 inline-flex shrink-0 whitespace-nowrap">
@@ -142,7 +143,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
                       }}
                     />
                     <span
-                      className="text-[10px] font-bold uppercase tracking-wide tabular-nums"
+                      className="text-xs font-semibold"
                       style={{ color: getRatingTextColor(game.rating) }}
                     >
                       {formatRating(game.rating)}
@@ -157,14 +158,14 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
         <GameNotes
           notes={game.notes}
           truncate
-          className="hidden min-w-0 max-w-xl flex-1 overflow-hidden text-ellipsis whitespace-nowrap border-l border-white/5 pl-2 text-[11px] text-muted md:block"
+          className="hidden min-w-0 max-w-xl flex-1 overflow-hidden text-ellipsis whitespace-nowrap border-l border-line pl-2 text-xs text-muted md:block"
         />
 
-        <div className="reveal-on-hover ml-auto flex shrink-0 items-center gap-1 transition-opacity">
+        <div className="reveal-on-hover ml-auto flex basis-full shrink-0 items-center justify-end gap-1 sm:basis-auto transition-opacity">
           <button
             type="button"
             onClick={onEdit}
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest text-muted underline underline-offset-4 hover:text-white"
+            className={quietButtonClass}
           >
             Edit
           </button>
@@ -172,7 +173,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
             type="button"
             onClick={onDelete}
             aria-label={`Delete ${game.title}`}
-            className="inline-flex min-h-11 items-center rounded-md px-3 text-xs font-bold uppercase tracking-widest text-danger/80 transition-colors hover:bg-danger/10 hover:text-danger"
+            className={cn(quietButtonClass, "text-danger hover:bg-danger/10 hover:text-danger")}
           >
             Delete
           </button>
@@ -182,19 +183,19 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
   }
 
   return (
-    <div data-game-id={game._id} className="reveal-scope group relative flex gap-4 rounded-xl border border-white/5 bg-surface p-3 transition-colors hover:border-white/15 hover:bg-raised">
+    <div data-game-id={game._id} className="reveal-scope relative flex gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted">
       <button
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${game.title}`}
-        className="relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-md border border-white/5 bg-raised transition-colors hover:border-white/25"
+        className="relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted"
       >
         <Cover game={game} width={96} height={128} />
       </button>
       <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <h3 className="line-clamp-2 pr-8 text-sm font-bold leading-snug tracking-tight">{game.title}</h3>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-[11px] text-subtle">
-          <span className="tabular-nums">{formatReleaseYear(game.releaseYear)}</span>
+        <h3 className="line-clamp-2 pr-8 text-sm font-semibold leading-snug">{game.title}</h3>
+        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
+          <span>{formatReleaseYear(game.releaseYear)}</span>
           <span aria-hidden>·</span>
           {quick.status}
         </p>
@@ -205,7 +206,7 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
         type="button"
         onClick={onDelete}
         aria-label={`Delete ${game.title}`}
-        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-md p-1.5 text-subtle transition-[opacity,color,background-color] hover:bg-danger/10 hover:text-danger"
+        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-lg p-1.5 text-muted transition-[opacity,color,background-color] hover:bg-danger/10 hover:text-danger"
       >
         <X className="size-4" aria-hidden />
       </button>

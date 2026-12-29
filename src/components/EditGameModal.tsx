@@ -1,6 +1,5 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect, useId, useRef } from "react";
-import { ChevronDown } from "lucide-react";
 import { Game, GameChanges, GameDates, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
@@ -11,15 +10,14 @@ import { StatusSelector } from "./StatusSelector";
 import { RatingSelector } from "./RatingSelector";
 import { NoCover } from "./NoCover";
 import {
-  FormError,
-  Modal,
-  ModalCloseButton,
-  ModalTitle,
+  destructiveButtonClass,
   fieldInputClass,
   fieldLabelClass,
   primaryButtonClass,
   secondaryButtonClass,
-} from "./Modal";
+} from "./controlStyles";
+import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { NavSelect } from "./NavSelect";
 
 interface EditGameModalProps {
   game: Game;
@@ -173,8 +171,8 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   return (
     <Modal isOpen={isOpen} onClose={requestClose} className="flex max-h-[90vh] max-w-2xl flex-col sm:max-w-3xl">
       <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
-        <aside className="flex shrink-0 items-center gap-4 border-b border-white/5 bg-raised p-5 sm:w-56 sm:flex-col sm:items-stretch sm:border-b-0 sm:border-r sm:p-6">
-          <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-white/5 sm:w-full">
+        <aside className="flex shrink-0 items-center gap-4 border-b border-line bg-surface p-5 sm:w-56 sm:flex-col sm:items-stretch sm:border-b-0 sm:border-r sm:p-6">
+          <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-canvas sm:w-full">
             {game.coverUrl ? (
               <img
                 src={getHighResCoverUrl(game.coverUrl)!}
@@ -190,12 +188,12 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
             )}
           </div>
           <div className="min-w-0 flex-1">
-            <ModalTitle className="line-clamp-3 text-lg font-bold normal-case leading-snug tracking-tight text-ink">
-              {game.title}
-            </ModalTitle>
-            <p className="mt-1 text-xs text-subtle tabular-nums">{formatReleaseYear(game.releaseYear)}</p>
+            <div className="line-clamp-3">
+              <ModalTitle>{game.title}</ModalTitle>
+            </div>
+            <p className="mt-1 text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
             <p
-              className="mt-3 hidden text-xs font-black tabular-nums sm:block"
+              className="mt-3 hidden text-xs font-semibold sm:block"
               style={{ color: getRatingTextColor(rating) }}
             >
               {formatRating(rating)}
@@ -252,25 +250,15 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 <label htmlFor="edit-platform" className={fieldLabelClass}>
                   Platform
                 </label>
-                <div className="relative">
-                  <select
-                    id="edit-platform"
-                    value={platformId ?? ""}
-                    onChange={(e) => setPlatformId(e.target.value ? Number(e.target.value) : null)}
-                    className={cn(fieldInputClass, "cursor-pointer appearance-none pr-10 [color-scheme:dark]")}
-                  >
-                    <option value="">Not set</option>
-                    {game.availablePlatforms.map(({ id, name }) => (
-                      <option key={id} value={id}>
-                        {name}
-                      </option>
-                    ))}
-                  </select>
-                  <ChevronDown
-                    className="pointer-events-none absolute right-4 top-1/2 size-4 -translate-y-1/2 text-subtle"
-                    aria-hidden
-                  />
-                </div>
+                <NavSelect
+                  id="edit-platform"
+                  value={String(platformId ?? "")}
+                  onChange={(value) => setPlatformId(value ? Number(value) : null)}
+                  options={[
+                    { value: "", label: "Not set" },
+                    ...game.availablePlatforms.map(({ id, name }) => ({ value: String(id), label: name })),
+                  ]}
+                />
               </div>
             ) : (
               <div>
@@ -287,13 +275,13 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
             )}
 
             <div>
-              <div className="mb-3 flex items-center justify-between">
+              <div className="mb-1.5 flex items-center justify-between">
                 <label htmlFor="edit-notes" className={cn(fieldLabelClass, "mb-0")}>
                   Notes
                 </label>
                 <span
                   id="edit-notes-count"
-                  className={cn("text-xs font-bold tabular-nums", atLimit ? "text-warn" : "text-subtle")}
+                  className={cn("text-xs font-semibold", atLimit ? "text-warn" : "text-muted")}
                 >
                   {notes.length}/{NOTES_MAX_LENGTH}
                 </span>
@@ -305,7 +293,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 maxLength={NOTES_MAX_LENGTH}
                 aria-describedby="edit-notes-count"
                 placeholder="What did you think of it?"
-                className="min-h-[120px] w-full resize-none rounded-lg border border-white/10 bg-white/5 p-3.5 text-sm leading-relaxed text-gray-200 transition-colors focus:border-white/30"
+                className={cn(fieldInputClass, "min-h-[120px] resize-none")}
               />
             </div>
 
@@ -316,9 +304,9 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
             <div
               role="group"
               aria-labelledby={discardPromptId}
-              className="flex shrink-0 flex-col gap-3 border-t border-white/5 px-5 py-4 sm:flex-row sm:items-center sm:px-8"
+              className="flex shrink-0 flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:px-8"
             >
-              <p id={discardPromptId} className="flex-1 text-sm font-bold text-ink">
+              <p id={discardPromptId} className="flex-1 text-sm font-semibold text-ink">
                 Discard changes?
                 <span className="block text-xs font-normal text-muted">Your edits to this game won't be saved.</span>
               </p>
@@ -327,29 +315,26 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                   ref={keepEditingRef}
                   type="button"
                   onClick={keepEditing}
-                  className={cn(primaryButtonClass, "flex-1 rounded-lg sm:flex-none")}
+                  className={cn(primaryButtonClass, "flex-1 sm:flex-none")}
                 >
                   Keep editing
                 </button>
                 <button
                   type="button"
                   onClick={onClose}
-                  className={cn(
-                    secondaryButtonClass,
-                    "flex-1 rounded-lg text-danger hover:border-danger/40 hover:text-danger sm:flex-none"
-                  )}
+                  className={cn(destructiveButtonClass, "flex-1 sm:flex-none")}
                 >
                   Discard
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex shrink-0 gap-3 border-t border-white/5 px-5 py-4 sm:px-8">
+            <div className="flex shrink-0 gap-3 border-t border-line px-5 py-4 sm:px-8">
               <button
                 type="button"
                 onClick={requestClose}
                 disabled={isSubmitting}
-                className={cn(secondaryButtonClass, "flex-1 rounded-lg")}
+                className={cn(secondaryButtonClass, "flex-1")}
               >
                 Cancel
               </button>
@@ -357,9 +342,9 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
                 type="button"
                 disabled={isSubmitting}
                 onClick={handleSave}
-                className={cn(primaryButtonClass, "flex-1 rounded-lg")}
+                className={cn(primaryButtonClass, "flex-1")}
               >
-                {isSubmitting ? "Saving…" : "Save Changes"}
+                {isSubmitting ? "Saving…" : "Save changes"}
               </button>
             </div>
           )}

@@ -16,7 +16,7 @@ interface RatingSelectorProps {
 
 // Two rows of six at every width: twelve cells in one row would drop under 44px wide in the Edit dialog.
 const cellClass =
-  "flex h-11 min-w-0 items-center justify-center rounded border text-xs font-black tabular-nums text-white transition-[opacity,border-color]";
+  "flex h-11 min-w-0 items-center justify-center rounded-lg border-2 text-xs font-semibold text-ink transition-[opacity,border-color]";
 
 const RATING_CHOICES: (number | null)[] = [null, ...Array.from({ length: 11 }, (_, r) => r)];
 
@@ -71,7 +71,7 @@ export function RatingSelector({ rating, onChange, labelledBy, selectOnArrow = t
             className={cn(
               cellClass,
               checked
-                ? "border-white shadow-[0_0_0_1px_#fff]"
+                ? "border-canvas ring-2 ring-accent focus-visible:outline-offset-4"
                 : "border-transparent opacity-75 hover:opacity-100"
             )}
             style={{ backgroundColor: value === null ? UNRATED_COLOR : getRatingColor(value) }}
