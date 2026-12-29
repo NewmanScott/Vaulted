@@ -32,7 +32,7 @@ function TagFilter({ name, choices, selected, onSelect }: TagFilterProps) {
     <NavSelect
       ariaLabel={`Filter by ${name}`}
       value={String(selected?.id ?? "")}
-      options={[{ value: "", label: `Any ${name}` }, ...tags.map((tag) => ({ value: String(tag.id), label: tag.name }))]}
+      options={[{ value: "", label: `Any ${name}` }, ...tags.map((tag) => ({ value: String(tag.id), label: tag.name || `Chosen ${name}` }))]}
       onChange={select}
       className="min-w-28 flex-1 sm:w-52 sm:flex-none"
     />

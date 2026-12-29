@@ -82,6 +82,12 @@ export default function App() {
   const total = view.total - (view.games.length - games.length);
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
+  // The server counts a removed Game until its Undo window closes, so it can still offer a page of nothing else.
+  const onlyHiddenGames = view.games.length > 0 && games.length === 0;
+  useEffect(() => {
+    if (onlyHiddenGames) collection.pageEmptied();
+  }, [onlyHiddenGames, view.games, collection.pageEmptied]);
+
   const loadSession = useCallback(async () => {
     const token = getToken();
     if (!token) {
@@ -166,6 +172,7 @@ export default function App() {
     toasts.flush();
     clearToken();
     setUser(null);
+    collection.loggedOut();
     setIsAddModalOpen(false);
     addedThisVisit.current = [];
     setIsProfileModalOpen(false);

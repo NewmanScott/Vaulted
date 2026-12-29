@@ -59,8 +59,8 @@ async function start(page: Page, status: GameStatus) {
   await page.goto("/");
   await registerAccount(page, uniqueUsername("dates"));
   await addGameWithStatus(page, TITLE, status);
-  // A fresh load shows All Games.
-  await page.reload();
+  // Without the Status filter that adding the Game turned on.
+  await page.goto("/");
   await expect(page.getByRole("button", { name: `Edit ${TITLE}` })).toBeVisible({ timeout: 15_000 });
 }
 

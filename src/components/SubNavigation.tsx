@@ -3,6 +3,7 @@ import { Grid2X2, List, SlidersHorizontal } from "lucide-react";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
 import { PAGE_SIZES, ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
+import { SORT_CHOICES } from "../lib/collectionUrl";
 import { STATUS_FILTERS } from "../lib/gameStatus";
 import { NavSelect } from "./NavSelect";
 
@@ -21,13 +22,6 @@ interface SubNavigationProps {
 const LAYOUTS: { value: ViewMode; label: string; Icon: typeof Grid2X2 }[] = [
   { value: "grid", label: "Grid", Icon: Grid2X2 },
   { value: "list", label: "List", Icon: List },
-];
-
-const SORT_OPTIONS = [
-  { value: "addedAt-desc", label: "Recent" },
-  { value: "addedAt-asc", label: "Oldest" },
-  { value: "rating-desc", label: "Rating" },
-  { value: "title-asc", label: "A–Z" },
 ];
 
 const SHORTCUTS = [
@@ -149,7 +143,7 @@ function ViewMenu({ viewMode, onViewModeChange, limit, onPageSizeChange, sortVal
               Sort
             </p>
             <div role="group" aria-labelledby={`${panelId}-sort`} className="grid grid-cols-2 gap-1">
-              {SORT_OPTIONS.map((option) => (
+              {SORT_CHOICES.map((option) => (
                 <button
                   key={option.value}
                   type="button"
@@ -245,8 +239,8 @@ export function SubNavigation({
 }: SubNavigationProps) {
   const sortValue = `${sort}-${order}`;
   const changeSort = (value: string) => {
-    const [newSort, newOrder] = value.split("-");
-    onSortBy(newSort as SortOption, newOrder as SortOrder);
+    const choice = SORT_CHOICES.find((option) => option.value === value);
+    if (choice) onSortBy(choice.sort, choice.order);
   };
 
   return (
@@ -260,7 +254,7 @@ export function SubNavigation({
             <NavSelect
               ariaLabel="Sort collection"
               value={sortValue}
-              options={SORT_OPTIONS}
+              options={SORT_CHOICES}
               onChange={changeSort}
               className="hidden min-w-[6rem] md:block"
             />
