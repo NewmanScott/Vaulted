@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { formatReleaseYear } from "../lib/format";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Recommendation, Recommendations } from "../types";
 import { secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalHeader } from "./Modal";
+import { FormError, Modal, ModalBody, ModalEmpty, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 import { NoCover } from "./NoCover";
 
 interface RecommendGameModalProps {
@@ -69,13 +68,6 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
     };
   }, [isOpen]);
 
-  // Trying again removes the button that asked for it; focus must stay in the dialog.
-  useEffect(() => {
-    if (isOpen && document.activeElement === document.body) {
-      contentRef.current?.closest<HTMLElement>('[role="dialog"]')?.focus();
-    }
-  }, [isOpen, shown, error]);
-
   const add = async (title: Recommendation) => {
     setAddingId(title.igdbId);
     setAddError(null);
@@ -117,11 +109,9 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
   else if (loading) announcement = "Finding titles";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-xl">
-      <div ref={contentRef} className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-        <ModalHeader onClose={onClose} className="mb-6">
-          Recommend a Game
-        </ModalHeader>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-xl">
+      <ModalHeader onClose={onClose}>Recommend a Game</ModalHeader>
+      <ModalBody ref={contentRef}>
         <p role="status" className="sr-only">
           {announcement}
         </p>
@@ -178,34 +168,22 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
               </ul>
             </>
           ) : isEmpty ? (
-            <div className="py-4 text-center">
-              <p className="text-sm font-semibold text-ink">{emptyHeading}</p>
-              <p className="mt-2 text-xs text-muted">{emptyHint}</p>
-            </div>
+            <ModalEmpty title={emptyHeading} hint={emptyHint} />
           ) : (
-            loading && (
-              <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted" aria-hidden>
-                <Loader2 className="size-6 animate-spin" />
-                <p className="text-xs">Finding titles</p>
-              </div>
-            )
+            loading && <ModalLoading aria-hidden>Finding titles</ModalLoading>
           )}
 
           {error && <FormError>{error}</FormError>}
-
-          {(shown || error) && (
-            // One button whatever it says, so focus stays on it.
-            <button
-              type="button"
-              aria-disabled={busy}
-              onClick={askAgain}
-              className={secondaryButtonClass}
-            >
-              {error || (isEmpty && !ranOut) ? "Try again" : ranOut ? "Start over" : "Show others"}
-            </button>
-          )}
         </div>
-      </div>
+      </ModalBody>
+      {(shown || error) && (
+        <ModalFooter>
+          {/* One button whatever it says, so focus stays on it. */}
+          <button type="button" aria-disabled={busy} onClick={askAgain} className={secondaryButtonClass}>
+            {error || (isEmpty && !ranOut) ? "Try again" : ranOut ? "Start over" : "Show others"}
+          </button>
+        </ModalFooter>
+      )}
     </Modal>
   );
 }

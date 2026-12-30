@@ -1,7 +1,7 @@
 import { useRef, type KeyboardEvent } from "react";
 import { Check } from "lucide-react";
 import { GameStatus } from "../types";
-import { STATUS_OPTIONS } from "../lib/gameStatus";
+import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
 import { usePopover } from "../lib/usePopover";
 import { usePanelPlacement } from "../lib/usePanelPlacement";
 import { cn } from "../lib/utils";
@@ -13,15 +13,8 @@ interface StatusMenuProps {
   onChange: (status: GameStatus) => void;
 }
 
-const DOT_COLORS: Record<GameStatus, string> = {
-  playing: "bg-playing",
-  complete: "bg-complete",
-  backlog: "bg-backlog",
-  dropped: "bg-dropped",
-};
-
 const StatusDot = ({ status }: { status: GameStatus }) => (
-  <span className={cn("size-2 shrink-0 rounded-full", DOT_COLORS[status])} aria-hidden />
+  <span className={cn("size-2 shrink-0 rounded-full", STATUS_COLORS[status])} aria-hidden />
 );
 
 const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;

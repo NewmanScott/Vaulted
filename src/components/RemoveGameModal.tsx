@@ -1,6 +1,6 @@
 import { Game } from "../types";
 import { destructiveButtonClass, secondaryButtonClass } from "./controlStyles";
-import { Modal, ModalTitle } from "./Modal";
+import { Modal, ModalBody, ModalFooter, ModalHeader } from "./Modal";
 
 interface RemoveGameModalProps {
   game: Game | null;
@@ -18,21 +18,19 @@ export function RemoveGameModal({ game, onClose, onConfirm }: RemoveGameModalPro
 
   return (
     <Modal isOpen={game !== null} onClose={onClose} className="max-w-sm">
-      <div className="space-y-6 p-6 sm:p-8">
-        <div className="space-y-2">
-          <ModalTitle>Remove {game?.title}?</ModalTitle>
-          <p className="text-sm text-muted">Its rating, status and notes go with it. You can undo for a few seconds.</p>
-        </div>
-        {/* Cancel comes first in reading order, so on a phone, where the buttons stack, the safe choice is on top. */}
-        <div className="flex flex-col gap-3 sm:flex-row sm:justify-end">
-          <button type="button" data-autofocus onClick={onClose} className={secondaryButtonClass}>
-            Cancel
-          </button>
-          <button type="button" onClick={handleRemove} className={destructiveButtonClass}>
-            Remove
-          </button>
-        </div>
-      </div>
+      <ModalHeader onClose={onClose}>Remove {game?.title}?</ModalHeader>
+      <ModalBody>
+        <p className="text-sm text-muted">Its rating, status and notes go with it. You can undo for a few seconds.</p>
+      </ModalBody>
+      {/* Stacked on a phone, with the safe choice on top: a slip here loses more than in other dialogs. */}
+      <ModalFooter className="max-sm:flex-col max-sm:items-stretch">
+        <button type="button" data-autofocus onClick={onClose} className={secondaryButtonClass}>
+          Cancel
+        </button>
+        <button type="button" onClick={handleRemove} className={destructiveButtonClass}>
+          Remove
+        </button>
+      </ModalFooter>
     </Modal>
   );
 }
