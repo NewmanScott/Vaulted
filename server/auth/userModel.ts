@@ -5,6 +5,8 @@ const userSchema = new mongoose.Schema(
   {
     username: { type: String, required: true, unique: true, lowercase: true, trim: true },
     passwordHash: { type: String, required: true },
+    /** Goes up when the password changes, which ends every session signed with an earlier one. */
+    sessionVersion: { type: Number, default: 0 },
     firstName: { type: String, default: "", maxlength: 50 },
     lastName: { type: String, default: "", maxlength: 50 },
     email: { type: String, default: "", maxlength: 120 },

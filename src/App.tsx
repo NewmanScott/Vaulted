@@ -143,6 +143,13 @@ export default function App() {
     await vaulted.auth.updateProfile(profile);
   };
 
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const tokenBefore = getToken();
+    const { token } = await vaulted.auth.changePassword(currentPassword, newPassword);
+    // Logging out while it was on its way must not log back in.
+    if (getToken() === tokenBefore) setToken(token);
+  };
+
   const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
@@ -483,6 +490,7 @@ export default function App() {
           onClose={() => setIsProfileModalOpen(false)}
           onLoad={loadProfile}
           onSave={saveProfile}
+          onChangePassword={changePassword}
         />
       )}
 

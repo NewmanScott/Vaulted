@@ -120,7 +120,8 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
     }
 
     const data = await readJson(response);
-    if (response.status === 401 && token) onSessionExpired();
+    // A newer token means the password changed while this was on its way, and that session goes on.
+    if (response.status === 401 && token && token === getToken()) onSessionExpired();
     if (!response.ok) {
       throw new VaultedClientError(response.status, describeFailure(response.status, data, failure));
     }
@@ -147,6 +148,12 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
           fallback: "Your profile couldn't be saved. Try again.",
           notFound: PROFILE_MISSING,
         }, { body: profile }),
+      /** Ends every session, this one's token included, and answers a new token for this one. */
+      changePassword: (currentPassword: string, newPassword: string) =>
+        request<Pick<AuthSession, "token">>("POST", "/api/auth/password", {
+          fallback: "Your password wasn't changed. Try again.",
+          notFound: PROFILE_MISSING,
+        }, { body: { currentPassword, newPassword } }),
     },
     games: {
       list: (query: CollectionQuery) =>

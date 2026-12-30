@@ -1,9 +1,14 @@
 import bcrypt from "bcryptjs";
 import { Router, type Response } from "express";
-import jwt from "jsonwebtoken";
-import { config } from "../../config/env.ts";
-import { AUTH_ERRORS, normalizeUsername, validateLoginInput, validateRegisterInput } from "../../src/lib/authValidation.ts";
-import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
+import {
+  AUTH_ERRORS,
+  normalizeUsername,
+  validateLoginInput,
+  validatePasswordChange,
+  validateRegisterInput,
+} from "../../src/lib/authValidation.ts";
+import { requireAuth, requireDatabase, serverError, signSession, type AuthRequest } from "../http.ts";
+import { createAttemptLimit } from "./attemptLimit.ts";
 import { serializeUser, User } from "./userModel.ts";
 
 function parseDateOfBirth(value: unknown): Date | null | "invalid" {
@@ -35,6 +40,7 @@ async function getAuthenticatedUser(req: AuthRequest, res: Response) {
 
 export function authRoutes(): Router {
   const router = Router();
+  const passwordAttempts = createAttemptLimit({ max: 5, windowMs: 15 * 60 * 1000 });
 
   router.post("/register", requireDatabase, async (req, res) => {
     try {
@@ -57,8 +63,7 @@ export function authRoutes(): Router {
       const passwordHash = await bcrypt.hash(password, 12);
       const user = await User.create({ username: normalized, passwordHash });
 
-      const token = jwt.sign({ userId: user._id.toString() }, config.jwtSecret, { expiresIn: "7d" });
-      res.status(201).json({ token, user: serializeUser(user) });
+      res.status(201).json({ token: signSession(user), user: serializeUser(user) });
     } catch (error: unknown) {
       console.error("Register error:", error);
       res.status(500).json({ error: serverError(error) });
@@ -88,8 +93,7 @@ export function authRoutes(): Router {
         return res.status(401).json({ error: AUTH_ERRORS.loginInvalid });
       }
 
-      const token = jwt.sign({ userId: user._id.toString() }, config.jwtSecret, { expiresIn: "7d" });
-      res.json({ token, user: serializeUser(user) });
+      res.json({ token: signSession(user), user: serializeUser(user) });
     } catch (error: unknown) {
       console.error("Login error:", error);
       res.status(500).json({ error: serverError(error) });
@@ -97,6 +101,54 @@ export function authRoutes(): Router {
   });
 
   router.get("/me", requireAuth, requireDatabase, getAuthenticatedUser);
+
+  router.post("/password", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      const { currentPassword, newPassword } = req.body;
+      const validationError = validatePasswordChange(
+        typeof currentPassword === "string" ? currentPassword : "",
+        typeof newPassword === "string" ? newPassword : ""
+      );
+      if (validationError) {
+        return res.status(400).json({ error: validationError });
+      }
+
+      const wait = passwordAttempts.attempt(req.userId!);
+      if (wait > 0) {
+        const minutes = Math.ceil(wait / 60);
+        return res
+          .status(429)
+          .set("Retry-After", String(wait))
+          .json({ error: `Too many attempts. Wait ${minutes} minute${minutes === 1 ? "" : "s"} and try again.` });
+      }
+
+      const user = await User.findById(req.userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+      // Not 401, which tells the browser its session is over.
+      if (!(await bcrypt.compare(currentPassword, user.passwordHash))) {
+        return res.status(400).json({ error: AUTH_ERRORS.currentPasswordWrong });
+      }
+
+      const passwordHash = await bcrypt.hash(newPassword, 12);
+      // Matching the old hash too: another change may have gone through since it was checked.
+      const changed = await User.findOneAndUpdate(
+        { _id: user._id, passwordHash: user.passwordHash },
+        { $set: { passwordHash }, $inc: { sessionVersion: 1 } },
+        { returnDocument: "after" }
+      );
+      if (!changed) {
+        return res.status(400).json({ error: AUTH_ERRORS.currentPasswordWrong });
+      }
+
+      passwordAttempts.reset(req.userId!);
+      res.json({ token: signSession(changed) });
+    } catch (error: unknown) {
+      console.error("Password change error:", error);
+      res.status(500).json({ error: serverError(error) });
+    }
+  });
 
   router.patch("/profile", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {

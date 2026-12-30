@@ -1,12 +1,12 @@
 import type { Server } from "node:http";
 import type { AddressInfo } from "node:net";
-import jwt from "jsonwebtoken";
 import mongoose from "mongoose";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config } from "../../config/env.ts";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_CATALOG_LOOKUP, type Recommendations } from "../../src/types.ts";
 import { createApp } from "../app.ts";
+import { User } from "../auth/userModel.ts";
 import { CATALOG_FIXTURES, createFakeCatalog } from "../catalog/fakeCatalog.ts";
+import { signSession } from "../http.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 
 useTestDatabase();
@@ -29,8 +29,16 @@ afterAll(() => {
   server.close();
 });
 
-const token = jwt.sign({ userId: new mongoose.Types.ObjectId().toString() }, config.jwtSecret);
-const otherToken = jwt.sign({ userId: new mongoose.Types.ObjectId().toString() }, config.jwtSecret);
+const users = ["ada", "grace"].map((username) => ({
+  _id: new mongoose.Types.ObjectId(),
+  username,
+  passwordHash: "unused",
+  sessionVersion: 0,
+}));
+const [token, otherToken] = users.map(signSession);
+beforeEach(async () => {
+  await User.create(users);
+});
 
 function post(path: string, body: unknown, headers: Record<string, string> = { Authorization: `Bearer ${token}` }) {
   return fetch(`http://localhost:${(server.address() as AddressInfo).port}${path}`, {
