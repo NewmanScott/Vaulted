@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { registerAccount, uniqueUsername } from "./helpers";
+import { openStatsModal, openUserMenu, registerAccount, uniqueUsername } from "./helpers";
 
 async function addGame(page: Page) {
   const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
@@ -81,4 +81,28 @@ test("an empty field's edge stands out from what is around it", async ({ page })
     return (Math.max(edge, around) + 0.05) / (Math.min(edge, around) + 0.05);
   });
   expect(contrast).toBeGreaterThanOrEqual(3);
+});
+
+test("tabbing out of the account menu closes it, so it can't cover what has focus", async ({ page }) => {
+  const username = uniqueUsername("menu");
+  await page.goto("/");
+  await registerAccount(page, username);
+  await openUserMenu(page, username);
+
+  await page.getByRole("menuitem", { name: "Logout" }).focus();
+  await page.keyboard.press("Tab");
+  await expect(page.getByRole("banner").getByRole("button", { name: "Add Game", exact: true })).toBeFocused();
+  await expect(page.getByRole("menu")).toBeHidden();
+});
+
+test("Stats scrolls by keyboard when it has no control to focus", async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 480 });
+  await page.goto("/");
+  await registerAccount(page, uniqueUsername("stats_keys"));
+  await openStatsModal(page);
+
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("End");
+  await expect(page.getByRole("dialog").getByText("Dropped", { exact: true })).toBeInViewport();
 });

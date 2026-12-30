@@ -183,7 +183,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 ### Semantic
 - **Danger** (#f87171): Error text, the error banner (10% fill, 30% border), the Remove action, and the fill of destructive buttons with Canvas text on it.
-- **Warn** (#fbbf24): The Notes counter at its 500-character limit. Nowhere else.
+- **Warn** (#fbbf24): The Notes counter at the 500-character limit in Edit, and past it in Import. Nowhere else.
 
 ### Rating Scale
 - **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker, blended evenly from 0 to 10. **Unrated** (#4b5563) fills the Not rated cell.
@@ -208,7 +208,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog, in Muted.
 
 ### Named Rules
-**The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms such as Game and Backlog keep their capital. The one uppercase letter is the initial in the account button.
+**The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.
 
 **The Four Sizes Rule.** 13, 14, 16 and 20px are the only text sizes. The theme removes Tailwind's others.
 
@@ -216,12 +216,12 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 - **Content width:** 1280px at most, centered, with side gutters of 16px on phones, 24px from 640px and 40px from 1024px.
 - **Minimum width:** 375px. Below that the page scrolls sideways.
-- **Header:** the logo, search, Recommend, Stats, the account menu and Add Game in one row, with a hairline under it. It scrolls away with the page. Below 768px search has its own row, and Add Game is only its icon below 640px. Recommend shows only its icon below 1280px.
+- **Header:** the logo, search, Recommend, Stats, the account menu and Add Game in one row, with a hairline under it. It scrolls away with the page. Below 768px search has its own row, and Add Game is only its icon below 640px. Recommend shows only its icon below 1280px, and Stats below 640px and from 768px to 1023px.
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 6 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size fills complete rows at each of these.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
-- **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults).
+- **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
 ## Elevation & Depth
 
@@ -241,7 +241,7 @@ Corners are 8px on controls, covers, tiles and banners, and 12px on what floats:
 
 Borders are 1px: Line for controls and panels, Edge for fields. Covers have none. The selected tab has a 2px Accent underline.
 
-Icons are Lucide outlines, 16px in controls.
+Icons are Lucide outlines, 16px in most controls and 20px in a dialog's Close. The star beside a Rating in the list is filled.
 
 The logo is the door of a bank vault: a round Ink door in an Ink frame, six locking bolts between them, and a wheel handle cut out in Canvas. It is 28px on phones and 32px from 640px. The tab icon is the same door simplified for 16px, with four bolts, a cross-shaped handle, and a Canvas edge that keeps it visible on light tab bars. The logo never uses Accent.
 
@@ -251,11 +251,11 @@ The shared styles are in `src/components/controlStyles.ts`, and the dialog parts
 
 ### Buttons
 One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
-- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per view.
+- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, and the way out of an empty page.
 - **Secondary:** Surface fill, Line border, Control text. Hover fills with Line and turns the text Ink.
 - **Destructive:** Danger fill, Canvas text. Only in the dialog or prompt that confirms the loss.
 - **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, and for Close. Remove in the list is quiet with Danger text.
-- **Disabled:** 50% opacity and a not-allowed cursor. A button that must keep focus while it works uses `aria-disabled`, which looks the same.
+- **Disabled:** 50% opacity and a not-allowed cursor. Page arrows dim to 30%. A button that must keep focus while it works uses `aria-disabled`, which looks the same.
 
 ### Choices and Tabs
 - **Choice:** one of a set, such as a Status, a layout or a page size. Unselected looks like a secondary button at medium weight; selected fills with Accent. Exposed with `aria-pressed`.
@@ -263,7 +263,7 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 
 ### Fields
 - **Text field, dropdown, date and text area:** Surface fill, 1px Edge border, 8px corners, 44px tall, Ink text and Muted placeholder. Hover turns the border Muted. Focus turns it Accent and adds the focus ring against the edge. Disabled is 60% opacity.
-- **Search:** the same field with a search icon on the left. In the header, a `/` key hint shows on the right while it is empty.
+- **Search:** the same field with a search icon on the left. In the header, a `/` key hint shows on the right while it is empty and unfocused, on devices that can hover.
 - **Label:** 6px above the field.
 - **Error:** 13px medium Danger text with `role="alert"`, scrolled into view when it appears.
 
@@ -278,10 +278,10 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Rating picker:** two rows of six cells, NR and then 0 to 10, each 44px tall and filled from the Rating scale. Unselected cells are at 75% opacity. The selected cell is full strength with an Accent ring set off by a Canvas gap. It is the same in Edit and in the popover on a card.
 
 ### Menus
-A Surface panel with 12px corners, a Line border, 6px of padding and the Float shadow. Items are 44px tall and fill with Line on hover and focus. Escape closes a menu and returns focus to what opened it.
+A Surface panel with 12px corners, a Line border, 6px of padding and the Float shadow. Items are 44px tall and fill with Line on hover and focus. Escape closes a menu and returns focus to what opened it; tabbing out closes it too.
 
 ### Dialogs
-A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90% of the screen's height. Every dialog is a title bar, a body and, when it has actions, a footer, divided by hairlines. Only the body scrolls, so the title and actions stay on screen. The main action is last; on a phone the footer's buttons share the width. Leaving unsaved work puts the question in the footer. Focus stays inside, Escape closes, and focus returns to where it was.
+A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90% of the screen's height. Every dialog is a title bar, a body and, when it has actions, a footer, divided by hairlines. Login's tabs and Add Game's search sit in a fixed bar under the title. Only the body scrolls, so the title and actions stay on screen. The main action is last; on a phone the footer's buttons share the width, except in Remove, which stacks them with Cancel on top. Leaving unsaved work in Edit or Import puts the question in the footer, with the button that stays first. Focus stays inside, Escape closes, and focus returns to where it was.
 
 ### Stats
 - **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
@@ -305,7 +305,7 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 - **Do** take every color, text size, corner and shadow from the theme in `src/index.css`.
 - **Do** keep Accent (#4f8cff) for primary actions, selected states and focus.
 - **Do** name the Status wherever its color shows.
-- **Do** write everything in sentence case, with glossary terms capitalized.
+- **Do** write everything in sentence case.
 - **Do** give every control a hit area of at least 44×44px, using `.hit-44` when it looks smaller.
 - **Do** give fields an Edge (#6c7484) border, so an empty one meets 3:1.
 - **Do** keep secondary card actions visible on touch screens, using `.reveal-on-hover`.
