@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useReducer, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } from "react";
 import { vaulted, VaultedClientError } from "./vaultedClient";
 import { collectionViewReducer, initialCollectionView, queryOf } from "./collectionView";
 import { queryFromUrl, queryToUrl } from "./collectionUrl";
@@ -66,6 +66,11 @@ export function useCollectionView(signedIn: boolean) {
       console.error("Failed to fetch filter choices:", err);
     }
   }, []);
+
+  // The first load waits out the search debounce. Loading shows from before the first paint, or the Collection would look empty.
+  useLayoutEffect(() => {
+    if (signedIn) dispatch({ type: "loadStarted" });
+  }, [signedIn]);
 
   useEffect(() => {
     if (signedIn) void loadChoices();

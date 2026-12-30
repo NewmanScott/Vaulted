@@ -84,6 +84,9 @@ export default function App() {
   const total = view.total - (view.games.length - games.length);
   const totalPages = Math.max(1, Math.ceil(total / limit));
 
+  /** No Games because they couldn't be loaded, which doesn't mean an empty Collection. */
+  const loadFailed = error !== null && games.length === 0;
+
   // The server counts a removed Game until its Undo window closes, so it can still offer a page of nothing else.
   const onlyHiddenGames = view.games.length > 0 && games.length === 0;
   useEffect(() => {
@@ -427,10 +430,10 @@ export default function App() {
               <span>{error}</span>
               <button
                 type="button"
-                onClick={collection.dismissError}
+                onClick={loadFailed ? () => void collection.refresh() : collection.dismissError}
                 className={quietButtonClass}
               >
-                Dismiss
+                {loadFailed ? "Try again" : "Dismiss"}
               </button>
             </div>
           )}
@@ -440,29 +443,30 @@ export default function App() {
               Suggest a Game
             </button>
           )}
-          {/* After a failed load, no Games doesn't mean an empty Collection. */}
-          {!(error && games.length === 0) && <GameGrid
-            loading={loading}
-            games={games}
-            viewMode={viewMode}
-            isLoggedIn={user !== null}
-            search={search}
-            statusFilter={statusFilter}
-            isFiltered={isFiltered}
-            onClearFilters={clearFilters}
-            onEdit={(game) => {
-              setSelectedGame(game);
-              setIsEditModalOpen(true);
-            }}
-            onRemove={setGamePendingRemoval}
-            onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
-            onReleaseHold={(game) => void quickChanges.release(game)}
-            onAddClick={() => setIsAddModalOpen(true)}
-          />}
+          {!loadFailed && (
+            <GameGrid
+              loading={loading}
+              games={games}
+              viewMode={viewMode}
+              isLoggedIn={user !== null}
+              search={search}
+              statusFilter={statusFilter}
+              isFiltered={isFiltered}
+              onClearFilters={clearFilters}
+              onEdit={(game) => {
+                setSelectedGame(game);
+                setIsEditModalOpen(true);
+              }}
+              onRemove={setGamePendingRemoval}
+              onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
+              onReleaseHold={(game) => void quickChanges.release(game)}
+              onAddClick={() => setIsAddModalOpen(true)}
+            />
+          )}
         </div>
       </main>
 
-      {user && (
+      {user && !loadFailed && (
         <Footer page={page} total={total} totalPages={totalPages} onGoToPage={collection.goToPage} limit={limit} />
       )}
 

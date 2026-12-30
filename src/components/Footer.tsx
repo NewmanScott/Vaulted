@@ -38,7 +38,7 @@ export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterPro
 
   return (
     <footer className="shrink-0 border-t border-line bg-canvas">
-      <div className={cn(pageWidthClass, "grid grid-cols-1 items-center gap-2 py-3 sm:h-16 sm:grid-cols-3 sm:py-0")}>
+      <div className={cn(pageWidthClass, "grid grid-cols-1 items-center gap-2 py-3 sm:h-16 sm:grid-cols-[1fr_auto_1fr] sm:py-0")}>
         <p className="text-center text-xs text-muted sm:text-left">{summary}</p>
 
         <nav className="flex justify-center" aria-label="Pagination">

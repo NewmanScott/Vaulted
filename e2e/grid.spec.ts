@@ -145,11 +145,42 @@ test("a panel opens clear of the page controls", async ({ page }) => {
   }
 });
 
-test("a failed load doesn't say the Collection is empty", async ({ page }) => {
-  await page.route("**/api/games?*", (route) => route.fulfill({ status: 500, json: { error: "The shelf fell over." } }));
+test("a failed load offers another try, and never says the Collection is empty", async ({ page }) => {
+  await seedGames(page, 1);
+  let failing = true;
+  await page.route("**/api/games?*", (route) =>
+    failing ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()
+  );
   await page.reload();
   await expect(page.getByRole("alert")).toContainText("The shelf fell over.");
   await expect(page.getByText("Your collection is empty.")).toBeHidden();
+  await expect(page.getByText("No games", { exact: true })).toBeHidden();
+
+  failing = false;
+  await page.getByRole("button", { name: "Try again" }).click();
+  await expect(card(page, "Game 01")).toBeVisible();
+  await expect(page.getByRole("alert")).toBeHidden();
+});
+
+test("the first load never flashes the empty screen", async ({ page }) => {
+  await seedGames(page, 1);
+  await page.addInitScript(() => {
+    new MutationObserver(() => {
+      if (document.body?.innerText.includes("Your collection is empty.")) document.documentElement.dataset.flashed = "yes";
+    }).observe(document, { childList: true, subtree: true });
+  });
+  await page.reload();
+  await expect(card(page, "Game 01")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveAttribute("data-flashed", "yes");
+});
+
+test("the page controls stay clear of their summary", async ({ page }) => {
+  await seedGames(page, 49);
+  await page.setViewportSize({ width: 640, height: 900 });
+  await page.reload();
+  const summary = await box(page.getByText("Showing 1–12 of 49 games"));
+  const controls = await box(page.getByRole("button", { name: "Previous page" }));
+  expect(summary.x + summary.width).toBeLessThanOrEqual(controls.x);
 });
 
 test.describe("on a touch screen", () => {
