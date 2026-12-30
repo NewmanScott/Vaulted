@@ -128,7 +128,7 @@ test.describe("Suggest a Game", () => {
 
   test("leaves out a Game in its Undo window, and offers no other when one is left", async ({ page }) => {
     await openBacklog(page, ["Removed", "Kept"]);
-    await page.getByRole("button", { name: "Delete Removed" }).click();
+    await page.getByRole("button", { name: "Remove Removed" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
     // Keeps the pointer on the toast, so its Undo window stays open.
     await toast(page, "Removed Removed.").last().hover();

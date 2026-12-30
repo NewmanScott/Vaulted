@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from "react";
-import { Check, ChevronDown } from "lucide-react";
+import { Check } from "lucide-react";
 import { GameStatus } from "../types";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { usePopover } from "../lib/usePopover";
@@ -12,6 +12,17 @@ interface StatusMenuProps {
   status: GameStatus;
   onChange: (status: GameStatus) => void;
 }
+
+const DOT_COLORS: Record<GameStatus, string> = {
+  playing: "bg-playing",
+  complete: "bg-complete",
+  backlog: "bg-backlog",
+  dropped: "bg-dropped",
+};
+
+const StatusDot = ({ status }: { status: GameStatus }) => (
+  <span className={cn("size-2 shrink-0 rounded-full", DOT_COLORS[status])} aria-hidden />
+);
 
 const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
@@ -64,12 +75,12 @@ export function StatusMenu({ title, status, onChange }: StatusMenuProps) {
         aria-label={`Status: ${label}. Change Status of ${title}`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "hit-44 -mx-1 inline-flex items-center gap-0.5 rounded-lg px-1 transition-colors hover:text-ink",
+          "hit-44 -mx-1 inline-flex items-center gap-1.5 rounded-lg px-1 transition-colors hover:text-ink",
           open && "text-ink"
         )}
       >
+        <StatusDot status={status} />
         {label}
-        <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} strokeWidth={2.5} aria-hidden />
       </button>
       {open && (
         <div
@@ -93,10 +104,11 @@ export function StatusMenu({ title, status, onChange }: StatusMenuProps) {
                 aria-checked={checked}
                 tabIndex={-1}
                 onClick={() => pick(option.value)}
-                className={cn(menuItemClass, "justify-between", checked && "text-ink")}
+                className={cn(menuItemClass, checked && "text-ink")}
               >
+                <StatusDot status={option.value} />
                 {option.label}
-                {checked && <Check className="size-4 text-accent" strokeWidth={2.75} aria-hidden />}
+                {checked && <Check className="ml-auto size-4 text-accent" strokeWidth={2.75} aria-hidden />}
               </button>
             );
           })}

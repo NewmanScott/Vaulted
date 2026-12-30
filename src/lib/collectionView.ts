@@ -143,7 +143,7 @@ export function collectionViewReducer(state: CollectionViewState, action: Collec
     case "loaded": {
       // The last Game on the last page may be gone. Going back a page loads again, so it stays loading until then.
       const page = Math.min(state.page, Math.max(1, Math.ceil(action.total / state.limit)));
-      return { ...state, loading: page !== state.page, games: action.games, total: action.total, page };
+      return { ...state, loading: page !== state.page, error: null, games: action.games, total: action.total, page };
     }
     case "loadFailed":
       return { ...state, loading: false, error: action.error };

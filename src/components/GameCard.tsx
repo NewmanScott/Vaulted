@@ -2,9 +2,8 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Star, X } from "lucide-react";
 import { NoCover } from "./NoCover";
 import { Game, GameChanges, GameStatus, ViewMode } from "../types";
-import { getRatingColor, getRatingTextColor, isRated, UNRATED_COLOR } from "../lib/rating";
-import { formatRating, formatReleaseYear } from "../lib/format";
-import { RatingBadge } from "./RatingBadge";
+import { isRated } from "../lib/rating";
+import { formatReleaseYear, NOT_RATED_LABEL } from "../lib/format";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { cn } from "../lib/utils";
 import type { QuickChangeOptions } from "../lib/useQuickChanges";
@@ -16,7 +15,7 @@ interface GameCardProps {
   game: Game;
   mode: ViewMode;
   onEdit: () => void;
-  onDelete: () => void | Promise<void>;
+  onRemove: () => void;
   /** Saves a Status or Rating picked on the card itself. */
   onQuickChange: (changes: GameChanges, options?: QuickChangeOptions) => void;
   /** The Rating follow-up closed without a pick: the held Game may leave the view. */
@@ -72,27 +71,9 @@ function useQuickControls(game: Game, onQuickChange: GameCardProps["onQuickChang
   return { status, rating };
 }
 
-function GameNotes({
-  notes,
-  className,
-  truncate = false,
-}: {
-  notes: string;
-  className?: string;
-  truncate?: boolean;
-}) {
-  if (!notes.trim()) return null;
-
-  return (
-    <p className={className} title={truncate ? notes : undefined}>
-      {notes}
-    </p>
-  );
-}
-
-function Cover({ game, width, height, className }: { game: Game; width: number; height: number; className?: string }) {
+function Cover({ game, width, height, large = false }: { game: Game; width: number; height: number; large?: boolean }) {
   if (!game.coverUrl) {
-    return <NoCover />;
+    return <NoCover iconClassName={large ? "size-8" : undefined} label={large ? "No cover" : undefined} />;
   }
   return (
     <img
@@ -102,52 +83,36 @@ function Cover({ game, width, height, className }: { game: Game; width: number; 
       height={height}
       loading="lazy"
       decoding="async"
-      className={cn("h-full w-full object-cover", className)}
+      className="h-full w-full object-cover"
       referrerPolicy="no-referrer"
     />
   );
 }
 
-export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleaseHold }: GameCardProps) {
-  const isList = mode === "list";
-  const quick = useQuickControls(game, onQuickChange, onReleaseHold);
+const coverButtonClass = "shrink-0 overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110";
 
-  if (isList) {
-    const rated = isRated(game.rating);
+export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleaseHold }: GameCardProps) {
+  const quick = useQuickControls(game, onQuickChange, onReleaseHold);
+  const rating = isRated(game.rating) ? game.rating : NOT_RATED_LABEL;
+
+  if (mode === "list") {
     return (
-      <div data-game-id={game._id} className="reveal-scope flex flex-wrap items-center gap-x-4 gap-y-3 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted sm:flex-nowrap sm:gap-6 sm:px-6">
-        <div className="flex min-w-0 flex-1 items-center gap-4 sm:flex-none sm:gap-6 md:w-80">
-          <button
-            type="button"
-            onClick={onEdit}
-            className="h-14 w-11 shrink-0 overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted"
-            aria-label={`Edit ${game.title}`}
-          >
-            <Cover game={game} width={44} height={56} />
+      <div data-game-id={game._id} className="reveal-scope flex flex-wrap items-center gap-x-4 gap-y-3 py-3 sm:gap-x-6 md:flex-nowrap">
+        <div className="flex min-w-0 basis-full items-center gap-4 sm:flex-1 sm:basis-0 md:w-80 md:flex-none">
+          <button type="button" onClick={onEdit} className={cn(coverButtonClass, "h-16 w-12")} aria-label={`Edit ${game.title}`}>
+            <Cover game={game} width={48} height={64} />
           </button>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold">{game.title}</h3>
             <div className="mt-0.5 flex items-center gap-x-1 text-xs text-muted">
               <span>{formatReleaseYear(game.releaseYear)}</span>
-              <span aria-hidden>·</span>
+              <span className="mr-1" aria-hidden>·</span>
               {quick.status}
               <span className="ml-2 inline-flex shrink-0 whitespace-nowrap">
                 {quick.rating(
                   <>
-                    <Star
-                      className="size-2.5"
-                      aria-hidden
-                      style={{
-                        fill: rated ? getRatingColor(game.rating!) : UNRATED_COLOR,
-                        color: getRatingTextColor(game.rating),
-                      }}
-                    />
-                    <span
-                      className="text-xs font-semibold"
-                      style={{ color: getRatingTextColor(game.rating) }}
-                    >
-                      {formatRating(game.rating)}
-                    </span>
+                    <Star className="size-2.5 fill-current" aria-hidden />
+                    {rating}
                   </>
                 )}
               </span>
@@ -155,27 +120,26 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
           </div>
         </div>
 
-        <GameNotes
-          notes={game.notes}
-          truncate
-          className="hidden min-w-0 max-w-xl flex-1 overflow-hidden text-ellipsis whitespace-nowrap border-l border-line pl-2 text-xs text-muted md:block"
-        />
-
-        <div className="reveal-on-hover ml-auto flex basis-full shrink-0 items-center justify-end gap-1 sm:basis-auto transition-opacity">
-          <button
-            type="button"
-            onClick={onEdit}
-            className={quietButtonClass}
+        {game.notes.trim() && (
+          <p
+            title={game.notes}
+            className="min-w-0 basis-full truncate text-xs text-muted sm:order-last md:order-none md:max-w-xl md:flex-1 md:basis-0 md:border-l md:border-line md:pl-2"
           >
+            {game.notes}
+          </p>
+        )}
+
+        <div className="reveal-on-hover ml-auto flex shrink-0 items-center justify-end gap-1 transition-opacity">
+          <button type="button" onClick={onEdit} className={quietButtonClass}>
             Edit
           </button>
           <button
             type="button"
-            onClick={onDelete}
-            aria-label={`Delete ${game.title}`}
+            onClick={onRemove}
+            aria-label={`Remove ${game.title}`}
             className={cn(quietButtonClass, "text-danger hover:bg-danger/10 hover:text-danger")}
           >
-            Delete
+            Remove
           </button>
         </div>
       </div>
@@ -183,30 +147,28 @@ export function GameCard({ game, mode, onEdit, onDelete, onQuickChange, onReleas
   }
 
   return (
-    <div data-game-id={game._id} className="reveal-scope relative flex gap-4 rounded-lg border border-line bg-surface p-3 transition-colors hover:border-muted">
+    <div data-game-id={game._id} className="reveal-scope relative flex min-w-0 flex-col">
       <button
         type="button"
         onClick={onEdit}
         aria-label={`Edit ${game.title}`}
-        className="relative aspect-[3/4] w-24 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface transition-colors hover:border-muted"
+        className={cn(coverButtonClass, "aspect-[3/4] w-full")}
       >
-        <Cover game={game} width={96} height={128} />
+        <Cover game={game} width={198} height={264} large />
       </button>
-      <div className="flex min-w-0 flex-1 flex-col py-0.5">
-        <h3 className="line-clamp-2 pr-8 text-sm font-semibold leading-snug">{game.title}</h3>
-        <p className="mt-1 flex flex-wrap items-center gap-x-1 text-xs text-muted">
-          <span>{formatReleaseYear(game.releaseYear)}</span>
-          <span aria-hidden>·</span>
-          {quick.status}
-        </p>
-        <GameNotes notes={game.notes} className="mt-2 line-clamp-3 text-xs leading-relaxed text-muted" />
-        <div className="mt-auto flex pt-3">{quick.rating(<RatingBadge rating={game.rating} />)}</div>
+      <h3 title={game.title} className="mt-2.5 line-clamp-2 text-sm font-semibold wrap-anywhere">
+        {game.title}
+      </h3>
+      {/* At the bottom of the card, so it lines up along a row whether titles take one line or two. */}
+      <div className="mt-auto flex items-center justify-between gap-2 whitespace-nowrap pt-1 text-xs text-muted">
+        {quick.status}
+        {quick.rating(rating)}
       </div>
       <button
         type="button"
-        onClick={onDelete}
-        aria-label={`Delete ${game.title}`}
-        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-lg p-1.5 text-muted transition-[opacity,color,background-color] hover:bg-danger/10 hover:text-danger"
+        onClick={onRemove}
+        aria-label={`Remove ${game.title}`}
+        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-lg bg-canvas/90 p-2 text-ink transition-[opacity,color] hover:text-danger focus-visible:-outline-offset-2"
       >
         <X className="size-4" aria-hidden />
       </button>

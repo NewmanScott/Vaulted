@@ -20,7 +20,7 @@ function editDialog(page: Page, title = TITLE) {
 }
 
 async function removeFromCard(page: Page, title = TITLE) {
-  await page.getByRole("button", { name: `Delete ${title}` }).click();
+  await page.getByRole("button", { name: `Remove ${title}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 }
 
@@ -38,7 +38,7 @@ test.describe("Removing one of several Games", () => {
   });
 
   test("moves focus to the next card after a keyboard Remove", async ({ page }) => {
-    await page.getByRole("button", { name: `Delete ${OTHER}` }).focus();
+    await page.getByRole("button", { name: `Remove ${OTHER}` }).focus();
     await page.keyboard.press("Enter");
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).focus();
     await page.keyboard.press("Enter");
@@ -130,7 +130,7 @@ test.describe("Removing a Game", () => {
 
   test("puts Cancel above Remove on a phone", async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
-    await page.getByRole("button", { name: `Delete ${TITLE}` }).click();
+    await page.getByRole("button", { name: `Remove ${TITLE}` }).click();
     const dialog = page.getByRole("dialog");
     const cancel = await dialog.getByRole("button", { name: "Cancel" }).boundingBox();
     const remove = await dialog.getByRole("button", { name: "Remove", exact: true }).boundingBox();

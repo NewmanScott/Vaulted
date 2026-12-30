@@ -19,8 +19,11 @@ export function usePanelPlacement(open: boolean) {
     const panel = panelRef.current;
     if (!anchor || !panel) return;
 
+    // The page scrolls inside main, which ends at the page controls and clips what runs past it.
+    const main = anchorRef.current?.closest("main")?.getBoundingClientRect();
+    const floor = Math.min(window.innerHeight, main?.bottom ?? Infinity);
     const height = panel.offsetHeight;
-    const above = anchor.bottom + GAP + height > window.innerHeight - EDGE && anchor.top - GAP - height >= EDGE;
+    const above = anchor.bottom + GAP + height > floor - EDGE && anchor.top - GAP - height >= EDGE;
     const overflow = anchor.left + panel.offsetWidth - (document.documentElement.clientWidth - EDGE);
     const shift = overflow > 0 ? -Math.min(overflow, Math.max(0, anchor.left - EDGE)) : 0;
     setPlacement({ above, shift });

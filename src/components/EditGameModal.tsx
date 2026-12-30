@@ -3,7 +3,7 @@ import { useState, useEffect, useId, useRef } from "react";
 import { Game, GameChanges, GameDates, GameStatus, NOTES_MAX_LENGTH } from "../types";
 import { cn } from "../lib/utils";
 import { getHighResCoverUrl } from "../lib/coverUrl";
-import { getRatingTextColor, isRated } from "../lib/rating";
+import { isRated } from "../lib/rating";
 import { datesAfterStatusChange, localToday } from "../lib/gameDates";
 import { formatRating, formatReleaseYear } from "../lib/format";
 import { StatusSelector } from "./StatusSelector";
@@ -192,12 +192,7 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
               <ModalTitle>{game.title}</ModalTitle>
             </div>
             <p className="mt-1 text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
-            <p
-              className="mt-3 hidden text-xs font-semibold sm:block"
-              style={{ color: getRatingTextColor(rating) }}
-            >
-              {formatRating(rating)}
-            </p>
+            <p className="mt-3 hidden text-xs font-semibold sm:block">{formatRating(rating)}</p>
           </div>
           <ModalCloseButton onClose={requestClose} className="sm:hidden" />
         </aside>
