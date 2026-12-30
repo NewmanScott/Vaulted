@@ -35,3 +35,6 @@ export const menuPanelClass = "rounded-xl border border-line bg-surface p-1.5 sh
 
 export const menuItemClass =
   "flex min-h-11 w-full items-center gap-2.5 rounded-lg px-3 text-left text-sm font-medium text-control transition-colors hover:bg-line hover:text-ink focus-visible:bg-line focus-visible:text-ink";
+
+/** The page's column: 1280px of content from 1360px up. */
+export const pageWidthClass = "mx-auto w-full max-w-340 px-4 sm:px-6 lg:px-10";

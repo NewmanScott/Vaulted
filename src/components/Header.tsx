@@ -2,7 +2,7 @@ import { Search, Download, Upload, LogOut, User, BarChart2, Compass, Plus, Chevr
 import type { ExportFormat } from "../lib/collectionExport";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
-import { fieldInputClass, menuItemClass, menuPanelClass, primaryButtonClass, quietButtonClass } from "./controlStyles";
+import { fieldInputClass, menuItemClass, menuPanelClass, pageWidthClass, primaryButtonClass, quietButtonClass } from "./controlStyles";
 import { VaultMark } from "./VaultMark";
 
 interface HeaderProps {
@@ -177,7 +177,7 @@ export function Header({
 }: HeaderProps) {
   return (
     <header className="shrink-0 border-b border-line bg-canvas">
-      <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:gap-5 sm:px-6 lg:px-10">
+      <div className={cn(pageWidthClass, "flex items-center gap-3 py-3 sm:gap-5 md:py-4")}>
         <div className="flex min-w-0 shrink-0 items-center gap-2 sm:gap-3">
           <VaultMark className="size-7 shrink-0 sm:size-8" />
           <h1 className="truncate text-xl font-semibold">Vaulted</h1>
