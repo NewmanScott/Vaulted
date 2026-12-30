@@ -232,7 +232,12 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
   const progressBar = (label: string, note: string) => (
     <div className="space-y-4 py-10 text-center">
       <p className="text-sm font-semibold text-ink">{label}</p>
-      <progress aria-label={label} value={progress.done} max={progress.total} className="h-2 w-full max-w-sm accent-accent" />
+      <progress
+        aria-label={label}
+        value={progress.done}
+        max={progress.total}
+        className="h-1 w-full max-w-sm appearance-none overflow-hidden rounded-full bg-line [&::-moz-progress-bar]:bg-control [&::-webkit-progress-bar]:bg-line [&::-webkit-progress-value]:bg-control"
+      />
       <p className="text-xs text-muted">
         {progress.done.toLocaleString("en")} of {progress.total.toLocaleString("en")}
       </p>

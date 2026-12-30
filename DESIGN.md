@@ -1,305 +1,322 @@
 ---
 name: Vaulted
-description: A personal game tracker in dark monochrome, where cover art supplies the color.
+description: A personal game tracker laid out as a wall of game covers on dark blue-grey, with one blue accent.
 colors:
-  canvas: "#0a0a0a"
-  surface: "#0f0f0f"
-  raised: "#161616"
-  ink: "#f4f4f5"
-  muted: "#a1a1aa"
-  subtle: "#8b8b94"
-  signal-white: "#ffffff"
-  signal-white-hover: "#e5e7eb"
+  canvas: "#14161b"
+  surface: "#1e2128"
+  line: "#262a33"
+  edge: "#6c7484"
+  ink: "#eef0f4"
+  control: "#c3c8d2"
+  muted: "#9aa1ae"
+  accent: "#4f8cff"
+  accent-ink: "#07132b"
   danger: "#f87171"
   warn: "#fbbf24"
+  playing: "#4f8cff"
+  complete: "#3fbf7f"
+  backlog: "#8b93a3"
+  dropped: "#e0655f"
   rating-low: "#7f1d1d"
   rating-high: "#14532d"
-  rating-low-text: "#f87171"
-  rating-high-text: "#4ade80"
   unrated: "#4b5563"
 typography:
-  wordmark:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.25rem"
-    fontWeight: 700
+  headline:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "20px"
+    fontWeight: 600
     lineHeight: 1.4
-    letterSpacing: "-0.05em"
+  dialog-title:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "16px"
+    fontWeight: 600
+    lineHeight: 1.4
   title:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 700
-    lineHeight: 1.43
-    letterSpacing: "-0.025em"
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "14px"
+    fontWeight: 600
+    lineHeight: 1.45
   body:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "14px"
     fontWeight: 400
-    lineHeight: 1.43
-  note:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "11px"
+    lineHeight: 1.45
+  secondary:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
     fontWeight: 400
-    lineHeight: 1.625
-  panel-title:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.875rem"
-    fontWeight: 700
-    lineHeight: 1.43
-    letterSpacing: "0.2em"
-  label:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
-    fontWeight: 700
-    lineHeight: 1.5
-    letterSpacing: "0.1em"
+    lineHeight: 1.45
   field-label:
-    fontFamily: "ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
-    fontWeight: 900
-    lineHeight: 1.5
-    letterSpacing: "0.2em"
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
+    fontWeight: 500
+    lineHeight: 1.45
 rounded:
-  xs: "4px"
-  md: "6px"
   lg: "8px"
   xl: "12px"
-  2xl: "16px"
-  3xl: "24px"
   full: "9999px"
 spacing:
   gutter-sm: "16px"
   gutter-md: "24px"
   gutter-lg: "40px"
-  container: "1280px"
+  grid-column: "20px"
+  grid-row: "28px"
+  content: "1280px"
 components:
   button-primary:
-    backgroundColor: "{colors.signal-white}"
-    textColor: "{colors.canvas}"
-    typography: "{typography.field-label}"
-    rounded: "{rounded.full}"
-    padding: "0 20px"
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+    typography: "{typography.title}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
     height: "44px"
   button-primary-hover:
-    backgroundColor: "{colors.signal-white-hover}"
+    backgroundColor: "rgb(79 140 255 / 0.9)"
   button-secondary:
-    backgroundColor: "rgb(255 255 255 / 0.05)"
-    textColor: "{colors.muted}"
-    typography: "{typography.field-label}"
-    rounded: "{rounded.full}"
-    padding: "0 20px"
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.control}"
+    typography: "{typography.title}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
     height: "44px"
   button-secondary-hover:
-    textColor: "{colors.signal-white}"
-  input-field:
-    backgroundColor: "rgb(255 255 255 / 0.05)"
-    textColor: "{colors.signal-white}"
-    typography: "{typography.body}"
-    rounded: "{rounded.xl}"
-    padding: "12px 16px"
-  input-search:
-    backgroundColor: "rgb(255 255 255 / 0.05)"
+    backgroundColor: "{colors.line}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.full}"
-    padding: "8px 16px 8px 40px"
-    height: "40px"
-  chip-status:
-    backgroundColor: "rgb(255 255 255 / 0.05)"
-    textColor: "{colors.muted}"
-    typography: "{typography.field-label}"
-    rounded: "{rounded.full}"
-    padding: "0 16px"
-    height: "40px"
-  chip-status-selected:
-    backgroundColor: "{colors.signal-white}"
+  button-destructive:
+    backgroundColor: "{colors.danger}"
     textColor: "{colors.canvas}"
-  tab-status-filter:
-    textColor: "{colors.muted}"
-    typography: "{typography.label}"
-    padding: "0 8px"
-    height: "40px"
-  tab-status-filter-active:
-    textColor: "{colors.signal-white}"
-  select-nav:
-    backgroundColor: "rgb(255 255 255 / 0.05)"
+    typography: "{typography.title}"
+    rounded: "{rounded.lg}"
+    padding: "0 16px"
+    height: "44px"
+  button-destructive-hover:
+    backgroundColor: "rgb(248 113 113 / 0.9)"
+  button-quiet:
+    textColor: "{colors.control}"
+    typography: "{typography.title}"
+    rounded: "{rounded.lg}"
+    padding: "0 12px"
+    height: "44px"
+  button-quiet-hover:
+    backgroundColor: "{colors.line}"
     textColor: "{colors.ink}"
-    typography: "{typography.label}"
-    rounded: "{rounded.lg}"
-    padding: "0 32px 0 12px"
-    height: "40px"
-  card-cover:
-    backgroundColor: "{colors.raised}"
-    rounded: "{rounded.xl}"
-  card-list-row:
-    backgroundColor: "rgb(255 255 255 / 0.02)"
-    rounded: "{rounded.lg}"
-    padding: "12px 24px"
-  badge-rating:
-    textColor: "{colors.signal-white}"
-    typography: "{typography.label}"
-    rounded: "{rounded.xs}"
-    padding: "2px 8px"
-  modal-panel:
+  choice:
     backgroundColor: "{colors.surface}"
-    rounded: "{rounded.2xl}"
+    textColor: "{colors.control}"
+    rounded: "{rounded.lg}"
+    padding: "0 12px"
+    height: "44px"
+  choice-selected:
+    backgroundColor: "{colors.accent}"
+    textColor: "{colors.accent-ink}"
+  tab:
+    textColor: "{colors.control}"
+    padding: "0 4px"
+    height: "44px"
+  tab-selected:
+    textColor: "{colors.ink}"
+  field:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    typography: "{typography.body}"
+    rounded: "{rounded.lg}"
+    padding: "10px 12px"
+    height: "44px"
   menu-panel:
-    backgroundColor: "{colors.raised}"
+    backgroundColor: "{colors.surface}"
     rounded: "{rounded.xl}"
+    padding: "6px"
+  menu-item:
+    textColor: "{colors.control}"
+    rounded: "{rounded.lg}"
+    padding: "0 12px"
+    height: "44px"
+  cover:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+  dialog-panel:
+    backgroundColor: "{colors.canvas}"
+    rounded: "{rounded.xl}"
+  stat-tile:
+    backgroundColor: "{colors.surface}"
+    rounded: "{rounded.lg}"
+    padding: "14px 16px"
 ---
 
 # Design System: Vaulted
 
 ## Overview
 
-**Creative North Star: "The Dark Shelf"**
+**Creative North Star: "The Poster Wall"**
 
-Vaulted is a dimly lit shelf where the only color comes from the games on it. The interface is near-black and white, and it stays out of the way: cover art, the Rating scale and the occasional error are the only things allowed to carry hue. Every surface, border and label is built to recede so a row of covers reads as the player's own collection.
+Vaulted is a wall of game covers. The covers are large, evenly hung and unframed, and they are the first thing a player sees. Everything around them is a quiet dark blue-grey that stays out of the way.
 
-The voice of the chrome is small, uppercase and exact. Labels, tabs and buttons are set in tiny capitals with wide letter-spacing, like the spine labels on a shelf, while game titles and Notes stay in plain sentence case so they read as the player's own content. White is the one signal color: the primary action, the selected Status, the active filter tab and the focus ring are all white on dark.
+The controls are calm and plain: one button shape, one field, one dialog, all in sentence case. A single blue marks what to press, what is chosen and where the keyboard is. Status has four small colors of its own, always next to its name.
 
 This is a dark product, always. It rejects neon gamer styling (glowing RGB gradients, aggressive peripheral-brand accents) and it rejects light or pastel themes.
 
 **Key Characteristics:**
-- Near-black surfaces that step up in tone, separated by faint white hairlines.
-- White as the only interface accent; hue belongs to cover art and the Rating scale.
-- Tiny uppercase labels with wide tracking for chrome; sentence case for content.
-- Pills for actions and choices, soft rectangles for containers.
-- Accessible by construction: AA contrast on every text token, 44px hit areas, one visible focus ring.
+- Large 3:4 covers with no box around them; the title and one line of facts sit below.
+- Dark blue-grey surfaces separated by thin hairlines.
+- One blue accent, for primary actions, selected states and focus.
+- One font, four sizes, sentence case everywhere.
+- Every control is at least 44px to the finger and shows a visible focus ring.
 
 ## Colors
 
-A monochrome dark palette with a single data scale (Rating) as its only built-in color.
-
-### Neutral
-- **Canvas** (#0a0a0a): The page background behind everything, and the sub-navigation bar.
-- **Surface** (#0f0f0f): The header bar, modal panels, empty-state panels. Contrast for text tokens is measured against this.
-- **Raised** (#161616): Menus and the placeholder behind cover art while it loads or when a Game has no cover.
-- **Ink** (#f4f4f5): Primary text, about 18:1 on Surface.
-- **Muted** (#a1a1aa): Secondary text, Notes, inactive tabs and buttons, about 8:1.
-- **Subtle** (#8b8b94): Tertiary text: release years, field labels, placeholders, icons in inputs, about 5.6:1. This is the floor; nothing dimmer may carry text.
-- **Translucent whites** (white at 2%, 5%, 10%, 20%, 30%): Fills and hairlines layered over the neutrals. 5% is the standard control fill, 10% the standard border, 5% a quieter divider, 20–30% the hover and focus border.
+A dark blue-grey palette with one blue accent, four Status colors and one Rating scale. All of it is defined once, in the `@theme` block of `src/index.css`, except the Rating scale, which is in `src/lib/rating.ts`.
 
 ### Primary
-- **Signal White** (#ffffff): The one accent. Primary buttons, selected Status chips, the active filter tab underline, the focus ring and text selection. Hover drops to **Signal White Hover** (#e5e7eb).
+- **Accent** (#4f8cff): Primary buttons, the selected choice, tab underline and page number, the focus ring, and text selection. Text on it is **Accent Ink** (#07132b), 5.7:1.
+
+### Neutral
+- **Canvas** (#14161b): The page, and the inside of dialogs.
+- **Surface** (#1e2128): Controls, menus, stat tiles, toasts, and the space a cover fills.
+- **Line** (#262a33): Hairlines between things, the fill of a hovered control, and the empty part of a bar.
+- **Edge** (#6c7484): The border of a field. At 3.9:1 on Canvas and 3.4:1 on Surface, it keeps an empty field visible.
+- **Ink** (#eef0f4): Primary text, 15.9:1 on Canvas.
+- **Control** (#c3c8d2): Text on unselected controls and navigation, and the filled part of a bar that has no Status.
+- **Muted** (#9aa1ae): Secondary text, field labels, placeholders and icons, 7:1 on Canvas. Nothing dimmer may carry text.
+
+### Status
+- **Playing** (#4f8cff), **Complete** (#3fbf7f), **Backlog** (#8b93a3), **Dropped** (#e0655f): The dot beside a Status name and the bars by Status in Stats. Playing shares its blue with Accent.
 
 ### Semantic
-- **Danger** (#f87171): Errors, the error banner (at 10% fill with a 30% border) and Delete actions.
-- **Warn** (#fbbf24): The Notes character counter when it reaches the 500-character limit. Nowhere else.
+- **Danger** (#f87171): Error text, the error banner (10% fill, 30% border), the Remove action, and the fill of destructive buttons with Canvas text on it.
+- **Warn** (#fbbf24): The Notes counter at the 500-character limit in Edit, and past it in Import. Nowhere else.
 
 ### Rating Scale
-- **Rating Low → Rating High** (#7f1d1d → #14532d): Badge and selector fills, interpolated linearly in RGB from 0 to 10. White text sits on top.
-- **Rating Low Text → Rating High Text** (#f87171 → #4ade80): The same scale lightened for use as text and icon color directly on the dark canvas (list rows).
-- **Unrated** (#4b5563): Fill for Not rated; its text form is Muted.
+- **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker, blended evenly from 0 to 10. **Unrated** (#4b5563) fills the Not rated cell.
 
 ### Named Rules
-**The Cover Carries the Color Rule.** The interface never adds a hue of its own. Color on screen comes from cover art, the Rating scale, Danger or Warn. A second brand color in the chrome breaks the shelf.
+**The One Blue Rule.** Accent marks a primary action, a selected state or focus. It never decorates.
 
-**The Subtle Floor Rule.** Subtle (#8b8b94) is the dimmest color that may carry text. Anything dimmer is for borders and fills only.
+**The Named Status Rule.** A Status color marks Status only, and always sits beside the Status name. Color alone never says it.
+
+**The Picker-Only Scale Rule.** The Rating colors appear only in the Rating picker. Everywhere else a Rating is a plain number, or "Not rated".
 
 ## Typography
 
-**Font:** the system sans-serif stack (`ui-sans-serif, system-ui, sans-serif`, Tailwind's `font-sans`). There is no display or mono face; hierarchy comes from weight, case and tracking, not from a second family. Numerals in Ratings, years and counts use tabular figures.
+**Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Wordmark** (700, 20px on sm and up, 16px on phones, tracking -0.05em, uppercase): The product name in the header, beside the vault door mark. Used once. The name may change; the treatment stays.
-- **Title** (700, 14px, tracking -0.025em, sentence case): Game titles on cards and rows, empty-state headings.
-- **Body** (400, 14px): Inputs, search, error banner text.
-- **Note** (400, 11px, line-height 1.625, Muted): Notes on cards and rows.
-- **Panel Title** (700, 14px, tracking 0.2em, uppercase, Muted): Modal headings.
-- **Label** (700, 10px, tracking 0.1em, uppercase): Buttons, menu items, select text, release years, Rating values. The Status filter tabs use the same size and tracking at 600 weight, in sentence case.
-- **Field Label** (900, 10px, tracking 0.2em, uppercase, Subtle): Form field labels and primary button text.
+- **Headline** (600, 20px, line-height 1.4): The wordmark and the figures in stat tiles.
+- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles and empty-page headings.
+- **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
+- **Body** (400, 14px, line-height 1.45): Field text and messages.
+- **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted.
+- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog, in Muted.
 
 ### Named Rules
-**The Spine Label Rule.** Interface chrome speaks in small uppercase with wide tracking; the player's content (titles, Notes, search text) stays in sentence case. Never set a game title in uppercase.
+**The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.
+
+**The Four Sizes Rule.** 13, 14, 16 and 20px are the only text sizes. The theme removes Tailwind's others.
 
 ## Layout
 
-- **Container:** centered, max width 1280px, side gutters of 16px on phones, 24px from 640px, 40px from 1024px.
-- **Minimum width:** 375px on `html`, `body` and the app root. Below that the page scrolls horizontally rather than collapsing.
-- **Chrome:** a sticky stack of the header (logo, centered search from 768px, user menu and Add Game) and the sub-navigation (Status filter tabs on the left; layout toggle, page size and sort on the right). Below 768px the search moves to its own row under the header, and the sub-navigation stacks into two rows.
-- **Grid view:** 2 columns on phones (16px gap), 2 columns at 640px (32px gap), 3 at 1024px, 4 at 1280px. Covers are 3:4.
-- **List view:** a single column of rows with a 12px gap.
-- **Main padding:** 16px top and bottom on phones, 24px at 640px, 40px at 1024px.
-- **Breakpoints:** Tailwind defaults, 640 / 768 / 1024 / 1280.
+- **Content width:** 1280px at most, centered, with side gutters of 16px on phones, 24px from 640px and 40px from 1024px.
+- **Minimum width:** 375px. Below that the page scrolls sideways.
+- **Header:** the logo, search, Recommend, Stats, the account menu and Add Game in one row, with a hairline under it. It scrolls away with the page. Below 768px search has its own row, and Add Game is only its icon below 640px. Recommend shows only its icon below 1280px, and Stats below 640px and from 768px to 1023px.
+- **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
+- **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 6 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size fills complete rows at each of these.
+- **List:** rows divided by hairlines, with 12px of padding above and below.
+- **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
+- **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
 ## Elevation & Depth
 
-Depth is tonal. Surfaces step up from Canvas (#0a0a0a) to Surface (#0f0f0f) to Raised (#161616), and translucent white hairlines (5–10%) mark edges. Shadows are rare and reserved for things that float above the page.
+The page is flat. Depth comes from the step between Canvas and Surface and from hairlines. One shadow marks what floats.
 
 **Shadow Vocabulary:**
-- **Modal** (`0 24px 80px rgba(0,0,0,0.8)`): Dialog panels, over an 85% black backdrop.
-- **Menu** (`0 8px 32px rgba(0,0,0,0.6)`): The user menu dropdown.
-- **Badge** (Tailwind `shadow-lg`): The Rating badge, so it stays legible over cover art.
-- **Selected ring** (`0 0 0 1px #fff`, with a white border): The selected Rating in the Rating selector.
+- **Float** (`0 12px 40px rgb(0 0 0 / 0.5)`): Menus, popovers, dialogs and toasts.
+
+Dialogs also dim the page behind them with 70% black.
 
 ### Named Rules
-**The Float-Only Shadow Rule.** A shadow means the element floats above the page (a modal, a menu) or must stay legible over cover art (the Rating badge). Cards, panels, rows and controls in the page flow use tone and hairlines, never shadow; a grid cover shows hover by lifting 4px and brightening its border.
+**The Float-Only Shadow Rule.** A shadow means the element floats above the page. Covers, rows, tiles and controls never have one.
 
 ## Shapes
 
-Two shape families. **Pills** (fully rounded) are for things you press or choose: buttons, Status chips, the search field, the user menu trigger, the round delete button on covers. **Soft rectangles** are for containers, rounded by size: 4px for badges, Rating cells and list thumbnails; 6px for small inline buttons and layout-toggle cells; 8px for list rows, selects and the layout toggle; 12px for cover cards, text inputs and menus; 16px for modal panels; 24px for the empty-state panel.
+Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
-Borders are 1px translucent white everywhere. The one heavier line is the 2px underline on the active Status filter tab. The logo is the one shape outside both families, the door to a bank vault drawn in black and white only: a round white door in a white frame, six locking bolts bridging the gap between them, and a black wheel handle at the center, an open ring with six spokes. It is 28px on phones and 32px from 640px. The favicon is the same door simplified for 16px, with four bolts, a cross-shaped handle and a black outer edge that keeps it visible on light tab bars.
+Borders are 1px: Line for controls and panels, Edge for fields. Covers have none. The selected tab has a 2px Accent underline.
+
+Icons are Lucide outlines, 16px in most controls and 20px in a dialog's Close. The star beside a Rating in the list is filled.
+
+The logo is the door of a bank vault: a round Ink door in an Ink frame, six locking bolts between them, and a wheel handle cut out in Canvas. It is 28px on phones and 32px from 640px. The tab icon is the same door simplified for 16px, with four bolts, a cross-shaped handle, and a Canvas edge that keeps it visible on light tab bars. The logo never uses Accent.
 
 ## Components
 
+The shared styles are in `src/components/controlStyles.ts`, and the dialog parts in `src/components/Modal.tsx`. Use them; don't restyle a control in place.
+
 ### Buttons
-Compact, uppercase, pill-shaped.
-- **Primary:** white fill, black text, Field Label type, 44px tall in dialogs (40px in the header), 20px side padding. Hover goes to #e5e7eb. Disabled shows 60% white with a not-allowed cursor.
-- **Secondary:** 5% white fill, 10% white border, Muted text. Hover lightens the border to 20% and text to white. Disabled drops to 50% opacity.
-- **Text actions** (Edit, Delete in list rows, Dismiss on the error banner): no fill, 10px uppercase, at least 40px tall. Edit is underlined Muted, turning white; Delete is Danger at 80%, gaining a 10% Danger fill on hover.
-- **Close:** a 44px round icon button, Muted, gaining a 5% white fill on hover.
+One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
+- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, and the way out of an empty page.
+- **Secondary:** Surface fill, Line border, Control text. Hover fills with Line and turns the text Ink.
+- **Destructive:** Danger fill, Canvas text. Only in the dialog or prompt that confirms the loss.
+- **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, and for Close. Remove in the list is quiet with Danger text.
+- **Disabled:** 50% opacity and a not-allowed cursor. Page arrows dim to 30%. A button that must keep focus while it works uses `aria-disabled`, which looks the same.
 
-### Status Chips and Filter Tabs
-- **Status selector** (in Add and Edit): a wrapping row of pills, 40px tall (small variant uses a 44px invisible hit area). Unselected is 5% white fill with Muted text; selected inverts to solid white with black text. Exposed with `aria-pressed`.
-- **Status filter tabs** (sub-navigation): 10px semibold text with wide tracking, in sentence case (the row's `uppercase` class does not reach the buttons), with a 2px bottom border. Inactive is Muted with a transparent border; active is white text with a white border. The row scrolls horizontally on narrow screens with the scrollbar hidden.
+### Choices and Tabs
+- **Choice:** one of a set, such as a Status, a layout or a page size. Unselected looks like a secondary button at medium weight; selected fills with Accent. Exposed with `aria-pressed`.
+- **Tab:** text over a 2px underline, for the Status filters and for Login and Create account. Selected is Ink text with an Accent underline. Exposed with `aria-pressed`.
 
-### Inputs and Selects
-- **Text field:** 5% white fill, 10% white border, 12px radius, 12px × 16px padding, 14px white text. Focus brightens the border to 30% and shows a 55% white outline.
-- **Search field:** a 40px pill with a Subtle search icon inset 14px from the left. It is disabled at 60% opacity when logged out.
-- **Nav select** (page size, sort, Year in review, Platform and Genre filters): native `select` styled as an 8px-radius box with 5% fill, uppercase Label text at 85% Ink, and a Subtle chevron.
-- **Field labels** sit 12px above the field in Field Label type. Form errors are 12px bold Danger with `role="alert"`.
+### Fields
+- **Text field, dropdown, date and text area:** Surface fill, 1px Edge border, 8px corners, 44px tall, Ink text and Muted placeholder. Hover turns the border Muted. Focus turns it Accent and adds the focus ring against the edge. Disabled is 60% opacity.
+- **Search:** the same field with a search icon on the left. In the header, a `/` key hint shows on the right while it is empty and unfocused, on devices that can hover.
+- **Label:** 6px above the field.
+- **Error:** 13px medium Danger text with `role="alert"`, scrolled into view when it appears.
 
-### Cards
-- **Grid cover card:** a 3:4 cover button with a 12px radius, 5% white border (20% on hover), Raised fill behind the image and no shadow. A bottom-up black gradient sits over the art. The Rating badge is pinned top-left and a round delete button top-right. On hover the card lifts 4px, the art scales to 105% over 700ms, and a 50% black veil shows "EDIT". Below the cover: the title, the release year in uppercase Subtle, and Notes in Muted.
-- **List row:** an 8px-radius row with 2% white fill (5% on hover) and a 5% border. A 40×48 thumbnail, the title, then the year and a star with the Rating in the Rating text color. Notes are truncated to one line behind a left hairline from 768px. Edit and Delete sit at the end of the row.
-- **Without cover art:** the Raised fill shows "NO COVER" in 8px uppercase Subtle.
+### Covers and Cards
+- **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. Pressing the cover opens Edit.
+- **Remove:** a small button in the cover's top right corner, on 90% Canvas. It waits for hover or keyboard focus, and always shows on touch screens.
+- **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as Remove on a grid card.
+- **No cover:** a crossed-out picture icon in Muted on Surface, at the same size as a cover. Large ones also say "No cover".
 
-### Rating Badge and Selector
-- **Badge:** a 4px-radius tag, 10px black-weight tabular numerals in white on the Rating fill, with a soft shadow. Not rated reads "NR" on the Unrated fill.
-- **Selector:** a grid of 12 cells (NR, then 0–10), 6 columns on phones and 12 from 640px. Each cell is filled with its Rating color at 75% opacity; the selected cell is fully opaque with a white border and ring.
+### Status and Rating
+- **Status menu:** the dot and name on a card open a menu of the four Statuses, with a check on the current one.
+- **Rating picker:** two rows of six cells, NR and then 0 to 10, each 44px tall and filled from the Rating scale. Unselected cells are at 75% opacity. The selected cell is full strength with an Accent ring set off by a Canvas gap. It is the same in Edit and in the popover on a card.
 
-### Navigation and Menus
-- **Header:** Surface background with a bottom hairline (10% white). Logo and wordmark on the left, search centered; Recommend a Game, Stats, the username and the primary Add Game button on the right. Recommend a Game shows only its icon below 1280px.
-- **Platform and Genre filters:** two nav selects above the Games, in the page rather than the sticky chrome, each shown only when the Collection has something to choose. A Clear text action joins them while either is on. They share a phone's width.
-- **User menu:** the username as a pill trigger opens a Raised panel (12px radius, 10% border, Menu shadow) of 44px uppercase items with icons: Profile, Export CSV, Export JSON, Import CSV, Logout. Escape closes it and returns focus.
+### Menus
+A Surface panel with 12px corners, a Line border, 6px of padding and the Float shadow. Items are 44px tall and fill with Line on hover and focus. Escape closes a menu and returns focus to what opened it; tabbing out closes it too.
 
-### Dialogs (Signature)
-The modal is the main workspace: Add, Edit, Remove, Import, Profile, Stats, Year in review, Suggest a Game, Recommend a Game and Login all open in it. A Surface panel with a 16px radius, 10% border and Modal shadow sits over an 85% black backdrop. It fades in over 150ms and scales from 98% over 180ms (`cubic-bezier(0.16, 1, 0.3, 1)`). The header row pairs an uppercase Panel Title with the Close button. It traps focus, closes on Escape, locks page scroll and restores focus on close.
+### Dialogs
+A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90% of the screen's height. Every dialog is a title bar, a body and, when it has actions, a footer, divided by hairlines. Login's tabs and Add Game's search sit in a fixed bar under the title. Only the body scrolls, so the title and actions stay on screen. The main action is last; on a phone the footer's buttons share the width, except in Remove, which stacks them with Cancel on top. Leaving unsaved work in Edit or Import puts the question in the footer, with the button that stays first. Focus stays inside, Escape closes, and focus returns to where it was.
 
-### States
-- **Empty:** a Surface panel with a 24px radius, a bold Ink heading and a Subtle hint, 96–128px of vertical padding.
-- **Loading:** a 32px spinning loader icon in Subtle above a 12px status line.
-- **Error banner:** a 12px-radius bar with a 10% Danger fill, 30% Danger border and Danger text, with a Dismiss text action.
+### Stats
+- **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
+- **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; all others, including import progress, use Control.
+- **Table:** 13px text with hairlines between rows and numbers on the right.
+
+### Messages
+- **Toast:** a Surface bar at the bottom center with the Float shadow, an optional action such as Undo, and Dismiss. An error has Danger text and a 30% Danger border.
+- **Error banner:** an 8px-corner bar with 10% Danger fill, a 30% Danger border, Danger text and one quiet button.
+- **Empty page:** a 32px icon, a 16px heading and a Muted hint, centered on the page with no panel. It has a primary button when there is something to do.
+- **Loading:** pulsing Surface shapes where the Games will be; a spinner with a line of text in dialogs.
+
+### Focus and Motion
+- **Focus:** a 2px Accent ring, 2px outside the control, against the edge of a field, or just inside where the container clips.
+- **Motion:** color changes take 150ms. A dialog fades in and grows from 98% over 180ms; a toast rises 12px over 240ms. Both use `cubic-bezier(0.16, 1, 0.3, 1)`. With reduced motion on, movement and looping stop and only a dialog's or toast's fade is left.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** keep every screen dark: Canvas (#0a0a0a), Surface (#0f0f0f) and Raised (#161616) are the only backgrounds.
-- **Do** use Signal White (#ffffff) as the only interface accent: primary actions, selected states, the active tab, the focus ring.
-- **Do** let cover art and the Rating scale supply the color on screen.
-- **Do** set chrome labels in 10px uppercase with 0.1em tracking (0.2em for field labels and panel titles), and keep game titles and Notes in sentence case.
-- **Do** separate surfaces with 1px translucent white borders (5–10%) rather than shadows.
-- **Do** give every control a hit area of at least 44×44, using `.hit-44` when the visible control is smaller.
-- **Do** keep text at Subtle (#8b8b94) or brighter so it passes WCAG AA on Surface.
-- **Do** rely on the single global focus ring (2px white, 2px offset) and keep it visible.
-- **Do** keep secondary card actions visible on touch screens; use `.reveal-on-hover` so they hide only on devices that can hover.
+- **Do** build with the shared styles in `src/components/controlStyles.ts` and the parts in `src/components/Modal.tsx`.
+- **Do** take every color, text size, corner and shadow from the theme in `src/index.css`.
+- **Do** keep Accent (#4f8cff) for primary actions, selected states and focus.
+- **Do** name the Status wherever its color shows.
+- **Do** write everything in sentence case.
+- **Do** give every control a hit area of at least 44×44px, using `.hit-44` when it looks smaller.
+- **Do** give fields an Edge (#6c7484) border, so an empty one meets 3:1.
+- **Do** keep secondary card actions visible on touch screens, using `.reveal-on-hover`.
 
 ### Don't:
-- **Don't** use neon gamer styling: no glowing RGB gradients, no neon accents, no aggressive peripheral-brand looks.
+- **Don't** use neon gamer styling: no glowing gradients, no neon accents, no aggressive peripheral-brand looks.
 - **Don't** add a light mode or pastel surfaces.
-- **Don't** introduce a second brand hue in the chrome; Danger (#f87171) and Warn (#fbbf24) are for errors and the Notes limit only.
-- **Don't** put shadows on in-flow panels, rows or controls; shadows are for modals, menus and the Rating badge.
-- **Don't** set text in anything dimmer than Subtle (#8b8b94).
-- **Don't** set game titles in uppercase.
-- **Don't** add motion that ignores `prefers-reduced-motion`; the global rule cuts all animation and transition to near zero.
+- **Don't** put a box, border or shadow around a cover.
+- **Don't** show the Rating colors outside the Rating picker.
+- **Don't** use all-caps or widely spaced labels.
+- **Don't** make a button a pill, or mix corner sizes on controls.
+- **Don't** set text in anything dimmer than Muted (#9aa1ae).
+- **Don't** use Line (#262a33) as the only edge of a field; at 1.3:1 it can't be seen.
+- **Don't** add motion that ignores `prefers-reduced-motion`.

@@ -103,7 +103,7 @@ export function GameGrid({
       <div className="flex flex-col items-center px-6 py-20 text-center sm:py-28">
         <Library className="size-8 text-muted" strokeWidth={1.75} aria-hidden />
         <p className="mt-4 text-base font-semibold text-ink">{title}</p>
-        <p className="mt-1.5 max-w-xs text-sm text-muted">{hint}</p>
+        <p className="mt-1.5 max-w-xs text-balance text-sm text-muted">{hint}</p>
         {isLoggedIn && isFiltered && (
           <button type="button" onClick={onClearFilters} className={emptyActionClass}>
             Clear filters

@@ -37,7 +37,7 @@ export const tabClass = (selected: boolean) =>
 export const fieldLabelClass = "mb-1.5 block text-xs font-medium text-muted";
 
 export const fieldInputClass =
-  "min-h-11 w-full rounded-lg border border-line bg-surface px-3 py-2.5 text-sm text-ink transition-colors hover:border-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
+  "min-h-11 w-full rounded-lg border border-edge bg-surface px-3 py-2.5 text-sm text-ink transition-colors hover:border-muted focus:border-accent disabled:cursor-not-allowed disabled:opacity-60";
 
 export const menuPanelClass = "rounded-xl border border-line bg-surface p-1.5 shadow-float";
 

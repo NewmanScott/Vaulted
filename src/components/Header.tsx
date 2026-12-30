@@ -39,7 +39,14 @@ function UserMenu({
   );
 
   return (
-    <div ref={rootRef} className="relative">
+    <div
+      ref={rootRef}
+      className="relative"
+      // Tabbing out closes it: left open, it could cover the control that has focus.
+      onBlur={(e) => {
+        if (e.relatedTarget && !e.currentTarget.contains(e.relatedTarget)) setOpen(false);
+      }}
+    >
       <button
         ref={triggerRef}
         type="button"
@@ -147,7 +154,7 @@ function SearchField({ search, onSearch, enabled, placeholder }: { search: strin
         value={search}
         onChange={(e) => onSearch(e.target.value)}
         disabled={!enabled}
-        className={cn(fieldInputClass, "peer pl-10 pr-10")}
+        className={cn(fieldInputClass, "peer text-ellipsis pl-10 placeholder-shown:pr-10")}
       />
       {enabled && (
         <kbd

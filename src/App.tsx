@@ -372,7 +372,7 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <div className="flex min-h-screen min-w-[375px] flex-col bg-canvas font-sans text-ink selection:bg-accent selection:text-accent-ink">
-      <div className="sticky top-0 z-50">
+      <div className="relative z-50">
       <Header
         search={search}
         onSearch={collection.search}
@@ -431,7 +431,7 @@ export default function App() {
               <button
                 type="button"
                 onClick={loadFailed ? () => void collection.refresh() : collection.dismissError}
-                className={quietButtonClass}
+                className={cn(quietButtonClass, "shrink-0")}
               >
                 {loadFailed ? "Try again" : "Dismiss"}
               </button>
