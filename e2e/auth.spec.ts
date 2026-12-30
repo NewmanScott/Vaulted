@@ -79,4 +79,19 @@ test.describe("Authentication", () => {
 
     await expect(page.getByText(/invalid username or password/i)).toBeVisible();
   });
+
+  test("says to wait after too many failed logins", async ({ page }) => {
+    // The server tests reach the real limit, which doesn't apply to this machine.
+    const error = "Too many attempts. Wait 15 minutes and try again.";
+    await page.route("**/api/auth/login", (route) =>
+      route.fulfill({ status: 429, headers: { "Retry-After": "900" }, json: { error } })
+    );
+    await page.goto("/");
+    await openAuthModal(page);
+    await page.locator('input[autocomplete="username"]').fill("ada");
+    await page.locator('input[autocomplete="current-password"]').fill("wrongpassword");
+    await page.locator("form").getByRole("button", { name: "Login" }).click();
+
+    await expect(page.getByRole("alert")).toHaveText(error);
+  });
 });

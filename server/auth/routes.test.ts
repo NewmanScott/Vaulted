@@ -22,10 +22,10 @@ afterAll(() => {
   server.close();
 });
 
-function send(method: string, path: string, { body, token }: { body?: unknown; token?: string } = {}) {
+function send(method: string, path: string, { body, token, headers }: { body?: unknown; token?: string; headers?: Record<string, string> } = {}) {
   return fetch(`http://localhost:${(server.address() as AddressInfo).port}${path}`, {
     method,
-    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}) },
+    headers: { "Content-Type": "application/json", ...(token ? { Authorization: `Bearer ${token}` } : {}), ...headers },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
 }
@@ -50,6 +50,8 @@ beforeEach(async () => {
 });
 afterEach(() => {
   vi.useRealTimers();
+  vi.unstubAllEnvs();
+  vi.restoreAllMocks();
 });
 
 it("changes the password, so only the new one logs in", async () => {
@@ -133,3 +135,93 @@ it("limits attempts for each account, and lets the player in again afterwards", 
   vi.setSystemTime(Date.now() + 15 * 60 * 1000);
   expect((await changePassword(session.token, OLD, NEW)).status).toBe(200);
 });
+
+/** Log in or sign up as a visitor Render forwards, who may send headers of their own. */
+const from = (address: string, path: "login" | "register", username: string, password: string, headers = {}) =>
+  send("POST", `/api/auth/${path}`, {
+    body: { username, password },
+    headers: { ...headers, "CF-Connecting-IP": address },
+  });
+
+async function expectLimited(response: Response, seconds: number) {
+  expect(response.status).toBe(429);
+  expect(response.headers.get("Retry-After")).toBe(String(seconds));
+  expect(await response.json()).toEqual({ error: `Too many attempts. Wait ${seconds / 60} minutes and try again.` });
+}
+
+it("limits failed logins by address, whatever forwarding header is sent, and lets it in again afterwards", async () => {
+  vi.stubEnv("RENDER", "true");
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+
+  // Logins that work don't count, and don't clear the failed ones either.
+  for (let n = 0; n < 10; n++) {
+    expect((await from("203.0.113.1", "login", "ada", OLD)).status).toBe(200);
+    expect((await from("203.0.113.1", "login", `nobody_${n}`, "not-it")).status).toBe(401);
+  }
+
+  await expectLimited(await from("203.0.113.1", "login", "ada", OLD, { "X-Forwarded-For": "198.51.100.7" }), 900);
+  expect((await from("203.0.113.2", "login", "ada", OLD)).status).toBe(200);
+
+  vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+  expect((await from("203.0.113.1", "login", "ada", OLD)).status).toBe(200);
+});
+
+it("leaves each address one try at a username guessed too often, so the player is never locked out", async () => {
+  await register("grace");
+  vi.stubEnv("RENDER", "true");
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+
+  const guesses = await Promise.all(
+    Array.from({ length: 50 }, (_, n) => from(`198.51.100.${n % 10}`, "login", n % 2 ? "grace" : "GRACE", "not-it"))
+  );
+  expect(guesses.every(({ status }) => status === 401)).toBe(true);
+
+  // The right password always works at the first try, and as often as the player likes.
+  expect((await from("203.0.113.20", "login", "grace", OLD)).status).toBe(200);
+  expect((await from("203.0.113.20", "login", "grace", OLD)).status).toBe(200);
+
+  expect((await from("203.0.113.21", "login", "grace", "not-it")).status).toBe(401);
+  // Trying again before the wait is over doesn't use up the address's own limit.
+  for (let n = 0; n < 12; n++) {
+    await expectLimited(await from("203.0.113.21", "login", "grace", OLD), 900);
+  }
+  expect((await from("203.0.113.21", "login", "ada", OLD)).status).toBe(200);
+
+  vi.setSystemTime(Date.now() + 15 * 60 * 1000);
+  expect((await from("203.0.113.21", "login", "grace", OLD)).status).toBe(200);
+});
+
+it("doesn't count a login or sign-up the server failed to handle", async () => {
+  vi.stubEnv("RENDER", "true");
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const findOne = vi.spyOn(User, "findOne").mockRejectedValue(new Error("database fault"));
+  for (let n = 0; n < 10; n++) {
+    expect((await from("203.0.113.40", "login", "ada", OLD)).status).toBe(500);
+  }
+  findOne.mockRestore();
+  expect((await from("203.0.113.40", "login", "ada", OLD)).status).toBe(200);
+
+  const create = vi.spyOn(User, "create").mockRejectedValue(new Error("database fault"));
+  for (let n = 0; n < 10; n++) {
+    expect((await from("203.0.113.40", "register", "lin", OLD)).status).toBe(500);
+  }
+  create.mockRestore();
+  expect((await from("203.0.113.40", "register", "lin", OLD)).status).toBe(201);
+}, 30_000);
+
+it("limits new accounts by address, and allows more afterwards", async () => {
+  vi.stubEnv("RENDER", "true");
+  vi.useFakeTimers({ toFake: ["Date"], now: Date.now() });
+  const signUp = (address: string, username: string) => from(address, "register", username, OLD);
+
+  for (let n = 0; n < 10; n++) {
+    expect((await signUp("203.0.113.30", `new_${n}`)).status).toBe(201);
+    // Not a new account, so not counted.
+    expect((await signUp("203.0.113.30", "ada")).status).toBe(409);
+  }
+  await expectLimited(await signUp("203.0.113.30", "one_more"), 3600);
+  expect((await signUp("203.0.113.31", "one_more")).status).toBe(201);
+
+  vi.setSystemTime(Date.now() + 60 * 60 * 1000);
+  expect((await signUp("203.0.113.30", "later")).status).toBe(201);
+}, 30_000);

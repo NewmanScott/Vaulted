@@ -9,7 +9,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 ## Highlights
 
 - **Full-stack TypeScript** — React 19 frontend and Express backend in one codebase, shared types, strict linting
-- **Secure user accounts** — bcrypt password hashing, JWT sessions, protected API routes, per-user game collections
+- **Secure user accounts** — bcrypt password hashing, JWT sessions, protected API routes, limits on repeated logins and sign-ups, per-user game collections
 - **Real IGDB integration** — OAuth client-credentials flow against Twitch/IGDB to search and import games with optimized cover art
 - **Production-minded architecture** — unified dev server (Express + Vite middleware), esbuild bundle for deployment, environment-based config
 - **Tested critical flows** — Playwright E2E coverage for auth, games, profile, stats, and status filtering
@@ -181,6 +181,8 @@ Builds the static frontend and bundled server. On Render, env vars replace a loc
 | `MONGODB_COLLECTION` | No | Defaults to `games` |
 
 Add your live URL to the top of this README when ready.
+
+Failed logins and new accounts are limited by the visitor's address, and failed logins by username too: once a username has had too many, each address gets one try at a time. On Render (which sets `RENDER=true`) that is Cloudflare's `CF-Connecting-IP` header; anywhere else it is the address that connects, so behind another proxy every visitor would share one limit. The counts are in memory, so they start over when the server restarts.
 
 ### Fill in genres and available platforms for older games
 

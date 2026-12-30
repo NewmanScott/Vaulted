@@ -1,4 +1,5 @@
 import type { NextFunction, Request, Response } from "express";
+import { isIPv6 } from "node:net";
 import jwt from "jsonwebtoken";
 import { config } from "../config/env.ts";
 import { User } from "./auth/userModel.ts";
@@ -55,6 +56,22 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
   }
   req.userId = payload.userId;
   next();
+}
+
+/**
+ * The address a request came from, for limits. On Render every request passes through Cloudflare, which sets
+ * CF-Connecting-IP itself; X-Forwarded-For can start with whatever the visitor sent. Elsewhere neither can be believed.
+ */
+export function visitorAddress(req: Request): string {
+  const forwarded = process.env.RENDER === "true" ? req.headers["cf-connecting-ip"] : undefined;
+  const address = (typeof forwarded === "string" && forwarded) || req.socket.remoteAddress || "";
+  const unmapped = address.replace(/^::ffff:(?=\d+\.)/i, "");
+  if (!isIPv6(unmapped)) return unmapped;
+
+  // One visitor usually has a whole /64 network, so its four groups stand for them.
+  const [head, tail] = unmapped.split("::").map((part) => (part ? part.split(":") : []));
+  const zeros = tail ? Array<string>(Math.max(0, 8 - head.length - tail.length)).fill("0") : [];
+  return [...head, ...zeros, ...(tail ?? [])].slice(0, 4).join(":");
 }
 
 /** Answers 503 while MongoDB is not connected, so handlers never check the connection. */

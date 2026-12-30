@@ -19,6 +19,11 @@ export function createAttemptLimit({ max, windowMs }: { max: number; windowMs: n
       windows.set(key, current);
       return 0;
     },
+    /** Takes back one attempt that turned out not to count. */
+    refund(key: string): void {
+      const current = windows.get(key);
+      if (current && current.count > 0) current.count--;
+    },
     /** Forgets a key's attempts, once one succeeds. */
     reset(key: string): void {
       windows.delete(key);
