@@ -96,7 +96,7 @@ test.describe("Exporting the Collection", () => {
   test("leaves out a Game just removed, while its Undo is still on screen", async ({ page }) => {
     await seedGames(page, 2);
     await page.reload();
-    await page.getByRole("button", { name: "Delete Game 01" }).click();
+    await page.getByRole("button", { name: "Remove Game 01" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 
     const json = await exportAs(page, username, "JSON");
@@ -107,7 +107,7 @@ test.describe("Exporting the Collection", () => {
   test("keeps a Game whose removal is undone while the export is loading", async ({ page }) => {
     await seedGames(page, 2);
     await page.reload();
-    await page.getByRole("button", { name: "Delete Game 01" }).click();
+    await page.getByRole("button", { name: "Remove Game 01" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 
     let answer = () => {};

@@ -1,11 +1,12 @@
 import { ImageOff } from "lucide-react";
 import { cn } from "../lib/utils";
 
-/** Fills a cover slot when the Catalog has no art. The title sits beside it, so it stays decorative. */
-export function NoCover({ iconClassName }: { iconClassName?: string }) {
+/** Fills a cover slot when the Catalog has no art. The title sits with it, so it stays decorative. */
+export function NoCover({ iconClassName, label }: { iconClassName?: string; label?: string }) {
   return (
-    <div className="flex h-full w-full items-center justify-center text-muted" aria-hidden>
+    <div className="flex h-full w-full flex-col items-center justify-center gap-2 text-xs text-muted" aria-hidden>
       <ImageOff className={cn("size-4", iconClassName)} strokeWidth={1.75} />
+      {label}
     </div>
   );
 }

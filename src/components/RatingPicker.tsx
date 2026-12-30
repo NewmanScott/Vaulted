@@ -1,5 +1,4 @@
 import { useId, type ReactNode } from "react";
-import { ChevronDown } from "lucide-react";
 import { usePopover } from "../lib/usePopover";
 import { usePanelPlacement } from "../lib/usePanelPlacement";
 import { isRated } from "../lib/rating";
@@ -45,12 +44,11 @@ export function RatingPicker({ title, rating, onChange, popover, children }: Rat
         aria-label={`Rating: ${ratingName(rating)}. Change Rating of ${title}`}
         onClick={() => setOpen((isOpen) => !isOpen)}
         className={cn(
-          "hit-44 -mx-1 inline-flex items-center gap-1 rounded-lg px-1 text-muted transition-colors hover:text-ink",
+          "hit-44 -mx-1 inline-flex min-w-7 items-center justify-end gap-1 rounded-lg px-1 text-muted transition-colors hover:text-ink",
           open && "text-ink"
         )}
       >
         {children}
-        <ChevronDown className={cn("size-3 transition-transform", open && "rotate-180")} strokeWidth={2.5} aria-hidden />
       </button>
       {open && (
         <div

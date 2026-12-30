@@ -10,9 +10,8 @@ interface FooterProps {
   onGoToPage: (page: number) => void;
 }
 
-// The bar clips its corners, so the focus ring goes inside.
 const pageButtonClass =
-  "flex h-11 min-w-11 items-center justify-center px-2.5 text-sm font-medium text-control transition-colors hover:bg-line hover:text-ink focus-visible:-outline-offset-2 disabled:cursor-not-allowed disabled:text-control/30 disabled:hover:bg-transparent";
+  "flex h-11 min-w-11 items-center justify-center rounded-lg px-2 text-sm font-medium text-control transition-colors hover:bg-line hover:text-ink disabled:cursor-not-allowed disabled:text-control/30 disabled:hover:bg-transparent";
 
 function getVisiblePages(current: number, total: number, max = 5): number[] {
   if (total <= max) {
@@ -43,7 +42,7 @@ export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterPro
         <p className="text-center text-xs text-muted sm:text-left">{summary}</p>
 
         <nav className="flex justify-center" aria-label="Pagination">
-          <div className="flex items-center divide-x divide-line overflow-hidden rounded-lg bg-surface ring-1 ring-inset ring-line">
+          <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={() => onGoToPage(Math.max(1, page - 1))}
@@ -62,7 +61,7 @@ export function Footer({ page, total, totalPages, limit, onGoToPage }: FooterPro
                 aria-label={`Page ${pNum}`}
                 className={cn(
                   pageButtonClass,
-                  page === pNum && "bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink focus-visible:outline-accent-ink"
+                  page === pNum && "bg-accent text-accent-ink hover:bg-accent hover:text-accent-ink"
                 )}
               >
                 {pNum}

@@ -195,7 +195,7 @@ test.describe("The Collection view in the URL", () => {
   test("removing the last page's only Game shows the page before it", async ({ page }) => {
     await seedGames(page, 13);
     await page.goto("/?page=2");
-    await page.getByRole("button", { name: "Delete Game 01" }).click();
+    await page.getByRole("button", { name: "Remove Game 01" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 
     await expect(titles(page)).toHaveCount(12);

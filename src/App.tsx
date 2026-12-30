@@ -299,7 +299,7 @@ export default function App() {
     });
 
   /**
-   * The removed card held focus (its Delete button opened the dialog), so focus moves to the card
+   * The removed card held focus (its Remove button opened the dialog), so focus moves to the card
    * that takes its place, or the one before it; with no cards left, to the collection itself.
    */
   const moveFocusOffCard = (id: string) => {
@@ -440,7 +440,8 @@ export default function App() {
               Suggest a Game
             </button>
           )}
-          <GameGrid
+          {/* After a failed load, no Games doesn't mean an empty Collection. */}
+          {!(error && games.length === 0) && <GameGrid
             loading={loading}
             games={games}
             viewMode={viewMode}
@@ -453,11 +454,11 @@ export default function App() {
               setSelectedGame(game);
               setIsEditModalOpen(true);
             }}
-            onDelete={setGamePendingRemoval}
+            onRemove={setGamePendingRemoval}
             onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
             onReleaseHold={(game) => void quickChanges.release(game)}
             onAddClick={() => setIsAddModalOpen(true)}
-          />
+          />}
         </div>
       </main>
 
