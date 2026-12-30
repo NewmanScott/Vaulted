@@ -52,7 +52,10 @@ test.describe("Authentication", () => {
     const username = uniqueUsername("expired");
 
     await page.goto("/");
+    // The first load starts a moment after logging in. With the expired token it would log out before the search.
+    const firstLoad = page.waitForResponse((res) => new URL(res.url()).pathname === "/api/games");
     await registerAccount(page, username);
+    await firstLoad;
 
     // Stand in for an expired token: the server rejects it like any invalid one.
     await page.evaluate(() => localStorage.setItem("vaulted_token", "expired-token"));
