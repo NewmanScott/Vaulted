@@ -79,7 +79,8 @@ function UserMenu({
               type="button"
               role="menuitem"
               onClick={() => {
-                setOpen(false);
+                // Focus goes to the trigger, so the dialog can give it back on closing.
+                close(true);
                 onProfileClick();
               }}
               className={menuItemClass}
@@ -106,7 +107,6 @@ function UserMenu({
               type="button"
               role="menuitem"
               onClick={() => {
-                // Focus goes to the trigger, so the dialog can give it back on closing.
                 close(true);
                 onImportClick();
               }}

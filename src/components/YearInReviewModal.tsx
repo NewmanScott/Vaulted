@@ -1,9 +1,8 @@
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { formatRating } from "../lib/format";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { YearInReview } from "../types";
-import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { FormError, Modal, ModalBody, ModalEmpty, ModalHeader, ModalLoading } from "./Modal";
 import { NavSelect } from "./NavSelect";
 import { CountRow, StatTile } from "./StatsModal";
 
@@ -59,19 +58,13 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
   const undated = review?.undatedCount ?? 0;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
-      <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <ModalTitle>Year in review</ModalTitle>
-          <ModalCloseButton onClose={onClose} />
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
+      <ModalHeader onClose={onClose}>Year in review</ModalHeader>
+      <ModalBody>
         {error ? (
           <FormError>{error}</FormError>
         ) : !review ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted" role="status">
-            <Loader2 className="size-6 animate-spin" aria-hidden />
-            <p className="text-xs">Loading your years</p>
-          </div>
+          <ModalLoading>Loading your years</ModalLoading>
         ) : (
           <div className="space-y-7">
             {summary ? (
@@ -120,12 +113,10 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
                 )}
               </>
             ) : (
-              <div className="py-6 text-center">
-                <p className="text-sm font-semibold text-ink">No finished Games to show yet</p>
-                <p className="mt-2 text-xs text-muted">
-                  Change a Game to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game.
-                </p>
-              </div>
+              <ModalEmpty
+                title="No finished Games to show yet"
+                hint="Change a Game to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game."
+              />
             )}
             {undated > 0 && (
               <p className="text-xs text-muted">
@@ -136,7 +127,7 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
             )}
           </div>
         )}
-      </div>
+      </ModalBody>
     </Modal>
   );
 }

@@ -26,6 +26,14 @@ export const choiceClass = (selected: boolean) =>
       : "border-line bg-surface text-control hover:bg-line hover:text-ink"
   );
 
+/** One of a row of underlined tabs. */
+export const tabClass = (selected: boolean) =>
+  cn(
+    // The top border balances the underline, so the label stays centered in the row.
+    "min-h-11 min-w-11 shrink-0 whitespace-nowrap border-y-2 border-transparent px-1 text-sm font-medium transition-colors",
+    selected ? "border-b-accent text-ink" : "text-control hover:text-ink"
+  );
+
 export const fieldLabelClass = "mb-1.5 block text-xs font-medium text-muted";
 
 export const fieldInputClass =

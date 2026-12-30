@@ -5,7 +5,7 @@ import { usePopover } from "../lib/usePopover";
 import { PAGE_SIZES, ViewMode, SortOption, SortOrder, StatusFilter } from "../types";
 import { SORT_CHOICES } from "../lib/collectionUrl";
 import { STATUS_FILTERS } from "../lib/gameStatus";
-import { choiceClass, fieldLabelClass, menuPanelClass, pageWidthClass, secondaryButtonClass } from "./controlStyles";
+import { choiceClass, fieldLabelClass, menuPanelClass, pageWidthClass, secondaryButtonClass, tabClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 
 interface SubNavigationProps {
@@ -90,12 +90,8 @@ function StatusFilters({ statusFilter, onFilterByStatus }: Pick<SubNavigationPro
           aria-keyshortcuts={String(index + 1)}
           title={`${tab.label} (${index + 1})`}
           onClick={() => onFilterByStatus(tab.value)}
-          className={cn(
-            // The row clips its overflow, so the focus ring goes inside.
-            // The top border balances the underline, so the label stays centered in the row.
-            "min-w-11 shrink-0 scroll-mx-8 whitespace-nowrap border-y-2 px-1 border-transparent text-sm font-medium transition-colors focus-visible:-outline-offset-2",
-            statusFilter === tab.value ? "border-b-accent text-ink" : "text-control hover:text-ink"
-          )}
+          // The row clips its overflow, so the focus ring goes inside.
+          className={cn(tabClass(statusFilter === tab.value), "scroll-mx-8 focus-visible:-outline-offset-2")}
         >
           {tab.label}
         </button>

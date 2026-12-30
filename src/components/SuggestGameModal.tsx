@@ -1,12 +1,11 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { formatReleaseYear } from "../lib/format";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Game, Suggestion, SuggestionMode } from "../types";
 import { choiceClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalHeader } from "./Modal";
+import { FormError, Modal, ModalBody, ModalEmpty, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 import { NoCover } from "./NoCover";
 
 interface SuggestGameModalProps {
@@ -31,7 +30,6 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
   const [shown, setShown] = useState<(Suggestion & { mode: SuggestionMode }) | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const contentRef = useRef<HTMLDivElement>(null);
   // Only the newest request may change the dialog; closing it drops any still out.
   const latest = useRef(0);
 
@@ -65,13 +63,6 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
     };
   }, [isOpen]);
 
-  // A new answer can remove the button that asked for it; focus must stay in the dialog.
-  useEffect(() => {
-    if (isOpen && document.activeElement === document.body) {
-      contentRef.current?.closest<HTMLElement>('[role="dialog"]')?.focus();
-    }
-  }, [isOpen, shown, error]);
-
   const game = shown?.game;
   const isEmpty = shown !== null && !game;
   const showAskButton = error !== null || shown?.hasAnother;
@@ -82,11 +73,9 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
   else if (loading) announcement = "Finding a Game";
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-md">
-      <div ref={contentRef} className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-        <ModalHeader onClose={onClose} className="mb-6">
-          Suggest a Game
-        </ModalHeader>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-md">
+      <ModalHeader onClose={onClose}>Suggest a Game</ModalHeader>
+      <ModalBody>
         <p role="status" className="sr-only">
           {announcement}
         </p>
@@ -131,46 +120,38 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
               </div>
             </div>
           ) : isEmpty ? (
-            <div className="py-4 text-center">
-              <p className="text-sm font-semibold text-ink">Your Backlog is empty</p>
-              <p className="mt-2 text-xs text-muted">Add a Game you want to play and mark it Backlog.</p>
+            <ModalEmpty title="Your Backlog is empty" hint="Add a Game you want to play and mark it Backlog.">
               <button type="button" onClick={onAddClick} className={cn(primaryButtonClass, "mt-6")}>
                 Add Game
               </button>
-            </div>
+            </ModalEmpty>
           ) : (
-            loading && (
-              <div className="flex flex-col items-center justify-center gap-3 py-10 text-muted" aria-hidden>
-                <Loader2 className="size-6 animate-spin" />
-                <p className="text-xs">Finding a Game</p>
-              </div>
-            )
+            loading && <ModalLoading aria-hidden>Finding a Game</ModalLoading>
           )}
 
           {error && <FormError>{error}</FormError>}
-
-          {(game || showAskButton) && (
-            <div className="flex flex-col gap-3 sm:flex-row">
-              {game && (
-                <button type="button" onClick={() => onStart(game)} className={primaryButtonClass}>
-                  Start playing
-                </button>
-              )}
-              {showAskButton && (
-                // aria-disabled, not disabled, so it keeps focus while the next Game loads.
-                <button
-                  type="button"
-                  aria-disabled={loading}
-                  onClick={() => !loading && void suggest(mode)}
-                  className={secondaryButtonClass}
-                >
-                  {game && !error ? "Another" : "Try again"}
-                </button>
-              )}
-            </div>
-          )}
         </div>
-      </div>
+      </ModalBody>
+      {(game || showAskButton) && (
+        <ModalFooter>
+          {showAskButton && (
+            // aria-disabled, not disabled, so it keeps focus while the next Game loads.
+            <button
+              type="button"
+              aria-disabled={loading}
+              onClick={() => !loading && void suggest(mode)}
+              className={secondaryButtonClass}
+            >
+              {game && !error ? "Another" : "Try again"}
+            </button>
+          )}
+          {game && (
+            <button type="button" onClick={() => onStart(game)} className={primaryButtonClass}>
+              Start playing
+            </button>
+          )}
+        </ModalFooter>
+      )}
     </Modal>
   );
 }

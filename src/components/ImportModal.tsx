@@ -23,15 +23,15 @@ import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
 import {
-  destructiveButtonClass,
   fieldInputClass,
   fieldLabelClass,
   menuItemClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "./controlStyles";
-import { FormError, Modal, ModalHeader } from "./Modal";
+import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLeavePrompt } from "./Modal";
 import { NavSelect } from "./NavSelect";
+import { StatTile } from "./StatsModal";
 
 interface ImportModalProps {
   onClose: () => void;
@@ -275,12 +275,10 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
   };
 
   return (
-    <Modal isOpen onClose={requestClose} className="flex max-h-[90vh] max-w-3xl flex-col">
-      <ModalHeader onClose={requestClose} className="mb-0 shrink-0 border-b border-line px-5 py-4 sm:px-8">
-        Import Games
-      </ModalHeader>
+    <Modal isOpen onClose={requestClose} className="max-w-3xl">
+      <ModalHeader onClose={requestClose}>Import Games</ModalHeader>
 
-      <div ref={stepRef} tabIndex={-1} className="min-h-0 flex-1 overflow-y-auto p-5 outline-none sm:px-8">
+      <ModalBody ref={stepRef} tabIndex={-1}>
         {step === "pick" && (
           <div className="space-y-5">
             <p className="text-sm text-muted">
@@ -393,7 +391,7 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
 
         {step === "done" && outcome && (
           <div className="space-y-5">
-            <dl className="grid grid-cols-3 gap-3 text-center">
+            <dl className="grid grid-cols-3 gap-3">
               {(
                 [
                   ["Added", outcome.added],
@@ -401,10 +399,9 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                   ["Failed", outcome.failures.length],
                 ] as const
               ).map(([label, count]) => (
-                <div key={label} className="flex flex-col-reverse rounded-lg border border-line bg-surface p-4">
-                  <dt className="text-xs text-muted">{label}</dt>
-                  <dd className="text-xl font-semibold text-ink">{count.toLocaleString("en")}</dd>
-                </div>
+                <StatTile key={label} label={label}>
+                  {count.toLocaleString("en")}
+                </StatTile>
               ))}
             </dl>
             {outcome.failures.length > 0 && (
@@ -424,40 +421,20 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
             )}
           </div>
         )}
-      </div>
+      </ModalBody>
 
       {confirmingLeave ? (
-        <div
-          role="group"
-          aria-labelledby={`${fileId}-leave`}
-          className="flex shrink-0 flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:px-8"
-        >
-          <p id={`${fileId}-leave`} className="flex-1 text-sm font-semibold text-ink">
-            Leave this import?
-            <span className="block text-xs font-normal text-muted">Nothing has been saved, and your choices will be lost.</span>
-          </p>
-          <div className="flex gap-3">
-            <button
-              ref={keepRef}
-              type="button"
-              onClick={keepGoing}
-              className={cn(primaryButtonClass, "flex-1 sm:flex-none")}
-            >
-              Keep going
-            </button>
-            <button
-              type="button"
-              onClick={onClose}
-              className={cn(destructiveButtonClass, "flex-1 sm:flex-none")}
-            >
-              Leave
-            </button>
-          </div>
-        </div>
+        <ModalLeavePrompt
+          question="Leave this import?"
+          note="Nothing has been saved, and your choices will be lost."
+          stayLabel="Keep going"
+          leaveLabel="Leave"
+          stayRef={keepRef}
+          onStay={keepGoing}
+          onLeave={onClose}
+        />
       ) : (
-        footer[step] && (
-          <div className="flex shrink-0 justify-end gap-3 border-t border-line px-5 py-4 sm:px-8">{footer[step]}</div>
-        )
+        footer[step] && <ModalFooter>{footer[step]}</ModalFooter>
       )}
     </Modal>
   );

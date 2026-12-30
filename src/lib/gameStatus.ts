@@ -7,6 +7,14 @@ export const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
   { value: "dropped", label: "Dropped" },
 ];
 
+/** The fill that marks each Status, on its dot and its bar. */
+export const STATUS_COLORS: Record<GameStatus, string> = {
+  playing: "bg-playing",
+  complete: "bg-complete",
+  backlog: "bg-backlog",
+  dropped: "bg-dropped",
+};
+
 export const STATUS_FILTERS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "All Games" },
   { value: "playing", label: "Playing" },

@@ -10,13 +10,12 @@ import { StatusSelector } from "./StatusSelector";
 import { RatingSelector } from "./RatingSelector";
 import { NoCover } from "./NoCover";
 import {
-  destructiveButtonClass,
   fieldInputClass,
   fieldLabelClass,
   primaryButtonClass,
   secondaryButtonClass,
 } from "./controlStyles";
-import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLeavePrompt } from "./Modal";
 import { NavSelect } from "./NavSelect";
 
 interface EditGameModalProps {
@@ -57,7 +56,6 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [confirmingDiscard, setConfirmingDiscard] = useState(false);
-  const discardPromptId = useId();
   const ratingLabelId = useId();
   const dateInputs = useRef<Partial<Record<keyof GameDates, HTMLInputElement | null>>>({});
   const keepEditingRef = useRef<HTMLButtonElement>(null);
@@ -169,10 +167,11 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
   const atLimit = notes.length >= NOTES_MAX_LENGTH;
 
   return (
-    <Modal isOpen={isOpen} onClose={requestClose} className="flex max-h-[90vh] max-w-2xl flex-col sm:max-w-3xl">
-      <div className="flex min-h-0 flex-1 flex-col overflow-y-auto sm:flex-row sm:overflow-hidden">
-        <aside className="flex shrink-0 items-center gap-4 border-b border-line bg-surface p-5 sm:w-56 sm:flex-col sm:items-stretch sm:border-b-0 sm:border-r sm:p-6">
-          <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-canvas sm:w-full">
+    <Modal isOpen={isOpen} onClose={requestClose} className="max-w-3xl">
+      <ModalHeader onClose={requestClose}>{game.title}</ModalHeader>
+      <ModalBody className="flex flex-col gap-6 sm:flex-row">
+        <aside className="flex shrink-0 items-center gap-4 sm:w-44 sm:flex-col sm:items-stretch">
+          <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-surface sm:w-full">
             {game.coverUrl ? (
               <img
                 src={getHighResCoverUrl(game.coverUrl)!}
@@ -187,164 +186,126 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
               <NoCover iconClassName="size-6" />
             )}
           </div>
-          <div className="min-w-0 flex-1">
-            <div className="line-clamp-3">
-              <ModalTitle>{game.title}</ModalTitle>
-            </div>
-            <p className="mt-1 text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
-            <p className="mt-3 hidden text-xs font-semibold sm:block">{formatRating(rating)}</p>
+          <div>
+            <p className="text-xs text-muted">{formatReleaseYear(game.releaseYear)}</p>
+            <p className="mt-1 text-xs font-semibold">{formatRating(rating)}</p>
           </div>
-          <ModalCloseButton onClose={requestClose} className="sm:hidden" />
         </aside>
 
-        <div className="flex min-w-0 flex-1 flex-col sm:min-h-0">
-          <div className="hidden shrink-0 justify-end px-4 pt-4 sm:flex">
-            <ModalCloseButton onClose={requestClose} className="m-0" />
+        <div className="min-w-0 flex-1 space-y-6">
+          <div>
+            <p id={ratingLabelId} className={fieldLabelClass}>
+              Rating
+            </p>
+            <RatingSelector rating={rating} onChange={setRating} labelledBy={ratingLabelId} />
           </div>
 
-          <div className="flex-1 space-y-7 p-5 sm:overflow-y-auto sm:px-8 sm:pb-6 sm:pt-0">
-            <div>
-              <p id={ratingLabelId} className={fieldLabelClass}>
-                Rating
-              </p>
-              <RatingSelector rating={rating} onChange={setRating} labelledBy={ratingLabelId} />
-            </div>
+          <fieldset>
+            <legend className={fieldLabelClass}>Status</legend>
+            <StatusSelector value={status} onChange={changeStatus} />
+          </fieldset>
 
-            <fieldset>
-              <legend className={fieldLabelClass}>Status</legend>
-              <StatusSelector value={status} onChange={changeStatus} />
-            </fieldset>
-
-            <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
-              {DATE_FIELDS.map(({ key, label }) => (
-                <div key={key}>
-                  <label htmlFor={`edit-${key}`} className={fieldLabelClass}>
-                    {label}
-                  </label>
-                  <input
-                    ref={(input) => {
-                      dateInputs.current[key] = input;
-                    }}
-                    id={`edit-${key}`}
-                    type="date"
-                    // Keeps the year to four digits.
-                    max="9999-12-31"
-                    value={dates[key] ?? ""}
-                    onChange={(e) => {
-                      const value = e.target.value || null;
-                      setEditedDates((edited) => ({ ...edited, [key]: value }));
-                    }}
-                    className={fieldInputClass}
-                  />
-                </div>
-              ))}
-            </div>
-
-            {game.availablePlatforms.length > 0 ? (
-              <div>
-                <label htmlFor="edit-platform" className={fieldLabelClass}>
-                  Platform
+          <div className="grid grid-cols-1 gap-4 min-[420px]:grid-cols-2">
+            {DATE_FIELDS.map(({ key, label }) => (
+              <div key={key}>
+                <label htmlFor={`edit-${key}`} className={fieldLabelClass}>
+                  {label}
                 </label>
-                <NavSelect
-                  id="edit-platform"
-                  value={String(platformId ?? "")}
-                  onChange={(value) => setPlatformId(value ? Number(value) : null)}
-                  options={[
-                    { value: "", label: "Not set" },
-                    ...game.availablePlatforms.map(({ id, name }) => ({ value: String(id), label: name })),
-                  ]}
+                <input
+                  ref={(input) => {
+                    dateInputs.current[key] = input;
+                  }}
+                  id={`edit-${key}`}
+                  type="date"
+                  // Keeps the year to four digits.
+                  max="9999-12-31"
+                  value={dates[key] ?? ""}
+                  onChange={(e) => {
+                    const value = e.target.value || null;
+                    setEditedDates((edited) => ({ ...edited, [key]: value }));
+                  }}
+                  className={fieldInputClass}
                 />
               </div>
-            ) : (
-              <div>
-                <p className={fieldLabelClass}>Platform</p>
-                <p className="text-sm text-muted">No available platforms are known for this game.</p>
-              </div>
-            )}
-
-            {game.genres.length > 0 && (
-              <div>
-                <p className={fieldLabelClass}>Genres</p>
-                <p className="text-sm text-ink">{game.genres.map(({ name }) => name).join(", ")}</p>
-              </div>
-            )}
-
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <label htmlFor="edit-notes" className={cn(fieldLabelClass, "mb-0")}>
-                  Notes
-                </label>
-                <span
-                  id="edit-notes-count"
-                  className={cn("text-xs font-semibold", atLimit ? "text-warn" : "text-muted")}
-                >
-                  {notes.length}/{NOTES_MAX_LENGTH}
-                </span>
-              </div>
-              <textarea
-                id="edit-notes"
-                value={notes}
-                onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX_LENGTH))}
-                maxLength={NOTES_MAX_LENGTH}
-                aria-describedby="edit-notes-count"
-                placeholder="What did you think of it?"
-                className={cn(fieldInputClass, "min-h-[120px] resize-none")}
-              />
-            </div>
-
-            {error && <FormError>{error}</FormError>}
+            ))}
           </div>
 
-          {confirmingDiscard ? (
-            <div
-              role="group"
-              aria-labelledby={discardPromptId}
-              className="flex shrink-0 flex-col gap-3 border-t border-line px-5 py-4 sm:flex-row sm:items-center sm:px-8"
-            >
-              <p id={discardPromptId} className="flex-1 text-sm font-semibold text-ink">
-                Discard changes?
-                <span className="block text-xs font-normal text-muted">Your edits to this game won't be saved.</span>
-              </p>
-              <div className="flex gap-3">
-                <button
-                  ref={keepEditingRef}
-                  type="button"
-                  onClick={keepEditing}
-                  className={cn(primaryButtonClass, "flex-1 sm:flex-none")}
-                >
-                  Keep editing
-                </button>
-                <button
-                  type="button"
-                  onClick={onClose}
-                  className={cn(destructiveButtonClass, "flex-1 sm:flex-none")}
-                >
-                  Discard
-                </button>
-              </div>
+          {game.availablePlatforms.length > 0 ? (
+            <div>
+              <label htmlFor="edit-platform" className={fieldLabelClass}>
+                Platform
+              </label>
+              <NavSelect
+                id="edit-platform"
+                value={String(platformId ?? "")}
+                onChange={(value) => setPlatformId(value ? Number(value) : null)}
+                options={[
+                  { value: "", label: "Not set" },
+                  ...game.availablePlatforms.map(({ id, name }) => ({ value: String(id), label: name })),
+                ]}
+              />
             </div>
           ) : (
-            <div className="flex shrink-0 gap-3 border-t border-line px-5 py-4 sm:px-8">
-              <button
-                type="button"
-                onClick={requestClose}
-                disabled={isSubmitting}
-                className={cn(secondaryButtonClass, "flex-1")}
-              >
-                Cancel
-              </button>
-              <button
-                type="button"
-                disabled={isSubmitting}
-                onClick={handleSave}
-                className={cn(primaryButtonClass, "flex-1")}
-              >
-                {isSubmitting ? "Saving…" : "Save changes"}
-              </button>
+            <div>
+              <p className={fieldLabelClass}>Platform</p>
+              <p className="text-sm text-muted">No available platforms are known for this game.</p>
             </div>
           )}
+
+          {game.genres.length > 0 && (
+            <div>
+              <p className={fieldLabelClass}>Genres</p>
+              <p className="text-sm text-ink">{game.genres.map(({ name }) => name).join(", ")}</p>
+            </div>
+          )}
+
+          <div>
+            <div className="mb-1.5 flex items-center justify-between">
+              <label htmlFor="edit-notes" className={cn(fieldLabelClass, "mb-0")}>
+                Notes
+              </label>
+              <span
+                id="edit-notes-count"
+                className={cn("text-xs font-semibold", atLimit ? "text-warn" : "text-muted")}
+              >
+                {notes.length}/{NOTES_MAX_LENGTH}
+              </span>
+            </div>
+            <textarea
+              id="edit-notes"
+              value={notes}
+              onChange={(e) => setNotes(e.target.value.slice(0, NOTES_MAX_LENGTH))}
+              maxLength={NOTES_MAX_LENGTH}
+              aria-describedby="edit-notes-count"
+              placeholder="What did you think of it?"
+              className={cn(fieldInputClass, "min-h-[120px] resize-none")}
+            />
+          </div>
+
+          {error && <FormError>{error}</FormError>}
         </div>
-      </div>
+      </ModalBody>
+
+      {confirmingDiscard ? (
+        <ModalLeavePrompt
+          question="Discard changes?"
+          note="Your edits to this game won't be saved."
+          stayLabel="Keep editing"
+          leaveLabel="Discard"
+          stayRef={keepEditingRef}
+          onStay={keepEditing}
+          onLeave={onClose}
+        />
+      ) : (
+        <ModalFooter>
+          <button type="button" onClick={requestClose} disabled={isSubmitting} className={secondaryButtonClass}>
+            Cancel
+          </button>
+          <button type="button" disabled={isSubmitting} onClick={handleSave} className={primaryButtonClass}>
+            {isSubmitting ? "Saving…" : "Save changes"}
+          </button>
+        </ModalFooter>
+      )}
     </Modal>
   );
 }

@@ -1,10 +1,10 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useId, useState, useEffect, type ReactNode } from "react";
-import { Loader2 } from "lucide-react";
 import type { BreakdownRow, CollectionStats } from "../types";
-import { STATUS_OPTIONS } from "../lib/gameStatus";
+import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
+import { cn } from "../lib/utils";
 import { secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 
 interface StatsModalProps {
   isOpen: boolean;
@@ -31,15 +31,23 @@ export function StatTile({ label, children }: { label: string; children: ReactNo
   );
 }
 
+interface CountRowProps {
+  label: string;
+  count: number;
+  max: number;
+  /** The bar's fill, for a count that has a color of its own. */
+  barClassName?: string;
+}
+
 /** A count with a bar showing its share of `max`. Goes in a <dl>. */
-export function CountRow({ label, count, max }: { label: string; count: number; max: number }) {
+export function CountRow({ label, count, max, barClassName = "bg-control" }: CountRowProps) {
   const pct = max > 0 ? (count / max) * 100 : 0;
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
       <dt className="text-xs text-muted">{label}</dt>
       <dd className="flex items-center gap-3">
         <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className="h-full rounded-full bg-control" style={{ width: `${pct}%` }} />
+          <div className={cn("h-full rounded-full", barClassName)} style={{ width: `${pct}%` }} />
         </div>
         <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
       </dd>
@@ -94,7 +102,7 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
         </p>
       )}
       {named.length > TOP_ROWS && (
-        <button type="button" onClick={() => setShowAll(!showAll)} className={`${secondaryButtonClass} mt-3 w-full`}>
+        <button type="button" onClick={() => setShowAll(!showAll)} className={cn(secondaryButtonClass, "mt-3 w-full")}>
           {showAll ? `Show fewer ${name}s` : `Show all ${named.length} ${name}s`}
         </button>
       )}
@@ -126,17 +134,11 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
   }, [isOpen, onLoad]);
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
-      <div className="max-h-[90vh] overflow-y-auto p-6 sm:p-8">
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <ModalTitle>Stats</ModalTitle>
-          <ModalCloseButton onClose={onClose} />
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
+      <ModalHeader onClose={onClose}>Stats</ModalHeader>
+      <ModalBody>
         {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted" role="status">
-            <Loader2 className="size-6 animate-spin" aria-hidden />
-            <p className="text-xs">Loading stats</p>
-          </div>
+          <ModalLoading>Loading stats</ModalLoading>
         ) : error ? (
           <FormError>{error}</FormError>
         ) : stats ? (
@@ -151,7 +153,13 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
               <p className="mb-3 text-xs font-medium text-muted">By Status</p>
               <dl className="space-y-3">
                 {STATUS_OPTIONS.map(({ value, label }) => (
-                  <CountRow key={value} label={label} count={stats.byStatus[value]} max={stats.totalGames} />
+                  <CountRow
+                    key={value}
+                    label={label}
+                    count={stats.byStatus[value]}
+                    max={stats.totalGames}
+                    barClassName={STATUS_COLORS[value]}
+                  />
                 ))}
               </dl>
             </div>
@@ -183,12 +191,16 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                 )}
               </dl>
             )}
-            <button type="button" onClick={onYearInReviewClick} className={`${secondaryButtonClass} w-full`}>
-              Year in review
-            </button>
           </div>
         ) : null}
-      </div>
+      </ModalBody>
+      {stats && (
+        <ModalFooter>
+          <button type="button" onClick={onYearInReviewClick} className={secondaryButtonClass}>
+            Year in review
+          </button>
+        </ModalFooter>
+      )}
     </Modal>
   );
 }

@@ -1,9 +1,8 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useState, useEffect, type FormEvent } from "react";
-import { Loader2 } from "lucide-react";
 import { UserProfile } from "../types";
 import { fieldInputClass, fieldLabelClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 
 interface ProfileModalProps {
   isOpen: boolean;
@@ -12,9 +11,6 @@ interface ProfileModalProps {
   onSave: (profile: Omit<UserProfile, "username">) => Promise<void>;
   onLoad: () => Promise<UserProfile>;
 }
-
-const readOnlyClass =
-  "w-full cursor-default rounded-lg border border-line px-3 py-2.5 text-sm text-muted";
 
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof VaultedClientError ? err.message : fallback;
@@ -59,106 +55,98 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad }: ProfileModalPr
   };
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-h-[90vh] max-w-lg">
-      <div className="flex max-h-[90vh] flex-col">
-        <div className="flex items-center justify-between gap-4 border-b border-line px-6 py-4">
-          <ModalTitle>Profile</ModalTitle>
-          <ModalCloseButton onClose={onClose} />
-        </div>
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
+      <ModalHeader onClose={onClose}>Profile</ModalHeader>
 
-        {loading ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-16 text-muted" role="status">
-            <Loader2 className="size-6 animate-spin" aria-hidden />
-            <p className="text-xs">Loading profile…</p>
-          </div>
-        ) : (
-          <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
-            <div className="space-y-5 overflow-y-auto px-6 py-6">
-              <div>
-                <p className={fieldLabelClass} id="profile-username-label">Username</p>
-                <div className={readOnlyClass} aria-labelledby="profile-username-label">
-                  {profile.username}
-                </div>
+      {loading ? (
+        <ModalLoading>Loading profile…</ModalLoading>
+      ) : (
+        <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
+          <ModalBody className="space-y-5">
+            <div>
+              <p className={fieldLabelClass} id="profile-username-label">Username</p>
+              <div className="break-words text-sm text-ink" aria-labelledby="profile-username-label">
+                {profile.username}
               </div>
+            </div>
 
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                <div>
-                  <label htmlFor="profile-first-name" className={fieldLabelClass}>First name</label>
-                  <input
-                    id="profile-first-name"
-                    type="text"
-                    data-autofocus
-                    value={profile.firstName}
-                    onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
-                    autoComplete="given-name"
-                    maxLength={50}
-                    className={fieldInputClass}
-                  />
-                </div>
-                <div>
-                  <label htmlFor="profile-last-name" className={fieldLabelClass}>Last name</label>
-                  <input
-                    id="profile-last-name"
-                    type="text"
-                    value={profile.lastName}
-                    onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
-                    autoComplete="family-name"
-                    maxLength={50}
-                    className={fieldInputClass}
-                  />
-                </div>
-              </div>
-
+            <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
-                <label htmlFor="profile-dob" className={fieldLabelClass}>Date of birth</label>
+                <label htmlFor="profile-first-name" className={fieldLabelClass}>First name</label>
                 <input
-                  id="profile-dob"
-                  type="date"
-                  value={profile.dateOfBirth}
-                  onChange={(e) => setProfile({ ...profile, dateOfBirth: e.target.value })}
-                  autoComplete="bday"
+                  id="profile-first-name"
+                  type="text"
+                  data-autofocus
+                  value={profile.firstName}
+                  onChange={(e) => setProfile({ ...profile, firstName: e.target.value })}
+                  autoComplete="given-name"
+                  maxLength={50}
                   className={fieldInputClass}
                 />
               </div>
-
               <div>
-                <label htmlFor="profile-email" className={fieldLabelClass}>Email</label>
+                <label htmlFor="profile-last-name" className={fieldLabelClass}>Last name</label>
                 <input
-                  id="profile-email"
-                  type="email"
-                  value={profile.email}
-                  onChange={(e) => setProfile({ ...profile, email: e.target.value })}
-                  autoComplete="email"
-                  maxLength={120}
-                  aria-invalid={error ? true : undefined}
-                  aria-describedby="profile-email-hint"
+                  id="profile-last-name"
+                  type="text"
+                  value={profile.lastName}
+                  onChange={(e) => setProfile({ ...profile, lastName: e.target.value })}
+                  autoComplete="family-name"
+                  maxLength={50}
                   className={fieldInputClass}
                 />
-                <p id="profile-email-hint" className="mt-1.5 text-xs text-muted">Used for your account only.</p>
               </div>
-
-              {error && <FormError>{error}</FormError>}
             </div>
 
-            <div className="flex shrink-0 justify-end gap-3 border-t border-line px-6 py-4">
-              <button
-                type="button"
-                onClick={onClose}
-                className={secondaryButtonClass}
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submitting}
-                className={primaryButtonClass}
-              >
-                {submitting ? "Saving…" : "Save profile"}
-              </button>
+            <div>
+              <label htmlFor="profile-dob" className={fieldLabelClass}>Date of birth</label>
+              <input
+                id="profile-dob"
+                type="date"
+                value={profile.dateOfBirth}
+                onChange={(e) => setProfile({ ...profile, dateOfBirth: e.target.value })}
+                autoComplete="bday"
+                className={fieldInputClass}
+              />
             </div>
-          </form>
-        )}
-      </div>
+
+            <div>
+              <label htmlFor="profile-email" className={fieldLabelClass}>Email</label>
+              <input
+                id="profile-email"
+                type="email"
+                value={profile.email}
+                onChange={(e) => setProfile({ ...profile, email: e.target.value })}
+                autoComplete="email"
+                maxLength={120}
+                aria-invalid={error ? true : undefined}
+                aria-describedby="profile-email-hint"
+                className={fieldInputClass}
+              />
+              <p id="profile-email-hint" className="mt-1.5 text-xs text-muted">Used for your account only.</p>
+            </div>
+
+            {error && <FormError>{error}</FormError>}
+          </ModalBody>
+
+          <ModalFooter>
+            <button
+              type="button"
+              onClick={onClose}
+              className={secondaryButtonClass}
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={submitting}
+              className={primaryButtonClass}
+            >
+              {submitting ? "Saving…" : "Save profile"}
+            </button>
+          </ModalFooter>
+        </form>
+      )}
     </Modal>
   );
 }

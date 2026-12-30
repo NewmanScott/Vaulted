@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { Search, Loader2 } from "lucide-react";
+import { Search } from "lucide-react";
 import { NoCover } from "./NoCover";
 import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { getHighResCoverUrl } from "../lib/coverUrl";
@@ -8,8 +8,8 @@ import { formatReleaseYear } from "../lib/format";
 import { STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
-import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalCloseButton, ModalTitle } from "./Modal";
+import { fieldInputClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 
 interface AddGameModalProps {
   isOpen: boolean;
@@ -178,39 +178,34 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
   const addedCount = addedIds.size;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="flex max-h-[80vh] max-w-2xl flex-col">
-      <div className="sr-only">
-        <ModalTitle>Add Game</ModalTitle>
-      </div>
-      <div className="flex shrink-0 items-center gap-3 border-b border-line px-4 py-2 sm:px-5">
-        <Search className="size-5 shrink-0 text-muted" aria-hidden />
-        <input
-          type="search"
-          data-autofocus
-          aria-label="Search for a game to add"
-          placeholder="Add a Game: search by title"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          autoComplete="off"
-          className="min-h-12 min-w-0 flex-1 bg-transparent text-sm text-ink"
-        />
-        <ModalCloseButton onClose={onClose} className="m-0" />
-      </div>
-      {results.length > 0 && (
-        <div className="shrink-0 border-b border-line px-5 py-2">
+    <Modal isOpen={isOpen} onClose={onClose} className="max-w-2xl">
+      <ModalHeader onClose={onClose}>Add Game</ModalHeader>
+      <div className="shrink-0 space-y-2 border-b border-line px-5 py-4 sm:px-6">
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" aria-hidden />
+          <input
+            type="search"
+            data-autofocus
+            aria-label="Search for a game to add"
+            placeholder="Add a Game: search by title"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            autoComplete="off"
+            className={cn(fieldInputClass, "pl-10")}
+          />
+        </div>
+        {results.length > 0 && (
           <p className="text-xs text-muted">
             {results.length} results · pick a Status, then add
           </p>
-        </div>
-      )}
-      <div className="flex-1 overflow-y-auto p-2" aria-busy={searching}>
+        )}
+      </div>
+      {/* The rows have their own padding, for their hover fill: with it they line up with the header. */}
+      <ModalBody className="p-2 sm:p-3" aria-busy={searching}>
         {searching ? (
-          <div className="flex flex-col items-center justify-center gap-3 py-20 text-muted" role="status">
-            <Loader2 className="size-6 animate-spin" aria-hidden />
-            <p className="text-xs">Searching…</p>
-          </div>
+          <ModalLoading>Searching…</ModalLoading>
         ) : searchError ? (
-          <div className="py-16 text-center">
+          <div className="p-3">
             <FormError>{searchError}</FormError>
           </div>
         ) : results.length > 0 ? (
@@ -272,7 +267,6 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                     </p>
                   ) : (
                     <StatusSelector
-                      size="sm"
                       label={`Status for ${g.title}`}
                       value={selectedStatus}
                       onChange={(status) => updateStatus(g.igdbId, status)}
@@ -288,9 +282,9 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
             {trimmedQuery ? `No games found for "${trimmedQuery}".` : "Search by title to find a game."}
           </p>
         )}
-      </div>
-      <div className="flex shrink-0 items-center justify-between gap-3 border-t border-line px-5 py-3">
-        <p className="text-xs text-muted" aria-live="polite">
+      </ModalBody>
+      <ModalFooter>
+        <p className="flex-1 text-xs text-muted" aria-live="polite">
           {addedCount > 0 ? (
             <>
               {addedCount} added · keep searching or finish
@@ -306,7 +300,7 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
         >
           Done
         </button>
-      </div>
+      </ModalFooter>
     </Modal>
   );
 }
