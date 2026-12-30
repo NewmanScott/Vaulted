@@ -231,6 +231,71 @@ describe("expired sessions", () => {
   });
 });
 
+describe("changing the password", () => {
+  it("sends both passwords and returns the new session token", async () => {
+    const { client, calls } = clientAnswering(() => json(200, { token: "new" }));
+
+    expect(await client.auth.changePassword("old-pass", "new-pass")).toEqual({ token: "new" });
+    expect(calls[0]).toMatchObject({ url: "/api/auth/password", init: { method: "POST" } });
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ currentPassword: "old-pass", newPassword: "new-pass" });
+  });
+
+  it("keeps the session when the current password is wrong", async () => {
+    const { client, sessionExpiries } = clientAnswering(() =>
+      json(400, { error: "Your current password is wrong" })
+    );
+
+    const error = await failureOf(client.auth.changePassword("nope", "new-pass"));
+
+    expect(error.message).toBe("Your current password is wrong");
+    expect(sessionExpiries()).toBe(0);
+  });
+
+  it("keeps the new session when a request sent with the old token is refused late", async () => {
+    let token = "old";
+    let expiries = 0;
+    const client = createVaultedClient({
+      fetch: async () => {
+        token = "new";
+        return json(401, { error: "Invalid or expired session. Please log in again." });
+      },
+      getToken: () => token,
+      today: () => "2026-03-10",
+      onSessionExpired: () => {
+        expiries++;
+      },
+    });
+
+    await failureOf(client.auth.me());
+
+    expect(expiries).toBe(0);
+  });
+
+  it("keeps the session when the old token is refused before the new one arrives", async () => {
+    let finishChange = (_: Response) => {};
+    const { client, sessionExpiries } = clientAnswering(({ url }) =>
+      url === "/api/auth/password"
+        ? new Promise<Response>((resolve) => (finishChange = resolve))
+        : json(401, { error: "Invalid or expired session. Please log in again." })
+    );
+
+    const change = client.auth.changePassword("old-pass", "new-pass");
+    await failureOf(client.auth.me());
+    finishChange(json(200, { token: "new" }));
+
+    expect(await change).toEqual({ token: "new" });
+    expect(sessionExpiries()).toBe(0);
+  });
+
+  it("ends the session when the change itself is refused for an expired one", async () => {
+    const { client, sessionExpiries } = clientAnswering(() => json(401, { error: "Login required" }));
+
+    await failureOf(client.auth.changePassword("old-pass", "new-pass"));
+
+    expect(sessionExpiries()).toBe(1);
+  });
+});
+
 describe("Stats", () => {
   const stats = {
     totalGames: 2,

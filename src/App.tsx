@@ -104,6 +104,8 @@ export default function App() {
       const account = await vaulted.auth.me();
       setUser({ id: account.id, username: account.username });
     } catch {
+      // Another tab may have changed the password meanwhile, and saved a new token.
+      if (getToken() !== token) return await loadSession();
       clearToken();
       setUser(null);
     } finally {
@@ -141,6 +143,14 @@ export default function App() {
 
   const saveProfile = async (profile: Omit<UserProfile, "username">) => {
     await vaulted.auth.updateProfile(profile);
+  };
+
+  const latestUser = useRef(user);
+  latestUser.current = user;
+  const changePassword = async (currentPassword: string, newPassword: string) => {
+    const { token } = await vaulted.auth.changePassword(currentPassword, newPassword);
+    // Logging out while it was on its way must not log back in.
+    if (latestUser.current?.id === user?.id) setToken(token);
   };
 
   const loadStats = useCallback(() => vaulted.games.stats(), []);
@@ -483,6 +493,7 @@ export default function App() {
           onClose={() => setIsProfileModalOpen(false)}
           onLoad={loadProfile}
           onSave={saveProfile}
+          onChangePassword={changePassword}
         />
       )}
 

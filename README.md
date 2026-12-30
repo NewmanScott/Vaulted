@@ -21,7 +21,7 @@ Built as a portfolio project to demonstrate end-to-end product development: API 
 
 | Area | What it does |
 |------|----------------|
-| **Auth** | Register, login, session restore, logout |
+| **Auth** | Register, login, session restore, logout, change password |
 | **Profile** | Save name, email, date of birth per user |
 | **Collection** | Add games from IGDB search, edit rating/notes/status and started/finished dates, remove games |
 | **Stats** | Collection summary with status, platform and genre breakdowns, averages, top/bottom rated |
@@ -90,6 +90,7 @@ All game and profile routes require a valid `Authorization: Bearer <token>` head
 | `POST` | `/api/auth/register` | Create account |
 | `POST` | `/api/auth/login` | Sign in, receive JWT |
 | `GET` | `/api/auth/me` | Current user and profile fields |
+| `POST` | `/api/auth/password` | Change password, end every other session, receive a new JWT |
 | `PATCH` | `/api/auth/profile` | Update profile (name, email, date of birth) |
 | `POST` | `/api/igdb/search` | Search IGDB by title |
 | `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
