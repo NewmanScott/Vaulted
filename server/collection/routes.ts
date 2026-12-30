@@ -26,13 +26,21 @@ function sendError(res: Response, error: unknown, label: string, options: { stac
 }
 
 /**
- * Answers with what was just added, unless the account was deleted meanwhile: then the Games would belong to nobody,
- * so they are taken back. Checked after saving, since deleting an account clears its Games once more at the end.
+ * Runs an add and answers with its result, unless the account was deleted meanwhile: then the Games would belong to
+ * nobody, so they are taken back. Checked after saving, since deleting an account clears its Games once more at the end.
  */
-async function sendAdded(req: AuthRequest, res: Response, status: number, added: unknown) {
-  if (await User.exists({ _id: req.userId })) return res.status(status).json(added);
-  await collectionFor(req.userId!).clear();
-  res.status(401).json({ error: SESSION_ENDED });
+async function addForAccount(req: AuthRequest, res: Response, status: number, add: () => Promise<unknown>) {
+  let added: unknown;
+  try {
+    added = await add();
+  } finally {
+    // A failed add may have saved some Games too.
+    if (!(await User.exists({ _id: req.userId }))) {
+      await collectionFor(req.userId!).clear();
+      return res.status(401).json({ error: SESSION_ENDED });
+    }
+  }
+  res.status(status).json(added);
 }
 
 export function collectionRoutes(catalog: Catalog): Router {
@@ -100,7 +108,7 @@ export function collectionRoutes(catalog: Catalog): Router {
 
   router.post("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      await sendAdded(req, res, 201, await collectionFor(req.userId!).add(req.body));
+      await addForAccount(req, res, 201, () => collectionFor(req.userId!).add(req.body));
     } catch (error) {
       sendError(res, error, "POST /api/games");
     }
@@ -114,8 +122,8 @@ export function collectionRoutes(catalog: Catalog): Router {
         throw new CollectionError("invalid", `Import from 1 to ${MAX_CATALOG_LOOKUP} Games at a time`);
       }
       const ids = new Set(games.map((game) => game?.igdbId).filter(isCatalogId));
-      const results = await collectionFor(req.userId!).importGames(games, await catalog.lookup([...ids]));
-      await sendAdded(req, res, 200, results);
+      const titles = await catalog.lookup([...ids]);
+      await addForAccount(req, res, 200, () => collectionFor(req.userId!).importGames(games, titles));
     } catch (error) {
       sendError(res, error, "POST /api/games/import");
     }

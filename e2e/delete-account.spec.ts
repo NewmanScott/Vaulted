@@ -116,6 +116,51 @@ test.describe("Delete account", () => {
     await expect(page.getByRole("status").getByText(DELETED)).toBeVisible();
   });
 
+  test("says the account is gone even when the answer is lost on the way", async ({ page }) => {
+    const username = uniqueUsername("gone");
+    await page.goto("/");
+    await registerAccount(page, username);
+    await page.route("**/api/auth/delete", async (route) => {
+      await route.fetch();
+      await route.abort();
+    });
+
+    await openDeleteAccount(page, username);
+    await page.keyboard.type(TEST_PASSWORD);
+    await page.keyboard.press("Enter");
+
+    await expect(page.getByRole("status").getByText(DELETED)).toBeVisible();
+    await expect(loginButton(page)).toBeVisible();
+  });
+
+  test("deleting leaves another player who logged in from a second tab meanwhile", async ({ page, context }) => {
+    test.slow();
+    const username = uniqueUsername("gone");
+    const otherUsername = uniqueUsername("stays");
+    await page.goto("/");
+    await registerAccount(page, username);
+    let answer = () => {};
+    const loggedIn = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/auth/delete", async (route) => {
+      const response = await route.fetch();
+      await loggedIn;
+      await route.fulfill({ response });
+    });
+    await openDeleteAccount(page, username);
+    await page.keyboard.type(TEST_PASSWORD);
+    await page.keyboard.press("Enter");
+
+    const token = await page.request
+      .post("/api/auth/register", { data: { username: otherUsername, password: TEST_PASSWORD } })
+      .then(async (response) => (await response.json()).token as string);
+    const secondTab = await context.newPage();
+    await secondTab.goto("/");
+    await secondTab.evaluate((value) => localStorage.setItem("vaulted_token", value), token);
+    answer();
+
+    await expect(page.getByRole("button", { name: otherUsername })).toBeVisible();
+  });
+
   test("deleting with a removal's Undo still open shows no error", async ({ page }) => {
     const username = uniqueUsername("gone");
     await page.goto("/");

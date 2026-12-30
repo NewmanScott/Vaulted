@@ -7,6 +7,7 @@ import { FormError, ModalBody, ModalFooter } from "./Modal";
 
 const ERROR_ID = "delete-account-error";
 const WARNING_ID = "delete-account-warning";
+const EXPORT_ID = "delete-account-export";
 const FORMATS: ExportFormat[] = ["csv", "json"];
 
 interface DeleteAccountFormProps {
@@ -56,8 +57,8 @@ export function DeleteAccountForm({ onCancel, onExport, onSubmit }: DeleteAccoun
           This permanently deletes your account, your profile and every Game in your Collection. They can't be recovered.
         </p>
 
-        <div>
-          <p className={fieldLabelClass}>Export your Collection first to keep a copy</p>
+        <div role="group" aria-labelledby={EXPORT_ID}>
+          <p id={EXPORT_ID} className={fieldLabelClass}>Export your Collection first to keep a copy</p>
           <div className="flex flex-wrap gap-3">
             {FORMATS.map((format) => (
               <button

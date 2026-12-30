@@ -301,7 +301,16 @@ it.each([
   expect(await GameModel.countDocuments({ userId: session.id })).toBe(0);
 });
 
-it("leaves no Games behind when an import finishes after the account is gone", async () => {
+it.each([
+  ["finishes", async () => {}],
+  ["fails partway", async () => Promise.reject(new Error("database fault"))],
+])("leaves no Games behind when an import %s after the account is gone", async (_, afterSaving) => {
+  const bulkWrite = GameModel.bulkWrite.bind(GameModel) as (...args: unknown[]) => Promise<never>;
+  vi.spyOn(GameModel, "bulkWrite").mockImplementation(async (...args: unknown[]) => {
+    const saved = await bulkWrite(...args);
+    await afterSaving();
+    return saved;
+  });
   let answer = () => {};
   const deleted = new Promise<void>((resolve) => (answer = resolve));
   const lookup = catalog.lookup;

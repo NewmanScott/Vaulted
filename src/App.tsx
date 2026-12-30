@@ -153,16 +153,29 @@ export default function App() {
     if (latestUser.current?.id === user?.id) setToken(token);
   };
 
+  /** Whether a deletion went through although its answer was lost: the server no longer takes this session. */
+  const accountIsGone = async (err: unknown) => {
+    const answered = err instanceof VaultedClientError && err.status !== null && err.status < 500;
+    if (answered) return false;
+    return vaulted.auth.me().then(
+      () => false,
+      (check) => check instanceof VaultedClientError && check.status === 401
+    );
+  };
+
   const deleteAccount = async (password: string) => {
+    const token = getToken();
     try {
       await vaulted.auth.deleteAccount(password);
     } catch (err) {
-      // It may have failed after some Games were deleted.
-      void collection.refresh();
-      throw err;
+      if (!(await accountIsGone(err))) {
+        // It may have failed after some Games were deleted.
+        void collection.refresh();
+        throw err;
+      }
     }
-    // Someone else may have logged in here while it was on its way.
-    if (latestUser.current && latestUser.current.id !== user?.id) return;
+    // Someone else may have logged in from another tab while it was on its way: show their Collection.
+    if (getToken() && getToken() !== token) return window.location.reload();
     // Before logging out, which would send a removal still in its Undo window.
     clearToken();
     handleLogout();
