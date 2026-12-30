@@ -1,5 +1,6 @@
 import bcrypt from "bcryptjs";
-import { Router, type Response } from "express";
+import { Router, type Request, type Response } from "express";
+import { config } from "../../config/env.ts";
 import {
   AUTH_ERRORS,
   normalizeUsername,
@@ -7,7 +8,7 @@ import {
   validatePasswordChange,
   validateRegisterInput,
 } from "../../src/lib/authValidation.ts";
-import { requireAuth, requireDatabase, serverError, signSession, type AuthRequest } from "../http.ts";
+import { requireAuth, requireDatabase, serverError, signSession, visitorAddress, type AuthRequest } from "../http.ts";
 import { createAttemptLimit } from "./attemptLimit.ts";
 import { serializeUser, User } from "./userModel.ts";
 
@@ -38,9 +39,31 @@ async function getAuthenticatedUser(req: AuthRequest, res: Response) {
   }
 }
 
+function tooManyAttempts(res: Response, wait: number) {
+  const minutes = Math.ceil(wait / 60);
+  return res
+    .status(429)
+    .set("Retry-After", String(wait))
+    .json({ error: `Too many attempts. Wait ${minutes} minute${minutes === 1 ? "" : "s"} and try again.` });
+}
+
+/** In development, this machine isn't limited by address: the end-to-end suite registers an account for each test. */
+function addressToLimit(req: Request): string | null {
+  const address = visitorAddress(req);
+  // The second is ::1, as visitorAddress shortens it.
+  const isThisMachine = address === "127.0.0.1" || address === "0:0:0:0";
+  return config.isDev && isThisMachine ? null : address;
+}
+
 export function authRoutes(): Router {
   const router = Router();
   const passwordAttempts = createAttemptLimit({ max: 5, windowMs: 15 * 60 * 1000 });
+  const failedLoginsByAddress = createAttemptLimit({ max: 10, windowMs: 15 * 60 * 1000 });
+  // Far above the address limit, so one address can't use up a player's username.
+  const failedLoginsByUsername = createAttemptLimit({ max: 50, windowMs: 15 * 60 * 1000 });
+  // Past the username's limit each address still gets one try, so guessing from elsewhere never locks the player out.
+  const lastTries = createAttemptLimit({ max: 1, windowMs: 15 * 60 * 1000 });
+  const newAccountsByAddress = createAttemptLimit({ max: 10, windowMs: 60 * 60 * 1000 });
 
   router.post("/register", requireDatabase, async (req, res) => {
     try {
@@ -60,9 +83,18 @@ export function authRoutes(): Router {
         return res.status(409).json({ error: AUTH_ERRORS.usernameTaken });
       }
 
-      const passwordHash = await bcrypt.hash(password, 12);
-      const user = await User.create({ username: normalized, passwordHash });
+      const address = addressToLimit(req);
+      const wait = address === null ? 0 : newAccountsByAddress.attempt(address);
+      if (wait > 0) return tooManyAttempts(res, wait);
 
+      let user;
+      try {
+        const passwordHash = await bcrypt.hash(password, 12);
+        user = await User.create({ username: normalized, passwordHash });
+      } catch (error: unknown) {
+        if (address !== null) newAccountsByAddress.refund(address);
+        throw error;
+      }
       res.status(201).json({ token: signSession(user), user: serializeUser(user) });
     } catch (error: unknown) {
       console.error("Register error:", error);
@@ -71,6 +103,9 @@ export function authRoutes(): Router {
   });
 
   router.post("/login", requireDatabase, async (req, res) => {
+    // Takes back what this login counted, unless it turns out to be a wrong username or password.
+    const refunds: (() => void)[] = [];
+    const refund = () => refunds.forEach((takeBack) => takeBack());
     try {
       const { username, password } = req.body;
       const validationError = validateLoginInput(
@@ -83,6 +118,23 @@ export function authRoutes(): Router {
       }
 
       const normalized = normalizeUsername(username)!;
+      const address = addressToLimit(req);
+      // Counted before the password is checked, so guesses sent all at once can't slip through.
+      const count = (limit: ReturnType<typeof createAttemptLimit>, key: string) => {
+        const wait = limit.attempt(key);
+        if (wait === 0) refunds.push(() => limit.refund(key));
+        return wait;
+      };
+      const addressWait = address === null ? 0 : count(failedLoginsByAddress, address);
+      if (addressWait > 0) return tooManyAttempts(res, addressWait);
+      if (count(failedLoginsByUsername, normalized) > 0) {
+        const wait = count(lastTries, `${normalized} ${visitorAddress(req)}`);
+        if (wait > 0) {
+          refund();
+          return tooManyAttempts(res, wait);
+        }
+      }
+
       const user = await User.findOne({ username: normalized });
       if (!user) {
         return res.status(401).json({ error: AUTH_ERRORS.loginInvalid });
@@ -93,8 +145,10 @@ export function authRoutes(): Router {
         return res.status(401).json({ error: AUTH_ERRORS.loginInvalid });
       }
 
+      refund();
       res.json({ token: signSession(user), user: serializeUser(user) });
     } catch (error: unknown) {
+      refund();
       console.error("Login error:", error);
       res.status(500).json({ error: serverError(error) });
     }
@@ -114,13 +168,7 @@ export function authRoutes(): Router {
       }
 
       const wait = passwordAttempts.attempt(req.userId!);
-      if (wait > 0) {
-        const minutes = Math.ceil(wait / 60);
-        return res
-          .status(429)
-          .set("Retry-After", String(wait))
-          .json({ error: `Too many attempts. Wait ${minutes} minute${minutes === 1 ? "" : "s"} and try again.` });
-      }
+      if (wait > 0) return tooManyAttempts(res, wait);
 
       const user = await User.findById(req.userId);
       if (!user) {
