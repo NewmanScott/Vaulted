@@ -168,7 +168,9 @@ export function EditGameModal({ game, isOpen, onClose, onUpdate }: EditGameModal
 
   return (
     <Modal isOpen={isOpen} onClose={requestClose} className="max-w-3xl">
-      <ModalHeader onClose={requestClose}>{game.title}</ModalHeader>
+      <ModalHeader onClose={requestClose}>
+        <span className="line-clamp-3">{game.title}</span>
+      </ModalHeader>
       <ModalBody className="flex flex-col gap-6 sm:flex-row">
         <aside className="flex shrink-0 items-center gap-4 sm:w-44 sm:flex-col sm:items-stretch">
           <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-surface sm:w-full">

@@ -59,7 +59,9 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad }: ProfileModalPr
       <ModalHeader onClose={onClose}>Profile</ModalHeader>
 
       {loading ? (
-        <ModalLoading>Loading profile…</ModalLoading>
+        <ModalBody>
+          <ModalLoading>Loading profile…</ModalLoading>
+        </ModalBody>
       ) : (
         <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col" noValidate>
           <ModalBody className="space-y-5">

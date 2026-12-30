@@ -122,6 +122,46 @@ test.describe("Dialogs on a short phone screen", () => {
   });
 });
 
+test.describe("Long dialogs on a short phone screen", () => {
+  test.use({ viewport: { width: 375, height: 480 } });
+
+  test("a failed Save brings its error into view", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("save_error"));
+    await addGames(page, [{ status: "playing" }]);
+    await page.route("**/api/games/*", (route) =>
+      route.request().method() === "PATCH" ? route.fulfill({ status: 500, json: { error: "Saving broke." } }) : route.fallback()
+    );
+    await page.getByRole("button", { name: `Edit ${TITLE} 0` }).click();
+    await dialogButton(page, "Save changes").click();
+    await expect(page.getByRole("dialog").getByRole("alert")).toBeInViewport({ ratio: 1 });
+  });
+
+  test("Year in review scrolls by keyboard", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("year_keys"));
+    await addGames(page, [{ status: "complete" }]);
+    await page.evaluate(async () => {
+      const headers = { Authorization: `Bearer ${localStorage.getItem("vaulted_token")}`, "Content-Type": "application/json" };
+      const { games } = await (await fetch("/api/games", { headers })).json();
+      const response = await fetch(`/api/games/${games[0]._id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ finishedOn: "2025-12-31" }),
+      });
+      if (!response.ok) throw new Error(await response.text());
+    });
+    await openStatsModal(page);
+    await dialogButton(page, "Year in review").click();
+    const december = page.getByRole("dialog").getByText("December", { exact: true });
+    await expect(december).not.toBeInViewport();
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("Tab");
+    await page.keyboard.press("End");
+    await expect(december).toBeInViewport();
+  });
+});
+
 test("Status looks the same in Add Game and Edit, and the search field is a shared field", async ({ page }) => {
   await page.goto("/");
   await registerAccount(page, uniqueUsername("fields"));

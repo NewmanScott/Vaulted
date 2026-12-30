@@ -60,7 +60,8 @@ export function YearInReviewModal({ isOpen, onClose, onLoad }: YearInReviewModal
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
       <ModalHeader onClose={onClose}>Year in review</ModalHeader>
-      <ModalBody>
+      {/* Focusable, so arrow keys can scroll it: the only control in it is a select, which takes them. */}
+      <ModalBody tabIndex={0} role="group" aria-label="Your year" className="focus-visible:-outline-offset-2">
         {error ? (
           <FormError>{error}</FormError>
         ) : !review ? (

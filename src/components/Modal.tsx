@@ -4,6 +4,7 @@ import {
   useEffect,
   useId,
   useRef,
+  type ComponentProps,
   type KeyboardEvent,
   type ReactNode,
   type Ref,
@@ -128,7 +129,7 @@ export function ModalHeader({ onClose, children }: { onClose: () => void; childr
   const id = useContext(ModalTitleContext);
   return (
     <div className="flex shrink-0 items-center justify-between gap-4 border-b border-line px-5 py-4 sm:px-6">
-      <h2 id={id} className="line-clamp-3 min-w-0 break-words text-base font-semibold text-ink">
+      <h2 id={id} className="min-w-0 break-words text-base font-semibold text-ink">
         {children}
       </h2>
       <button
@@ -144,22 +145,8 @@ export function ModalHeader({ onClose, children }: { onClose: () => void; childr
 }
 
 /** The part between header and footer, and the only one that scrolls. */
-export function ModalBody({
-  children,
-  className,
-  ...props
-}: {
-  children: ReactNode;
-  className?: string;
-  ref?: Ref<HTMLDivElement>;
-  tabIndex?: number;
-  "aria-busy"?: boolean;
-}) {
-  return (
-    <div {...props} className={cn("min-h-0 flex-1 overflow-y-auto p-5 sm:p-6", className)}>
-      {children}
-    </div>
-  );
+export function ModalBody({ className, ...props }: ComponentProps<"div">) {
+  return <div {...props} className={cn("min-h-0 flex-1 overflow-y-auto p-5 sm:p-6", className)} />;
 }
 
 /** The dialog's actions, main one last. Its buttons share the width on a phone. */
@@ -242,8 +229,12 @@ export function ModalEmpty({ title, hint, children }: { title: string; hint: str
 }
 
 export function FormError({ children }: { children: ReactNode }) {
+  const ref = useRef<HTMLParagraphElement>(null);
+  // The button that failed is in the footer, so the error may be scrolled out of view.
+  useEffect(() => ref.current?.scrollIntoView({ block: "nearest" }), []);
+
   return (
-    <p role="alert" className="text-xs font-medium text-danger">
+    <p ref={ref} role="alert" className="text-xs font-medium text-danger">
       {children}
     </p>
   );
