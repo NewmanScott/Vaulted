@@ -1,8 +1,10 @@
 import { VaultedClientError } from "../lib/vaultedClient";
-import { useState, useEffect, useRef, type FormEvent } from "react";
+import { useState, useEffect, useRef, type FormEvent, type RefObject } from "react";
 import { flushSync } from "react-dom";
+import type { ExportFormat } from "../lib/collectionExport";
 import { UserProfile } from "../types";
 import { ChangePasswordForm } from "./ChangePasswordForm";
+import { DeleteAccountForm } from "./DeleteAccountForm";
 import { fieldInputClass, fieldLabelClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 
@@ -13,13 +15,25 @@ interface ProfileModalProps {
   onSave: (profile: Omit<UserProfile, "username">) => Promise<void>;
   onLoad: () => Promise<UserProfile>;
   onChangePassword: (currentPassword: string, newPassword: string) => Promise<void>;
+  onExport: (format: ExportFormat) => Promise<void>;
+  onDeleteAccount: (password: string) => Promise<void>;
 }
+
+const TITLES = { profile: "Profile", password: "Change password", delete: "Delete account" };
 
 function messageOf(err: unknown, fallback: string): string {
   return err instanceof VaultedClientError ? err.message : fallback;
 }
 
-export function ProfileModal({ isOpen, onClose, onSave, onLoad, onChangePassword }: ProfileModalProps) {
+export function ProfileModal({
+  isOpen,
+  onClose: close,
+  onSave,
+  onLoad,
+  onChangePassword,
+  onExport,
+  onDeleteAccount,
+}: ProfileModalProps) {
   const [profile, setProfile] = useState<UserProfile>({
     username: "",
     firstName: "",
@@ -30,14 +44,20 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad, onChangePassword
   const [loading, setLoading] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [changingPassword, setChangingPassword] = useState(false);
+  const [form, setForm] = useState<keyof typeof TITLES>("profile");
   const [passwordChanged, setPasswordChanged] = useState(false);
   const changePasswordRef = useRef<HTMLButtonElement>(null);
+  const deleteAccountRef = useRef<HTMLButtonElement>(null);
+  /** The dialog stays open until the account is deleted or the failure shows, so neither goes unseen. */
+  const deleting = useRef(false);
+  const onClose = () => {
+    if (!deleting.current) close();
+  };
 
   useEffect(() => {
     if (!isOpen) return;
 
-    setChangingPassword(false);
+    setForm("profile");
     setPasswordChanged(false);
     setLoading(true);
     setError(null);
@@ -63,24 +83,37 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad, onChangePassword
   };
 
   /** Back to the profile fields, which keep any unsaved edits, with focus where it was. */
-  const showProfile = (changed: boolean) => {
+  const showProfile = (opener: RefObject<HTMLButtonElement | null>, changed = false) => {
     flushSync(() => {
-      setChangingPassword(false);
+      setForm("profile");
       setPasswordChanged(changed);
     });
-    changePasswordRef.current?.focus();
+    opener.current?.focus();
   };
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
-      <ModalHeader onClose={onClose}>{changingPassword ? "Change password" : "Profile"}</ModalHeader>
+      <ModalHeader onClose={onClose}>{TITLES[form]}</ModalHeader>
 
-      {changingPassword ? (
+      {form === "password" ? (
         <ChangePasswordForm
-          onCancel={() => showProfile(false)}
+          onCancel={() => showProfile(changePasswordRef)}
           onSubmit={async (currentPassword, newPassword) => {
             await onChangePassword(currentPassword, newPassword);
-            showProfile(true);
+            showProfile(changePasswordRef, true);
+          }}
+        />
+      ) : form === "delete" ? (
+        <DeleteAccountForm
+          onCancel={() => showProfile(deleteAccountRef)}
+          onExport={onExport}
+          onSubmit={async (password) => {
+            deleting.current = true;
+            try {
+              await onDeleteAccount(password);
+            } finally {
+              deleting.current = false;
+            }
           }}
         />
       ) : loading ? (
@@ -158,7 +191,7 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad, onChangePassword
               <button
                 ref={changePasswordRef}
                 type="button"
-                onClick={() => setChangingPassword(true)}
+                onClick={() => setForm("password")}
                 aria-describedby={passwordChanged ? "profile-password-changed" : undefined}
                 className={secondaryButtonClass}
               >
@@ -169,6 +202,18 @@ export function ProfileModal({ isOpen, onClose, onSave, onLoad, onChangePassword
                   Password changed. You're signed out everywhere else.
                 </p>
               )}
+            </div>
+
+            <div>
+              <p className={fieldLabelClass}>Account</p>
+              <button
+                ref={deleteAccountRef}
+                type="button"
+                onClick={() => setForm("delete")}
+                className={secondaryButtonClass}
+              >
+                Delete account
+              </button>
             </div>
 
             {error && <FormError>{error}</FormError>}

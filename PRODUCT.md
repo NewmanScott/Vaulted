@@ -29,7 +29,7 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 ## Capabilities and Constraints
 
 - **Auth:** register, log in, restore session, log out.
-- **Profile:** name, email and date of birth per user, and changing the password, which signs out every other session.
+- **Profile:** name, email and date of birth per user, and changing the password, which signs out every other session. A player can delete their account and its whole Collection for good, by entering their password.
 - **Collection:** add Games from Catalog search, edit Status, Rating, Platform, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
 - **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), Platform and Genre, sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views. Search, filters, sort and page live in the URL, so refresh, Back and Forward keep the player's place. The browser remembers the layout and page size, even after logging out.
 - **Stats:** counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, how many Games have Notes.

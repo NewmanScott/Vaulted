@@ -8,6 +8,7 @@ import {
   validatePasswordChange,
   validateRegisterInput,
 } from "../../src/lib/authValidation.ts";
+import { collectionFor } from "../collection/collection.ts";
 import { requireAuth, requireDatabase, serverError, signSession, visitorAddress, type AuthRequest } from "../http.ts";
 import { createAttemptLimit } from "./attemptLimit.ts";
 import { serializeUser, User } from "./userModel.ts";
@@ -195,6 +196,42 @@ export function authRoutes(): Router {
     } catch (error: unknown) {
       console.error("Password change error:", error);
       res.status(500).json({ error: serverError(error) });
+    }
+  });
+
+  // A POST because some proxies drop the body of a DELETE.
+  router.post("/delete", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      const { password } = req.body;
+      if (typeof password !== "string" || !password) {
+        return res.status(400).json({ error: AUTH_ERRORS.currentPasswordRequired });
+      }
+
+      const wait = passwordAttempts.attempt(req.userId!);
+      if (wait > 0) return tooManyAttempts(res, wait);
+
+      const user = await User.findById(req.userId);
+      if (!user) {
+        return res.status(401).json({ error: "User not found" });
+      }
+      // Not 401, which tells the browser its session is over.
+      if (!(await bcrypt.compare(password, user.passwordHash))) {
+        return res.status(400).json({ error: AUTH_ERRORS.currentPasswordWrong });
+      }
+      passwordAttempts.reset(req.userId!);
+
+      // The Games first: if anything fails, the account is still there to try again with.
+      const collection = collectionFor(req.userId!);
+      await collection.clear();
+      await User.deleteOne({ _id: user._id });
+      // Again, for a Game added in between. The account is gone, so a failure here must not read as one to try again.
+      await collection.clear().catch((error: unknown) => {
+        console.error(`Games may remain of deleted account ${req.userId}:`, error);
+      });
+      res.json({ message: "Account deleted" });
+    } catch (error: unknown) {
+      console.error("Account deletion error:", error);
+      res.status(500).json({ error: "Your account wasn't deleted, but some of its Games may be gone. Try again." });
     }
   });
 

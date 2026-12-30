@@ -6,16 +6,18 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 import { config } from "../../config/env.ts";
 import type { AuthSession } from "../../src/types.ts";
 import { createApp } from "../app.ts";
-import { createFakeCatalog } from "../catalog/fakeCatalog.ts";
+import { CATALOG_FIXTURES, createFakeCatalog } from "../catalog/fakeCatalog.ts";
+import { GameModel } from "../collection/gameModel.ts";
 import { signSession } from "../http.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 import { User } from "./userModel.ts";
 
 useTestDatabase();
 
+const catalog = createFakeCatalog(CATALOG_FIXTURES);
 let server: Server;
 beforeAll(async () => {
-  const app = createApp({ catalog: createFakeCatalog([]) });
+  const app = createApp({ catalog });
   await new Promise<void>((resolve) => (server = app.listen(0, resolve)));
 });
 afterAll(() => {
@@ -225,3 +227,94 @@ it("limits new accounts by address, and allows more afterwards", async () => {
   vi.setSystemTime(Date.now() + 60 * 60 * 1000);
   expect((await signUp("203.0.113.30", "later")).status).toBe(201);
 }, 30_000);
+
+const deleteAccount = (token: string, password: unknown) =>
+  send("POST", "/api/auth/delete", { token, body: { password } });
+const importGame = (token: string, igdbId = 1001) =>
+  send("POST", "/api/games/import", { token, body: { games: [{ igdbId, status: "backlog" }] } });
+const gamesOf = async (token: string) => (await (await send("GET", "/api/games/all", { token })).json()).length;
+
+it("deletes the account and its Games, and nobody else's", async () => {
+  const other = await register("grace");
+  for (const { token } of [session, other]) {
+    await importGame(token, 1001);
+    await importGame(token, 1002);
+  }
+
+  expect((await deleteAccount(session.token, OLD)).status).toBe(200);
+
+  expect((await login(OLD)).status).toBe(401);
+  expect(await GameModel.countDocuments({ userId: session.id })).toBe(0);
+  expect(await gamesOf(other.token)).toBe(2);
+  expect(await meStatus(other.token)).toBe(200);
+});
+
+it("ends every session of a deleted account, on every route", async () => {
+  const other: AuthSession = await (await login(OLD)).json();
+  await deleteAccount(session.token, OLD);
+
+  for (const token of [session.token, other.token]) {
+    expect(await meStatus(token)).toBe(401);
+    expect((await send("GET", "/api/games", { token })).status).toBe(401);
+    expect((await importGame(token)).status).toBe(401);
+    expect((await send("POST", "/api/igdb/lookup", { token, body: { igdbIds: [] } })).status).toBe(401);
+    expect((await deleteAccount(token, OLD)).status).toBe(401);
+  }
+});
+
+it.each([
+  ["a wrong password", "not-it", "Your current password is wrong"],
+  ["no password", undefined, "Enter your current password"],
+  ["a password that isn't text", { $ne: "" }, "Enter your current password"],
+])("deletes nothing given %s", async (_, password, error) => {
+  await importGame(session.token);
+
+  const response = await deleteAccount(session.token, password);
+
+  // Not 401, which tells the browser its session is over.
+  expect(response.status).toBe(400);
+  expect(await response.json()).toEqual({ error });
+  expect(await gamesOf(session.token)).toBe(1);
+});
+
+it("limits guesses at the password together with those made to change it", async () => {
+  for (let n = 0; n < 3; n++) expect((await deleteAccount(session.token, "not-it")).status).toBe(400);
+  for (let n = 0; n < 2; n++) expect((await changePassword(session.token, "not-it", NEW)).status).toBe(400);
+
+  expect((await deleteAccount(session.token, OLD)).status).toBe(429);
+  expect(await meStatus(session.token)).toBe(200);
+});
+
+it.each([
+  ["Games", () => vi.spyOn(GameModel, "deleteMany")],
+  ["account", () => vi.spyOn(User, "deleteOne")],
+])("can be tried again after deleting the %s fails, however often, and keeps the account until then", async (_, spy) => {
+  await importGame(session.token);
+  vi.spyOn(console, "error").mockImplementation(() => {});
+  const failing = spy().mockRejectedValue(new Error("database fault"));
+  for (let n = 0; n < 6; n++) expect((await deleteAccount(session.token, OLD)).status).toBe(500);
+  expect(await meStatus(session.token)).toBe(200);
+
+  failing.mockRestore();
+  expect((await deleteAccount(session.token, OLD)).status).toBe(200);
+  expect(await meStatus(session.token)).toBe(401);
+  expect(await GameModel.countDocuments({ userId: session.id })).toBe(0);
+});
+
+it("leaves no Games behind when an import finishes after the account is gone", async () => {
+  let answer = () => {};
+  const deleted = new Promise<void>((resolve) => (answer = resolve));
+  const lookup = catalog.lookup;
+  const slowLookup = vi.spyOn(catalog, "lookup").mockImplementation(async (ids) => {
+    await deleted;
+    return lookup(ids);
+  });
+  const importing = importGame(session.token);
+  await vi.waitFor(() => expect(slowLookup).toHaveBeenCalled());
+
+  expect((await deleteAccount(session.token, OLD)).status).toBe(200);
+  answer();
+
+  expect((await importing).status).toBe(401);
+  expect(await GameModel.countDocuments({ userId: session.id })).toBe(0);
+});

@@ -296,6 +296,25 @@ describe("changing the password", () => {
   });
 });
 
+describe("deleting the account", () => {
+  it("sends the password", async () => {
+    const { client, calls } = clientAnswering(() => json(200, { message: "Account deleted" }));
+
+    await client.auth.deleteAccount("my-pass");
+    expect(calls[0]).toMatchObject({ url: "/api/auth/delete", init: { method: "POST" } });
+    expect(JSON.parse(String(calls[0].init.body))).toEqual({ password: "my-pass" });
+  });
+
+  it("keeps the session when the account wasn't deleted", async () => {
+    const { client, sessionExpiries } = clientAnswering(() => json(400, { error: "Your current password is wrong" }));
+
+    const error = await failureOf(client.auth.deleteAccount("nope"));
+
+    expect(error.message).toBe("Your current password is wrong");
+    expect(sessionExpiries()).toBe(0);
+  });
+});
+
 describe("Stats", () => {
   const stats = {
     totalGames: 2,

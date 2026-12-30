@@ -28,15 +28,16 @@ export function serverError(error: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-/** Lets a request through while its session lasts: the token is valid, and the password hasn't changed since. */
+export const SESSION_ENDED = "Invalid or expired session. Please log in again.";
+
+/** Lets a request through while its session lasts: the token is valid, the account still exists, and its password hasn't changed since. */
 export async function requireAuth(req: AuthRequest, res: Response, next: NextFunction) {
   const header = req.headers.authorization;
   const token = header?.startsWith("Bearer ") ? header.slice(7) : null;
   if (!token) {
     return res.status(401).json({ error: "Login required" });
   }
-  const sessionEnded = () =>
-    res.status(401).json({ error: "Invalid or expired session. Please log in again." });
+  const sessionEnded = () => res.status(401).json({ error: SESSION_ENDED });
 
   let payload: SessionToken;
   try {

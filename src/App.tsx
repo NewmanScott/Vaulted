@@ -153,6 +153,22 @@ export default function App() {
     if (latestUser.current?.id === user?.id) setToken(token);
   };
 
+  const deleteAccount = async (password: string) => {
+    try {
+      await vaulted.auth.deleteAccount(password);
+    } catch (err) {
+      // It may have failed after some Games were deleted.
+      void collection.refresh();
+      throw err;
+    }
+    // Someone else may have logged in here while it was on its way.
+    if (latestUser.current && latestUser.current.id !== user?.id) return;
+    // Before logging out, which would send a removal still in its Undo window.
+    clearToken();
+    handleLogout();
+    toasts.show({ message: "Your account and its Collection are deleted." });
+  };
+
   const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
@@ -288,6 +304,8 @@ export default function App() {
 
   /** Sends the delete once the Undo window closes. If it fails, the refresh brings the Game back. */
   const commitRemoval = async (game: Game) => {
+    // The account was deleted, and the Game with it.
+    if (!getToken()) return;
     try {
       await vaulted.games.remove(game);
     } catch (err) {
@@ -494,6 +512,8 @@ export default function App() {
           onLoad={loadProfile}
           onSave={saveProfile}
           onChangePassword={changePassword}
+          onExport={handleExport}
+          onDeleteAccount={deleteAccount}
         />
       )}
 
