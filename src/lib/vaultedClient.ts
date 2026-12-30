@@ -53,6 +53,8 @@ interface Failure {
   notFound?: string;
 }
 
+const PASSWORD_PATH = "/api/auth/password";
+
 const DATABASE_DOWN = "The database isn't connected. Check MONGODB_URI and restart the server.";
 const UNREACHABLE = "Can't reach the server. Check your connection and try again.";
 
@@ -87,6 +89,9 @@ function describeFailure(status: number, data: unknown, failure: Failure): strin
 }
 
 export function createVaultedClient({ fetch, getToken, today, onSessionExpired }: VaultedClientDeps) {
+  /** While it changes, the server refuses the old token before this browser has the new one. */
+  let changingPassword = false;
+
   async function request<T>(
     method: "GET" | "POST" | "PATCH" | "DELETE",
     path: string,
@@ -121,7 +126,9 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
 
     const data = await readJson(response);
     // A newer token means the password changed while this was on its way, and that session goes on.
-    if (response.status === 401 && token && token === getToken()) onSessionExpired();
+    if (response.status === 401 && token && token === getToken() && (!changingPassword || path === PASSWORD_PATH)) {
+      onSessionExpired();
+    }
     if (!response.ok) {
       throw new VaultedClientError(response.status, describeFailure(response.status, data, failure));
     }
@@ -149,11 +156,17 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
           notFound: PROFILE_MISSING,
         }, { body: profile }),
       /** Ends every session, this one's token included, and answers a new token for this one. */
-      changePassword: (currentPassword: string, newPassword: string) =>
-        request<Pick<AuthSession, "token">>("POST", "/api/auth/password", {
-          fallback: "Your password wasn't changed. Try again.",
-          notFound: PROFILE_MISSING,
-        }, { body: { currentPassword, newPassword } }),
+      changePassword: async (currentPassword: string, newPassword: string) => {
+        changingPassword = true;
+        try {
+          return await request<Pick<AuthSession, "token">>("POST", PASSWORD_PATH, {
+            fallback: "Your password wasn't changed. Try again.",
+            notFound: PROFILE_MISSING,
+          }, { body: { currentPassword, newPassword } });
+        } finally {
+          changingPassword = false;
+        }
+      },
     },
     games: {
       list: (query: CollectionQuery) =>

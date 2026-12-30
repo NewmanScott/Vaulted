@@ -8,14 +8,14 @@ export interface AuthRequest extends Request {
   userId?: string;
 }
 
-/** What a session token holds. Tokens from before sessions could be ended have no version, which counts as 0. */
+/** What a session token holds. No version counts as 0: the password has never changed. */
 interface SessionToken {
   userId: string;
   sessionVersion?: number;
 }
 
-export function signSession(user: { _id: unknown; sessionVersion: number }): string {
-  const payload: SessionToken = { userId: String(user._id), sessionVersion: user.sessionVersion };
+export function signSession(user: { _id: unknown; sessionVersion?: number | null }): string {
+  const payload: SessionToken = { userId: String(user._id), sessionVersion: user.sessionVersion ?? 0 };
   return jwt.sign(payload, config.jwtSecret, { expiresIn: "7d" });
 }
 
@@ -48,7 +48,7 @@ export async function requireAuth(req: AuthRequest, res: Response, next: NextFun
   }
   try {
     const user = await User.findById(payload.userId).select("sessionVersion");
-    if (!user || user.sessionVersion !== (payload.sessionVersion ?? 0)) return sessionEnded();
+    if (!user || (user.sessionVersion ?? 0) !== (payload.sessionVersion ?? 0)) return sessionEnded();
   } catch (error: unknown) {
     console.error("Session check error:", error);
     return res.status(500).json({ error: serverError(error) });

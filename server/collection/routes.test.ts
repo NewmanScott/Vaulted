@@ -33,7 +33,6 @@ const users = ["ada", "grace"].map((username) => ({
   _id: new mongoose.Types.ObjectId(),
   username,
   passwordHash: "unused",
-  sessionVersion: 0,
 }));
 const [token, otherToken] = users.map(signSession);
 beforeEach(async () => {

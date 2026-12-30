@@ -22,6 +22,7 @@ export function ChangePasswordForm({ onCancel, onSubmit }: ChangePasswordFormPro
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
+    if (submitting) return;
     const validationError = validatePasswordChange(currentPassword, newPassword);
     setError(validationError);
     if (validationError) return;
@@ -84,11 +85,11 @@ export function ChangePasswordForm({ onCancel, onSubmit }: ChangePasswordFormPro
       </ModalBody>
 
       <ModalFooter>
-        <button type="button" onClick={onCancel} className={secondaryButtonClass}>
+        <button type="button" onClick={onCancel} disabled={submitting} className={secondaryButtonClass}>
           Cancel
         </button>
-        <button type="submit" disabled={submitting} className={primaryButtonClass}>
-          {submitting ? "Changing…" : "Change password"}
+        <button type="submit" aria-disabled={submitting} className={primaryButtonClass}>
+          {submitting ? "Saving…" : "Save password"}
         </button>
       </ModalFooter>
     </form>

@@ -270,6 +270,30 @@ describe("changing the password", () => {
 
     expect(expiries).toBe(0);
   });
+
+  it("keeps the session when the old token is refused before the new one arrives", async () => {
+    let finishChange = (_: Response) => {};
+    const { client, sessionExpiries } = clientAnswering(({ url }) =>
+      url === "/api/auth/password"
+        ? new Promise<Response>((resolve) => (finishChange = resolve))
+        : json(401, { error: "Invalid or expired session. Please log in again." })
+    );
+
+    const change = client.auth.changePassword("old-pass", "new-pass");
+    await failureOf(client.auth.me());
+    finishChange(json(200, { token: "new" }));
+
+    expect(await change).toEqual({ token: "new" });
+    expect(sessionExpiries()).toBe(0);
+  });
+
+  it("ends the session when the change itself is refused for an expired one", async () => {
+    const { client, sessionExpiries } = clientAnswering(() => json(401, { error: "Login required" }));
+
+    await failureOf(client.auth.changePassword("old-pass", "new-pass"));
+
+    expect(sessionExpiries()).toBe(1);
+  });
 });
 
 describe("Stats", () => {

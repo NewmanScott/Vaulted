@@ -14,6 +14,8 @@ async function openChangePassword(page: Page, username: string) {
 
 test.describe("Change password", () => {
   test("changes it, signs out the other session and keeps this one", async ({ page, browser }) => {
+    // Two browsers, and a password hash for each of five steps.
+    test.slow();
     const username = uniqueUsername("pass");
     await page.goto("/");
     await registerAccount(page, username);
@@ -25,7 +27,7 @@ test.describe("Change password", () => {
     await openChangePassword(page, username);
     await page.getByLabel("Current password").fill(TEST_PASSWORD);
     await page.getByLabel("New password").fill(NEW_PASSWORD);
-    await dialogButton(page, "Change password").click();
+    await dialogButton(page, "Save password").click();
     await expect(page.getByText("Password changed. You're signed out everywhere else.")).toBeVisible();
 
     await page.reload();
@@ -63,10 +65,16 @@ test.describe("Change password", () => {
     await page.keyboard.press("Enter");
     await expect(page.getByRole("alert")).toHaveText("Your current password is wrong");
     await expect(page.getByRole("alert")).toBeInViewport();
-    await expect(dialogButton(page, "Change password")).toBeInViewport({ ratio: 1 });
+    await expect(dialogButton(page, "Save password")).toBeInViewport({ ratio: 1 });
     const { left, right } = await page.getByRole("dialog").evaluate((panel) => panel.getBoundingClientRect());
     expect(left).toBeGreaterThanOrEqual(0);
     expect(right).toBeLessThanOrEqual(375);
+
+    // Pressing the button keeps focus in the dialog too, so Tab and Escape still work.
+    await dialogButton(page, "Save password").focus();
+    await page.keyboard.press("Enter");
+    await expect(page.getByRole("alert")).toHaveText("Your current password is wrong");
+    await expect(dialogButton(page, "Save password")).toBeFocused();
 
     // Back in Profile, with focus where it was and the unsaved name still there.
     await dialogButton(page, "Cancel").focus();
