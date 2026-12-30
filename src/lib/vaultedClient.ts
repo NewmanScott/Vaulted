@@ -167,6 +167,12 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
           changingPassword = false;
         }
       },
+      /** Deletes the account and its whole Collection, for good, and ends every session. */
+      deleteAccount: (password: string) =>
+        request<{ message: string }>("POST", "/api/auth/delete", {
+          fallback: "Your account wasn't deleted. Try again.",
+          notFound: PROFILE_MISSING,
+        }, { body: { password } }).then(() => undefined),
     },
     games: {
       list: (query: CollectionQuery) =>

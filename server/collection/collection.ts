@@ -501,6 +501,11 @@ export function collectionFor(userId: string) {
       }
     },
 
+    /** Deletes every Game, for good. */
+    async clear(): Promise<void> {
+      await GameModel.deleteMany({ userId });
+    },
+
     async stats(): Promise<CollectionStats> {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };

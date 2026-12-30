@@ -29,14 +29,14 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 ## Capabilities and Constraints
 
 - **Auth:** register, log in, restore session, log out.
-- **Profile:** name, email and date of birth per user, and changing the password, which signs out every other session.
+- **Profile:** name, email and date of birth per user, and changing the password, which signs out every other session. A player can delete their account and its whole Collection for good, by entering their password.
 - **Collection:** add Games from Catalog search, edit Status, Rating, Platform, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
 - **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), Platform and Genre, sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views. Search, filters, sort and page live in the URL, so refresh, Back and Forward keep the player's place. The browser remembers the layout and page size, even after logging out.
 - **Stats:** counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, how many Games have Notes.
 - **Year in review:** opened from Stats; the Complete Games finished in one year, by month, with the highest-rated and the average days from Started to Finished.
 - **Suggestion:** opened from the Backlog filter; one Backlog Game to play next, at random or by longest wait, which the player can start or swap for another.
 - **Recommendation:** opened from the header; three Catalog titles outside the Collection that fit the player's Ratings and Genres, each with the reason it was picked. The player can add them to the Backlog or ask for others. Until they rate a Game highly, the titles are only highly rated ones, and the dialog says so.
-- **Export:** from the user menu; every Game in the Collection as a CSV or JSON file, whatever filters are active.
+- **Export:** from the user menu, and offered before deleting an account; every Game in the Collection as a CSV or JSON file, whatever filters are active.
 - **Import:** from the user menu; Games from a CSV file, an export or any file with a Title column. Rows are matched to the Catalog and reviewed before anything is saved. Games already in the Collection are skipped and never changed.
 - **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Status, Rating, Platform, Genre, Started, Finished, Notes, Suggestion, Recommendation, Stats, Year in review. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" (except in the name Year in review) in UI copy.
 - **Stack:** React 19, TypeScript, Tailwind CSS v4, Motion, Lucide icons, on an Express + MongoDB backend.

@@ -1,8 +1,9 @@
 import { Router, type Response } from "express";
 import { config } from "../../config/env.ts";
 import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
+import { User } from "../auth/userModel.ts";
 import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
-import { requireAuth, requireDatabase, serverError, type AuthRequest } from "../http.ts";
+import { requireAuth, requireDatabase, serverError, SESSION_ENDED, type AuthRequest } from "../http.ts";
 import { recommendFrom, type TasteGame } from "../recommendation/recommendation.ts";
 import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
 
@@ -22,6 +23,24 @@ function sendError(res: Response, error: unknown, label: string, options: { stac
     error: serverError(error),
     ...(options.stack ? { stack: config.isDev && error instanceof Error ? error.stack : undefined } : {}),
   });
+}
+
+/**
+ * Runs an add and answers with its result, unless the account was deleted meanwhile: then the Games would belong to
+ * nobody, so they are taken back. Checked after saving, since deleting an account clears its Games once more at the end.
+ */
+async function addForAccount(req: AuthRequest, res: Response, status: number, add: () => Promise<unknown>) {
+  let added: unknown;
+  try {
+    added = await add();
+  } finally {
+    // A failed add may have saved some Games too.
+    if (!(await User.exists({ _id: req.userId }))) {
+      await collectionFor(req.userId!).clear();
+      return res.status(401).json({ error: SESSION_ENDED });
+    }
+  }
+  res.status(status).json(added);
 }
 
 export function collectionRoutes(catalog: Catalog): Router {
@@ -89,7 +108,7 @@ export function collectionRoutes(catalog: Catalog): Router {
 
   router.post("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.status(201).json(await collectionFor(req.userId!).add(req.body));
+      await addForAccount(req, res, 201, () => collectionFor(req.userId!).add(req.body));
     } catch (error) {
       sendError(res, error, "POST /api/games");
     }
@@ -103,7 +122,8 @@ export function collectionRoutes(catalog: Catalog): Router {
         throw new CollectionError("invalid", `Import from 1 to ${MAX_CATALOG_LOOKUP} Games at a time`);
       }
       const ids = new Set(games.map((game) => game?.igdbId).filter(isCatalogId));
-      res.json(await collectionFor(req.userId!).importGames(games, await catalog.lookup([...ids])));
+      const titles = await catalog.lookup([...ids]);
+      await addForAccount(req, res, 200, () => collectionFor(req.userId!).importGames(games, titles));
     } catch (error) {
       sendError(res, error, "POST /api/games/import");
     }

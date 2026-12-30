@@ -4,6 +4,7 @@ export const AUTH_ERRORS = {
   usernameInvalid: "Username must be 3–24 letters, numbers, or underscores",
   passwordTooShort: "Password must be at least 6 characters",
   passwordsRequired: "Enter your current password and a new one",
+  currentPasswordRequired: "Enter your current password",
   currentPasswordWrong: "Your current password is wrong",
   usernameTaken: "Username already taken",
   generic: "Something went wrong. Please try again.",
