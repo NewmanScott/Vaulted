@@ -98,7 +98,7 @@ export function SuggestGameModal({ isOpen, onClose, onSuggest, onStart, onAddCli
 
           {game ? (
             <div aria-busy={loading} className={cn("flex gap-4 transition-opacity", loading && "opacity-50")}>
-              <div className="aspect-[3/4] w-28 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface">
+              <div className="aspect-[3/4] w-28 shrink-0 self-start overflow-hidden rounded-lg bg-surface">
                 {game.coverUrl ? (
                   <img
                     key={game._id}

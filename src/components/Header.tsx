@@ -147,7 +147,7 @@ function SearchField({ search, onSearch, enabled, placeholder }: { search: strin
         value={search}
         onChange={(e) => onSearch(e.target.value)}
         disabled={!enabled}
-        className={cn(fieldInputClass, "peer pl-10 pr-10")}
+        className={cn(fieldInputClass, "peer text-ellipsis pl-10 placeholder-shown:pr-10")}
       />
       {enabled && (
         <kbd

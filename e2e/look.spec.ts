@@ -62,3 +62,23 @@ test("keyboard focus shows on controls that arrow keys reach", async ({ page }) 
   await expect(current).toHaveCSS("outline-style", "solid");
   await expect(current).toHaveCSS("outline-color", "rgb(79, 140, 255)");
 });
+
+test("an empty field's edge stands out from what is around it", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "Login", exact: true }).click();
+
+  // WCAG 2.2 asks for 3:1 between a control's edge and its background.
+  const contrast = await page.getByLabel("Password").evaluate((field) => {
+    const luminance = (color: string) => {
+      const [r, g, b] = color.match(/[\d.]+/g)!.map((n) => {
+        const c = Number(n) / 255;
+        return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      });
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const edge = luminance(getComputedStyle(field).borderColor);
+    const around = luminance(getComputedStyle(field.closest('[role="dialog"]')!).backgroundColor);
+    return (Math.max(edge, around) + 0.05) / (Math.min(edge, around) + 0.05);
+  });
+  expect(contrast).toBeGreaterThanOrEqual(3);
+});

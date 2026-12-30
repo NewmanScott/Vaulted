@@ -13,6 +13,8 @@
   --color-surface: #1e2128;
   /* Hairlines, and the fill of a hovered control. */
   --color-line: #262a33;
+  /* The edge of a field: 3:1 on canvas and surface, so an empty one can be seen. */
+  --color-edge: #6c7484;
   --color-ink: #eef0f4;
   --color-control: #c3c8d2;
   --color-muted: #9aa1ae;

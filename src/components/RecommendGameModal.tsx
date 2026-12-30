@@ -124,7 +124,7 @@ export function RecommendGameModal({ isOpen, onClose, onRecommend, onAdd }: Reco
                   const added = addedIds.has(title.igdbId);
                   return (
                     <li key={title.igdbId} className="flex gap-4">
-                      <div className="aspect-[3/4] w-20 shrink-0 self-start overflow-hidden rounded-lg border border-line bg-surface">
+                      <div className="aspect-[3/4] w-20 shrink-0 self-start overflow-hidden rounded-lg bg-surface">
                         {title.coverUrl ? (
                           <img
                             src={getHighResCoverUrl(title.coverUrl)!}
