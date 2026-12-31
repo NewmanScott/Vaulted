@@ -61,8 +61,12 @@ A Catalog title outside the Collection, offered to the player to add, with the r
 _Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 
 **Stats**:
-A summary of one Collection, on its own page: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, highest- and lowest-rated Game, how many Games have Notes, and Games added and finished in each of the last 12 months.
+A summary of one Collection, on its own page: counts by Status, Completion rate, Games finished this year, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, highest- and lowest-rated Game, and Games added and finished in each of the last 12 months.
 _Avoid_: Analytics, dashboard
+
+**Completion rate**:
+The share of the Games a user is done with that they completed: Complete out of Complete and Dropped together, as a whole percentage. There is none while no Game is Complete or Dropped.
+_Avoid_: Completion percentage, progress, share of all Games (Playing and Backlog don't count)
 
 **Title totals**:
 What all players have made of one title in the Catalog, on its Title page under "All players": how many have it at each Status, how many Ratings it has, and the average Rating once at least 3 players have rated it. Totals only, never who.

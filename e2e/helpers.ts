@@ -120,19 +120,12 @@ export async function openStats(page: Page): Promise<CollectionStats> {
   return response.json() as Promise<CollectionStats>;
 }
 
-function statTerm(page: Page, label: string) {
+export function statCardValue(page: Page, label: string) {
   return page
     .locator("main")
     .locator("dt")
-    .filter({ hasText: new RegExp(`^${label}$`) });
-}
-
-export function statCardValue(page: Page, label: string) {
-  return statTerm(page, label).locator("xpath=following-sibling::dd[1]");
-}
-
-export function statusBreakdownCount(page: Page, label: string) {
-  return statTerm(page, label).locator("xpath=following-sibling::dd[1]").locator("span");
+    .filter({ hasText: new RegExp(`^${label}$`) })
+    .locator("xpath=following-sibling::dd[1]");
 }
 
 export async function addGameWithStatus(page: Page, title: string, status: GameStatus) {
@@ -233,7 +226,9 @@ export function expectStatsShape(stats: CollectionStats) {
   expect(typeof stats.totalGames).toBe("number");
   expect(typeof stats.ratedCount).toBe("number");
   expect(typeof stats.unratedCount).toBe("number");
-  expect(typeof stats.withNotesCount).toBe("number");
+  expect(stats).not.toHaveProperty("withNotesCount");
+  expect(stats.completionRate === null || typeof stats.completionRate === "number").toBeTruthy();
+  expect(typeof stats.finishedThisYear).toBe("number");
   expect(stats.averageRating === null || typeof stats.averageRating === "number").toBeTruthy();
   expect(stats.byStatus.playing).toBeGreaterThanOrEqual(0);
   expect(stats.byStatus.complete).toBeGreaterThanOrEqual(0);
