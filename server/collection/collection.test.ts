@@ -1347,7 +1347,6 @@ describe("Stats of the Games waiting longest", () => {
 });
 
 describe("suggesting what to play next", () => {
-
   /** Titles met by asking for another `times` times, starting from the first suggestion. */
   async function walk(collection: ReturnType<typeof collectionFor>, mode: string, times: number) {
     const titles: unknown[] = [];

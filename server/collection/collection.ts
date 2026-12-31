@@ -653,8 +653,18 @@ export function collectionFor(userId: string) {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, byPlatform, byGenre, months, decades, waitingLongest] =
-        await Promise.all([
+      const [
+        totalGames,
+        statusAgg,
+        ratingRows,
+        topRated,
+        bottomRated,
+        byPlatform,
+        byGenre,
+        months,
+        decades,
+        waitingLongest,
+      ] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
