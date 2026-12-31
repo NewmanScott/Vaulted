@@ -8,6 +8,7 @@ import {
   registerAccount,
   seedGames,
   statusTab,
+  TEST_PASSWORD,
   uniqueUsername,
   waitForPatch,
 } from "./helpers";
@@ -305,4 +306,60 @@ test("focus goes to the cover once a dialog left open by Back closes", async ({ 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(cover(page, TITLE)).toBeFocused();
+});
+
+test("shows what all players made of a title, following the player's own changes", async ({ page }) => {
+  // A title of this test's own: the other tests add the fixtures' titles at the same time.
+  const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
+  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], publishers: [] };
+  await page.route(`**/api/igdb/titles/${igdbId}`, (route) => route.fulfill({ json: details }));
+  const all = page.getByRole("region", { name: "All players" });
+  const total = (label: string) =>
+    all.getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
+
+  await page.goto(`/titles/${igdbId}`);
+  await expect(all).toContainText("No player has this title yet.");
+  await expect(all.getByRole("term")).toHaveCount(0);
+
+  for (const rating of [9, 8]) {
+    const account = await page.request.post("/api/auth/register", {
+      data: { username: uniqueUsername("other"), password: TEST_PASSWORD },
+    });
+    const headers = { Authorization: `Bearer ${(await account.json()).token}` };
+    const added = await page.request.post("/api/games", { headers, data: { ...details, status: "complete" } });
+    const rated = await page.request.patch(`/api/games/${(await added.json())._id}`, { headers, data: { rating } });
+    expect(rated.ok()).toBeTruthy();
+  }
+
+  await addButton(page).click();
+  await expect(total("Playing")).toHaveText("1");
+  await expect(total("Complete")).toHaveText("2");
+  await expect(total("Backlog")).toHaveText("0");
+  await expect(total("Ratings")).toHaveText("2");
+  await expect(total("Average Rating")).toHaveText("Not enough Ratings yet");
+
+  await own(page).getByRole("button", { name: "Edit" }).click();
+  await page.getByRole("dialog").getByRole("radio", { name: "Rating 5 of 10" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(total("Ratings")).toHaveText("3");
+  await expect(total("Average Rating")).toHaveText("7.3 / 10");
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test("says when the totals can't be loaded, and gets them on another try", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/games/title/*/totals", (route) =>
+    down ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()
+  );
+  await page.goto("/titles/1001");
+  const all = page.getByRole("region", { name: "All players" });
+  await expect(all.getByRole("alert")).toHaveText("The shelf fell over.");
+  await expect(addButton(page)).toBeVisible();
+
+  down = false;
+  await all.getByRole("button", { name: "Try again" }).click();
+  await expect(all).toBeVisible();
+  await expect(all.getByRole("alert")).toHaveCount(0);
 });

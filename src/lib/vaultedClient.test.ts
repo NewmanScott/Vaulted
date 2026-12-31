@@ -119,6 +119,13 @@ describe("a title's page", () => {
     expect(calls.map(({ url }) => url)).toEqual(["/api/igdb/titles/7", "/api/games/title/7"]);
   });
 
+  it("asks for the title's totals across players", async () => {
+    const totals = { playerCount: 0, byStatus: {}, ratedCount: 0, averageRating: null };
+    const { client, calls } = clientAnswering(() => json(200, totals));
+    await expect(client.games.titleTotals(7)).resolves.toEqual(totals);
+    expect(calls[0].url).toBe("/api/games/title/7/totals");
+  });
+
   it("tells an unknown title from a Catalog that can't be reached", async () => {
     const unknown = clientAnswering(() => json(404, { error: "The Catalog has no such title." }));
     expect(await failureOf(unknown.client.catalog.title(7))).toMatchObject({ status: 404 });
@@ -134,6 +141,7 @@ describe("a title's page", () => {
     const { client } = clientAnswering(() => new Response("<!doctype html>"));
     expect((await failureOf(client.catalog.title(7))).message).toContain("Restart the server");
     expect((await failureOf(client.games.ofTitle(7))).message).toContain("Restart the server");
+    expect((await failureOf(client.games.titleTotals(7))).message).toContain("Restart the server");
   });
 });
 

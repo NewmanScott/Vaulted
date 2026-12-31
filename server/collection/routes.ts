@@ -5,7 +5,7 @@ import { User } from "../auth/userModel.ts";
 import { isCatalogId, type Catalog } from "../catalog/catalog.ts";
 import { requireAuth, requireDatabase, serverError, SESSION_ENDED, type AuthRequest } from "../http.ts";
 import { recommendFrom, type TasteGame } from "../recommendation/recommendation.ts";
-import { CollectionError, collectionFor, type CollectionErrorCode } from "./collection.ts";
+import { CollectionError, collectionFor, titleTotals, type CollectionErrorCode } from "./collection.ts";
 
 const STATUS_BY_CODE: Record<CollectionErrorCode, number> = {
   not_found: 404,
@@ -104,6 +104,15 @@ export function collectionRoutes(catalog: Catalog): Router {
       res.json(await collectionFor(req.userId!).gameOfTitle(Number(req.params.igdbId)));
     } catch (error) {
       sendError(res, error, "GET /api/games/title");
+    }
+  });
+
+  // What every player has made of a Catalog title, as totals.
+  router.get("/title/:igdbId/totals", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await titleTotals(Number(req.params.igdbId)));
+    } catch (error) {
+      sendError(res, error, "GET /api/games/title/totals");
     }
   });
 

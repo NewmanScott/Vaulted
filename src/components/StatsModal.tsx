@@ -16,7 +16,7 @@ interface StatsModalProps {
 
 const statLabelClass = "text-xs font-medium text-muted";
 
-function formatAverage(value: number | null | undefined): string {
+export function formatAverage(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${value.toFixed(1)} / 10`;
 }

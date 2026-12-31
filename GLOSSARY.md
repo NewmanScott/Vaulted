@@ -64,6 +64,10 @@ _Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 A summary of one Collection: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
 _Avoid_: Analytics, dashboard
 
+**Title totals**:
+What all players have made of one title in the Catalog, on its Title page under "All players": how many have it at each Status, how many Ratings it has, and the average Rating once at least 3 players have rated it. Totals only, never who.
+_Avoid_: Stats (one Collection), community, Catalog rating (IGDB's own)
+
 **Year in review**:
 A summary of the Complete Games whose Finished date falls in one year: how many, how many per month, the highest-rated, and the average days from Started to Finished. A Finished date on a Game with any other Status is ignored. Opened from Stats.
 _Avoid_: Wrapped, recap, annual report

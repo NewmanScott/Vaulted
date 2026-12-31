@@ -1,7 +1,7 @@
 import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
-import { collectionFor, type GameChanges } from "./collection.ts";
-import { GameModel, migrateMissingStatuses } from "./gameModel.ts";
+import { collectionFor, titleTotals, type GameChanges } from "./collection.ts";
+import { ensureGameIndexes, GameModel, migrateMissingStatuses } from "./gameModel.ts";
 import { GAME_STATUSES } from "../../src/types.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 
@@ -611,6 +611,52 @@ describe("statusesOf", () => {
 
     await expect(collectionFor(userId).statusesOf([])).resolves.toEqual([]);
     await expect(collectionFor(userId).statusesOf(["1", -1, 1.5, { $gt: 0 }])).resolves.toEqual([]);
+  });
+});
+
+describe("title totals", () => {
+  it("counts every player's Game of the title by Status, and averages the rated ones", async () => {
+    await addGame(newUserId(), 1, "Alpha", "playing", { rating: 9 });
+    await addGame(newUserId(), 1, "Alpha", "complete", { rating: 8 });
+    await addGame(newUserId(), 1, "Alpha", "complete", { rating: 0 });
+    await addGame(newUserId(), 1, "Alpha", "dropped");
+    await addGame(newUserId(), 2, "Beta", "backlog", { rating: 10 });
+
+    await expect(titleTotals(1)).resolves.toEqual({
+      playerCount: 4,
+      byStatus: { playing: 1, complete: 2, backlog: 0, dropped: 1 },
+      ratedCount: 3,
+      averageRating: 5.7,
+    });
+  });
+
+  it("keeps the average back until three players have rated the title, however many have it", async () => {
+    for (const rating of [9, 7, null, null]) await addGame(newUserId(), 1, "Alpha", "playing", { rating });
+    await expect(titleTotals(1)).resolves.toMatchObject({ playerCount: 4, ratedCount: 2, averageRating: null });
+
+    await addGame(newUserId(), 1, "Alpha", "playing", { rating: 8 });
+    await expect(titleTotals(1)).resolves.toMatchObject({ playerCount: 5, ratedCount: 3, averageRating: 8 });
+  });
+
+  it("is all zeros for a title no player has", async () => {
+    await expect(titleTotals(1)).resolves.toEqual({
+      playerCount: 0,
+      byStatus: { playing: 0, complete: 0, backlog: 0, dropped: 0 },
+      ratedCount: 0,
+      averageRating: null,
+    });
+  });
+
+  it("finds the Games by an index on the Catalog id, also where the old unique one was", async () => {
+    await GameModel.collection.dropIndexes();
+    await GameModel.collection.createIndex({ igdbId: 1 }, { unique: true });
+    await ensureGameIndexes();
+
+    await addGame(newUserId(), 1, "Alpha", "playing");
+    await addGame(newUserId(), 1, "Alpha", "playing");
+    await addGame(newUserId(), 2, "Beta", "playing");
+    const plan = await GameModel.find({ igdbId: 1 }).explain("executionStats");
+    expect(plan).toMatchObject({ executionStats: { nReturned: 2, totalDocsExamined: 2 } });
   });
 });
 

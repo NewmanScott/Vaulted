@@ -220,7 +220,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
-- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the player's own part, then Publisher, available platforms and Genres.
+- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the player's own part, then Publisher, available platforms and Genres, then the totals for all players.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -278,6 +278,7 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Back to Collection:** a quiet link above the cover.
 - **The player's own part:** between two hairlines. A Game shows its Status, its Rating on its color and a secondary Edit button; any other title shows the four Statuses as choices and a primary Add to Collection button.
 - **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
+- **All players:** under a hairline, the Status bars and two tiles from Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
 - **Nothing to show:** an unknown title, or a Catalog that can't be reached, gets a 16px heading and a Muted hint like an empty page, with Try again when that could help.
 
 ### Status and Rating

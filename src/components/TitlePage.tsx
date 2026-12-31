@@ -1,16 +1,17 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { NOT_RATED_LABEL } from "../lib/format";
-import { statusLabel } from "../lib/gameStatus";
+import { STATUS_COLORS, STATUS_OPTIONS, statusLabel } from "../lib/gameStatus";
 import { isRated } from "../lib/rating";
 import { followInApp, leftCollectionUrl, returnToCollection } from "../lib/titleUrl";
 import type { useTitlePage } from "../lib/useTitlePage";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
-import type { Game, GameStatus, TitleDetails } from "../types";
+import type { Game, GameStatus, TitleDetails, TitleTotals } from "../types";
 import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
 import { Cover, RatingNumber } from "./GameCard";
 import { FormError } from "./Modal";
+import { CountRow, formatAverage, StatTile } from "./StatsModal";
 import { StatusDot } from "./StatusMenu";
 import { StatusSelector } from "./StatusSelector";
 
@@ -72,9 +73,32 @@ function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageP
   );
 }
 
-/** The page of one Catalog title, with the player's own Status and Rating when it is in their Collection. */
+function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotals) {
+  if (playerCount === 0) return <p className="text-sm text-muted">No player has this title yet.</p>;
+  return (
+    <div className="max-w-md space-y-4">
+      <dl className="space-y-3">
+        {STATUS_OPTIONS.map(({ value, label }) => (
+          <CountRow key={value} label={label} count={byStatus[value]} max={playerCount} barClassName={STATUS_COLORS[value]} />
+        ))}
+      </dl>
+      <dl className="grid grid-cols-2 gap-3">
+        <StatTile label="Average Rating">
+          {averageRating === null ? (
+            <span className="text-sm font-normal text-muted">Not enough Ratings yet</span>
+          ) : (
+            formatAverage(averageRating)
+          )}
+        </StatTile>
+        <StatTile label="Ratings">{ratedCount}</StatTile>
+      </dl>
+    </div>
+  );
+}
+
+/** The page of one Catalog title, with the player's own Status and Rating when it is in their Collection, and every player's totals. */
 export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd }: TitlePageProps) {
-  const { title, owned } = page;
+  const { title, owned, totals } = page;
   const game = owned?.game ?? null;
   const loading = isLoggedIn && (!title || !owned);
   const details = loading ? null : (title?.details ?? (game && detailsFrom(game)));
@@ -205,6 +229,22 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
                   </div>
                 ))}
               </dl>
+            )}
+
+            {totals && (
+              <section aria-labelledby="all-players" className="border-t border-line pt-4">
+                <h3 id="all-players" className={fieldLabelClass}>
+                  All players
+                </h3>
+                {totals.counts ? (
+                  <Totals {...totals.counts} />
+                ) : (
+                  <div className="space-y-4">
+                    <FormError>{totals.error}</FormError>
+                    {retryButton}
+                  </div>
+                )}
+              </section>
             )}
 
             {!title?.details && (

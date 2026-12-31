@@ -20,6 +20,7 @@ import {
   type GameDates,
   type GameStatus,
   type ImportResult,
+  type TitleTotals,
   type YearInReview,
   type YearSummary,
 } from "../../src/types.ts";
@@ -225,6 +226,44 @@ function toOneDecimal(value: number): number {
   return Math.round(value * 10) / 10;
 }
 
+/** An aggregation condition: whether a stored Game has a valid Rating. */
+const HAS_RATING = { $and: [{ $gte: ["$rating", RATING_MIN] }, { $lte: ["$rating", RATING_MAX] }] };
+
+/** Turns counts grouped by Status into one for each of the four. */
+function countsByStatus(rows: { _id: unknown; count: number }[]): Record<GameStatus, number> {
+  const byStatus: Record<GameStatus, number> = { playing: 0, complete: 0, backlog: 0, dropped: 0 };
+  for (const { _id: status, count } of rows) {
+    if (isValidGameStatus(status)) byStatus[status] = count;
+  }
+  return byStatus;
+}
+
+/** Below this, an average would give away a player's own Rating, or nearly. */
+const MIN_RATINGS_FOR_AVERAGE = 3;
+
+/** What every player has made of one Catalog title. The only read here that isn't scoped to one user. */
+export async function titleTotals(igdbId: number): Promise<TitleTotals> {
+  const rows = await GameModel.aggregate<{ _id: unknown; count: number; ratedCount: number; ratingSum: number }>([
+    { $match: { igdbId } },
+    {
+      $group: {
+        _id: "$status",
+        count: { $sum: 1 },
+        ratedCount: { $sum: { $cond: [HAS_RATING, 1, 0] } },
+        ratingSum: { $sum: { $cond: [HAS_RATING, "$rating", 0] } },
+      },
+    },
+  ]);
+  const total = (field: "count" | "ratedCount" | "ratingSum") => rows.reduce((sum, row) => sum + row[field], 0);
+  const ratedCount = total("ratedCount");
+  return {
+    playerCount: total("count"),
+    byStatus: countsByStatus(rows),
+    ratedCount,
+    averageRating: ratedCount >= MIN_RATINGS_FOR_AVERAGE ? toOneDecimal(total("ratingSum") / ratedCount) : null,
+  };
+}
+
 /** Counts and averages one user's Games by the Catalog tags the `tags` expression gives for each. */
 async function breakdownBy(userId: mongoose.Types.ObjectId, tags: object | string): Promise<BreakdownRow[]> {
   const rows = await GameModel.aggregate<BreakdownRow>([
@@ -239,15 +278,7 @@ async function breakdownBy(userId: mongoose.Types.ObjectId, tags: object | strin
         _id: { $ifNull: ["$tag.id", null] },
         name: { $last: "$tag.name" },
         count: { $sum: 1 },
-        averageRating: {
-          $avg: {
-            $cond: [
-              { $and: [{ $gte: ["$rating", RATING_MIN] }, { $lte: ["$rating", RATING_MAX] }] },
-              "$rating",
-              null,
-            ],
-          },
-        },
+        averageRating: { $avg: { $cond: [HAS_RATING, "$rating", null] } },
       },
     },
     { $project: { _id: 0, id: "$_id", name: { $ifNull: ["$name", "Not set"] }, count: 1, averageRating: 1 } },
@@ -536,21 +567,13 @@ export function collectionFor(userId: string) {
         breakdownBy(match.userId, "$genres"),
       ]);
 
-      const byStatus: Record<GameStatus, number> = { playing: 0, complete: 0, backlog: 0, dropped: 0 };
-      for (const row of statusAgg) {
-        const status: unknown = row._id;
-        if (isValidGameStatus(status)) {
-          byStatus[status] = row.count as number;
-        }
-      }
-
       const ratedCount: number = ratingAgg[0]?.count ?? 0;
       const averageRating =
         ratedCount > 0 ? toOneDecimal(ratingAgg[0].averageRating as number) : null;
 
       return {
         totalGames,
-        byStatus,
+        byStatus: countsByStatus(statusAgg),
         ratedCount,
         unratedCount: totalGames - ratedCount,
         averageRating,
