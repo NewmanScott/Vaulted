@@ -16,7 +16,7 @@ import {
 } from "./helpers";
 
 /** Adds these Games through the API after the `existing` ones, rating those that have a Rating. */
-async function seed(page: Page, games: { platforms?: object[]; genres?: object[]; rating?: number }[], existing = 0) {
+async function seed(page: Page, games: { platforms?: object[]; genres?: object[]; releaseYear?: number; rating?: number }[], existing = 0) {
   const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
   const headers = { Authorization: `Bearer ${token}` };
   for (const [index, { rating, ...lists }] of games.entries()) {
@@ -205,6 +205,29 @@ test.describe("Stats", () => {
     expect(await showFewer.evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44);
     await page.keyboard.press("Enter");
     await expectRows(page, "Genre", [...top, notSet]);
+  });
+
+  test("counts Games by release decade, and says how many have no release year, at 375px", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_decade"));
+    await seed(page, [{}]);
+    await openStats(page);
+    const taste = main(page).getByRole("region", { name: "Your taste" });
+    const decades = taste.getByRole("term");
+    await expect(taste).toContainText("1 Game has no release year, so it isn't counted.");
+    await expect(decades).toHaveCount(0);
+
+    await seed(page, [{ releaseYear: 1958 }, { releaseYear: 1998 }, { releaseYear: 2020 }, { releaseYear: 2029 }, {}], 1);
+    await page.reload();
+    await expect(decades.locator("span:not([aria-hidden])")).toHaveText(
+      ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"]
+    );
+    await expect(decades.locator("xpath=following-sibling::dd[1]")).toHaveText(["1", "0", "0", "0", "1", "0", "0", "2"]);
+    await expect(taste).toContainText("2 Games have no release year, so they aren't counted.");
+    const clipped = await decades.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).length);
+    expect(clipped).toBe(0);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 
   test("counts games by status", async ({ page }) => {

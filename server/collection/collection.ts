@@ -16,11 +16,13 @@ import {
   type CatalogTag,
   type CollectionQuery,
   type CollectionStats,
+  type DecadeCount,
   type FilterChoices,
   type GameDates,
   type GameStatus,
   type ImportResult,
   type MonthCounts,
+  type TimedGame,
   type TitleTotals,
   type YearInReview,
   type YearSummary,
@@ -335,6 +337,37 @@ async function countsByDate(
   return { byMonth: [...months.values()], finishedThisYear, undatedCount };
 }
 
+/** Whether a stored release year can be one. It comes from the client, and must not make the list of decades endless. */
+const isReleaseYear = (value: unknown): value is number =>
+  Number.isInteger(value) && (value as number) >= 1900 && (value as number) < 2100;
+
+/** Games released in each decade, from the oldest Game's to the newest's. */
+async function countsByDecade(
+  userId: mongoose.Types.ObjectId
+): Promise<Pick<CollectionStats, "byDecade" | "noReleaseYearCount">> {
+  const rows = await GameModel.aggregate<{ _id: unknown; count: number }>([
+    { $match: { userId } },
+    // A Game saved long ago can have it as `year`.
+    { $group: { _id: { $ifNull: ["$releaseYear", "$year"] }, count: { $sum: 1 } } },
+  ]);
+  const counts = new Map<number, number>();
+  let noReleaseYearCount = 0;
+  for (const { _id: year, count } of rows) {
+    if (!isReleaseYear(year)) {
+      noReleaseYearCount += count;
+      continue;
+    }
+    const decade = year - (year % 10);
+    counts.set(decade, (counts.get(decade) ?? 0) + count);
+  }
+  const byDecade: DecadeCount[] = [];
+  const newest = Math.max(...counts.keys());
+  for (let decade = Math.min(...counts.keys()); decade <= newest; decade += 10) {
+    byDecade.push({ decade, count: counts.get(decade) ?? 0 });
+  }
+  return { byDecade, noReleaseYearCount };
+}
+
 /** A handle on one user's Collection. Every operation is scoped to that user. */
 export function collectionFor(userId: string) {
   return {
@@ -593,7 +626,7 @@ export function collectionFor(userId: string) {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, byPlatform, byGenre, months] = await Promise.all([
+      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, byPlatform, byGenre, months, decades] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
@@ -610,6 +643,7 @@ export function collectionFor(userId: string) {
         }),
         breakdownBy(match.userId, "$genres"),
         countsByDate(userId, timeZone, now),
+        countsByDecade(match.userId),
       ]);
 
       const byRating = Array<number>(RATING_MAX + 1).fill(0);
@@ -640,6 +674,7 @@ export function collectionFor(userId: string) {
         byPlatform,
         byGenre,
         ...months,
+        ...decades,
       };
     },
 
@@ -649,13 +684,13 @@ export function collectionFor(userId: string) {
       const [games, undatedCount] = await Promise.all([
         GameModel.find({ ...complete, finishedOn: { $ne: null } })
           .sort({ rating: -1, title: 1 })
-          .select("title rating startedOn finishedOn")
+          .select("igdbId title rating startedOn finishedOn")
           .lean(),
         GameModel.countDocuments({ ...complete, finishedOn: null }),
       ]);
 
-      const years = new Map<string, YearSummary & { days: number[] }>();
-      for (const { title, rating, startedOn, finishedOn } of games) {
+      const years = new Map<string, YearSummary & { timed: TimedGame[] }>();
+      for (const { igdbId, title, rating, startedOn, finishedOn } of games) {
         const [year, month] = finishedOn!.split("-");
         const summary = years.get(year) ?? {
           year,
@@ -663,25 +698,32 @@ export function collectionFor(userId: string) {
           byMonth: Array<number>(12).fill(0),
           topRated: [],
           averageDays: null,
-          days: [],
+          fastest: null,
+          slowest: null,
+          timed: [],
         };
         years.set(year, summary);
         summary.total++;
         summary.byMonth[Number(month) - 1]++;
         // Games arrive best first, so the first five rated ones are the highest.
         if (isRated(rating) && summary.topRated.length < 5) summary.topRated.push({ title, rating });
-        if (startedOn) summary.days.push(daysBetween(startedOn, finishedOn!));
+        if (startedOn) summary.timed.push({ igdbId, title, days: daysBetween(startedOn, finishedOn!) });
       }
 
       return {
         years: [...years.values()]
           .sort((a, b) => b.year.localeCompare(a.year))
-          .map(({ days, ...summary }) => ({
-            ...summary,
-            averageDays: days.length
-              ? toOneDecimal(days.reduce((sum, count) => sum + count, 0) / days.length)
-              : null,
-          })),
+          .map(({ timed, ...summary }) => {
+            timed.sort((a, b) => a.days - b.days);
+            return {
+              ...summary,
+              averageDays: timed.length
+                ? toOneDecimal(timed.reduce((sum, { days }) => sum + days, 0) / timed.length)
+                : null,
+              fastest: timed[0] ?? null,
+              slowest: timed.length > 1 ? timed[timed.length - 1] : null,
+            };
+          }),
         undatedCount,
       };
     },

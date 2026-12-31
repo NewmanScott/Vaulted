@@ -102,6 +102,13 @@ export interface MonthCounts {
   finished: number;
 }
 
+/** The Games released in one decade. */
+export interface DecadeCount {
+  /** Its first year, such as 1990. */
+  decade: number;
+  count: number;
+}
+
 export interface CollectionStats {
   totalGames: number;
   byStatus: Record<GameStatus, number>;
@@ -124,6 +131,10 @@ export interface CollectionStats {
   finishedThisYear: number;
   /** Complete Games with no Finished date, which no month counts as finished. */
   undatedCount: number;
+  /** Every decade from the oldest Game's to the newest's, with 0 for those between without one. */
+  byDecade: DecadeCount[];
+  /** Games with no release year, which no decade counts. */
+  noReleaseYearCount: number;
 }
 
 /** What every player has made of one Catalog title. Totals only: it must never say, or let anyone work out, who. */
@@ -134,6 +145,13 @@ export interface TitleTotals {
   ratedCount: number;
   /** Null until enough players have rated the title that it gives no single Rating away. */
   averageRating: number | null;
+}
+
+/** How long one Complete Game took, from Started to Finished. */
+export interface TimedGame {
+  igdbId: number;
+  title: string;
+  days: number;
 }
 
 /** One year of the Complete Games finished in it. */
@@ -147,6 +165,10 @@ export interface YearSummary {
   topRated: { title: string; rating: number }[];
   /** From Started to Finished; null when no Game has both dates. */
   averageDays: number | null;
+  /** Null when no Game has both dates. */
+  fastest: TimedGame | null;
+  /** Null unless at least two Games have both dates, so it is never the fastest too. */
+  slowest: TimedGame | null;
 }
 
 export interface YearInReview {

@@ -151,6 +151,8 @@ describe("stats (characterisation)", () => {
       byGenre: [],
       byMonth: expect.any(Array),
       undatedCount: 0,
+      byDecade: [],
+      noReleaseYearCount: 0,
     });
   });
 
@@ -178,6 +180,8 @@ describe("stats (characterisation)", () => {
       byGenre: [{ id: null, name: "Not set", count: 4, ratedCount: 2, averageRating: 6.5 }],
       byMonth: expect.any(Array),
       undatedCount: 1,
+      byDecade: [],
+      noReleaseYearCount: 4,
     });
   });
 
@@ -204,6 +208,8 @@ describe("stats (characterisation)", () => {
       byGenre: [{ id: null, name: "Not set", count: 3, ratedCount: 3, averageRating: 7.7 }],
       byMonth: expect.any(Array),
       undatedCount: 1,
+      byDecade: [],
+      noReleaseYearCount: 3,
     });
   });
 
@@ -331,6 +337,60 @@ describe("Stats by month", () => {
     const { byMonth, undatedCount } = await monthsOf([], "UTC", now);
     expect(byMonth.at(-1)!.added).toBe(0);
     expect(undatedCount).toBe(0);
+  });
+});
+
+describe("Stats by release decade", () => {
+  async function decadesOf(years: unknown[]) {
+    const userId = newUserId();
+    for (const [i, releaseYear] of years.entries()) {
+      await collectionFor(userId).add({ igdbId: i + 1, title: `Game ${i + 1}`, releaseYear, status: "backlog" });
+    }
+    const { byDecade, noReleaseYearCount } = await collectionFor(userId).stats();
+    return { byDecade, noReleaseYearCount };
+  }
+
+  it("counts Games from the oldest decade to the newest, keeping empty ones between", async () => {
+    expect(await decadesOf([2020, 1989, 2019, 1980, 2010])).toEqual({
+      byDecade: [
+        { decade: 1980, count: 2 },
+        { decade: 1990, count: 0 },
+        { decade: 2000, count: 0 },
+        { decade: 2010, count: 2 },
+        { decade: 2020, count: 1 },
+      ],
+      noReleaseYearCount: 0,
+    });
+  });
+
+  it("leaves out Games with no release year, and counts them apart", async () => {
+    expect(await decadesOf([null, 1998, undefined])).toEqual({
+      byDecade: [{ decade: 1990, count: 1 }],
+      noReleaseYearCount: 2,
+    });
+    expect(await decadesOf([null])).toEqual({ byDecade: [], noReleaseYearCount: 1 });
+  });
+
+  it("takes a number that can't be a release year as none, however large", async () => {
+    expect(await decadesOf([-1e12, 0, 1998, 1e12])).toEqual({
+      byDecade: [{ decade: 1990, count: 1 }],
+      noReleaseYearCount: 3,
+    });
+  });
+
+  it("reads the release year of a Game saved under its old field name", async () => {
+    const userId = newUserId();
+    await GameModel.collection.insertOne({
+      userId: new mongoose.Types.ObjectId(userId),
+      igdbId: 1,
+      title: "Legacy",
+      status: "backlog",
+      year: 2004,
+    });
+    expect(await collectionFor(userId).stats()).toMatchObject({
+      byDecade: [{ decade: 2000, count: 1 }],
+      noReleaseYearCount: 0,
+    });
   });
 });
 
@@ -1133,8 +1193,8 @@ describe("yearInReview", () => {
       { title: "Long ago", finishedOn: "2019-06-15" },
     ]);
     expect(review.years).toEqual([
-      { year: "2025", total: 3, byMonth: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], topRated: [], averageDays: null },
-      { year: "2019", total: 1, byMonth: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null },
+      { year: "2025", total: 3, byMonth: [1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2], topRated: [], averageDays: null, fastest: null, slowest: null },
+      { year: "2019", total: 1, byMonth: [0, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null, fastest: null, slowest: null },
     ]);
   });
 
@@ -1178,6 +1238,31 @@ describe("yearInReview", () => {
     ]);
   });
 
+  it("names the fastest and slowest Game of each year, out of Complete Games with both dates", async () => {
+    const review = await reviewOf([
+      { title: "Middle", startedOn: "2025-01-01", finishedOn: "2025-01-11" },
+      { title: "Slowest", startedOn: "2024-12-01", finishedOn: "2025-02-01" },
+      { title: "Fastest", startedOn: "2025-03-30", finishedOn: "2025-03-30" },
+      { title: "No Started", rating: 10, finishedOn: "2025-05-01" },
+      { title: "No Finished", startedOn: "2020-01-01" },
+      { title: "Gave up", status: "dropped", startedOn: "2020-01-01", finishedOn: "2025-04-01" },
+      { title: "Only one", startedOn: "2024-02-01", finishedOn: "2024-02-02" },
+      { title: "Undated start", finishedOn: "2024-02-02" },
+      { title: "Unknown", finishedOn: "2023-02-01" },
+    ]);
+    expect(review.years.map(({ year, fastest, slowest }) => [year, fastest, slowest])).toEqual([
+      ["2025", { igdbId: 3, title: "Fastest", days: 0 }, { igdbId: 2, title: "Slowest", days: 62 }],
+      ["2024", { igdbId: 7, title: "Only one", days: 1 }, null],
+      ["2023", null, null],
+    ]);
+  });
+
+  it("names two different Games when they took as long", async () => {
+    const dates = { startedOn: "2025-01-01", finishedOn: "2025-01-03" };
+    const { years } = await reviewOf([{ title: "Alpha", ...dates }, { title: "Bravo", ...dates }]);
+    expect([years[0].fastest?.title, years[0].slowest?.title]).toEqual(["Alpha", "Bravo"]);
+  });
+
   it("counts only Complete Games, and says how many of those have no Finished date", async () => {
     const userId = newUserId();
     await addGameSavedBeforeStatus(userId, 99, "Legacy", { status: "complete" });
@@ -1194,7 +1279,7 @@ describe("yearInReview", () => {
     );
     expect(review.undatedCount).toBe(2);
     expect(review.years).toEqual([
-      { year: "2025", total: 1, byMonth: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null },
+      { year: "2025", total: 1, byMonth: [0, 0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0], topRated: [], averageDays: null, fastest: null, slowest: null },
     ]);
   });
 

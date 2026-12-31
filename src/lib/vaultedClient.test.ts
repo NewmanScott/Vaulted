@@ -373,6 +373,8 @@ describe("Stats", () => {
     byGenre: [{ id: null, name: "Not set", count: 2, ratedCount: 1, averageRating: 8 }],
     byMonth: Array.from({ length: 12 }, (_, i) => ({ month: `2025-${String(i + 1).padStart(2, "0")}`, added: i, finished: 0 })),
     undatedCount: 1,
+    byDecade: [{ decade: 2010, count: 1 }],
+    noReleaseYearCount: 1,
   };
 
   it("returns the Stats of the Collection, by the months where the player is", async () => {
@@ -403,6 +405,9 @@ describe("Stats", () => {
     ["has too few counts by month", { ...stats, byMonth: stats.byMonth.slice(1) }],
     ["has a month without a count", { ...stats, byMonth: stats.byMonth.map(({ month }) => ({ month, added: 1 })) }],
     ["has no count of undated Games", { ...stats, undatedCount: undefined }],
+    ["has no counts by decade", { ...stats, byDecade: undefined }],
+    ["has a decade without a count", { ...stats, byDecade: [{ decade: 2010 }] }],
+    ["has no count of Games with no release year", { ...stats, noReleaseYearCount: undefined }],
     ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", ratedCount: 0, averageRating: null }] }],
     ["has a row without a count of Ratings", { ...stats, byGenre: [{ id: 9, name: "Puzzle", count: 1, averageRating: null }] }],
     ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1, ratedCount: 0 }] }],
@@ -432,6 +437,8 @@ describe("Year in review", () => {
         byMonth: [0, 0, 1, 0, 0, 0, 0, 0, 0, 0, 0, 0],
         topRated: [{ title: "Outer Wilds", rating: 8 }],
         averageDays: 3.5,
+        fastest: { igdbId: 11737, title: "Outer Wilds", days: 3 },
+        slowest: { igdbId: 1942, title: "The Witcher 3", days: 4 },
       },
     ],
     undatedCount: 2,
