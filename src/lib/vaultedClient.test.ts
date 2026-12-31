@@ -68,7 +68,7 @@ describe("requests", () => {
       search: "outer",
       sort: "title",
       order: "asc",
-      limit: 12,
+      limit: 10,
       status: "all",
       platform: 130,
       genre: null,
@@ -83,7 +83,7 @@ describe("requests", () => {
       search: "outer",
       sort: "title",
       order: "asc",
-      limit: "12",
+      limit: "10",
       status: "all",
       platform: "130",
     });
@@ -210,7 +210,7 @@ describe("expired sessions", () => {
     );
 
     const error = await failureOf(client.games.list({
-      page: 1, search: "", sort: "addedAt", order: "desc", limit: 12, status: "all", platform: null, genre: null,
+      page: 1, search: "", sort: "addedAt", order: "desc", limit: 10, status: "all", platform: null, genre: null,
     }));
 
     expect(error.status).toBe(401);

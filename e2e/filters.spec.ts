@@ -26,7 +26,7 @@ async function seed(page: Page, games: { title: string; status?: string; genres?
     expect(response.ok(), await response.text()).toBeTruthy();
   }
   await page.reload();
-  await expectTitles(page, games.slice(0, 12).map(({ title }) => title));
+  await expectTitles(page, games.slice(0, 10).map(({ title }) => title));
 }
 
 const GAMES = [
@@ -123,23 +123,23 @@ test.describe("Platform and Genre filters", () => {
   });
 
   test("goes back a page when the last Game on the last page leaves", async ({ page }) => {
-    await seed(page, Array.from({ length: 13 }, (_, n) => ({ title: `Game ${n + 1}`, platforms: [SWITCH] })));
+    await seed(page, Array.from({ length: 11 }, (_, n) => ({ title: `Game ${n + 1}`, platforms: [SWITCH] })));
     await platform(page).selectOption("Nintendo Switch");
     await page.getByRole("button", { name: "Page 2" }).click();
-    await expectTitles(page, ["Game 13"]);
+    await expectTitles(page, ["Game 11"]);
 
     // Changing a filter starts again from page 1.
     await platform(page).selectOption("Any Platform");
-    await expect(page.getByText("Showing 1–12 of 13 games")).toBeVisible();
+    await expect(page.getByText("Showing 1–10 of 11 games")).toBeVisible();
     await platform(page).selectOption("Nintendo Switch");
     await page.getByRole("button", { name: "Page 2" }).click();
-    await expectTitles(page, ["Game 13"]);
+    await expectTitles(page, ["Game 11"]);
 
-    await page.getByRole("button", { name: "Edit Game 13" }).click();
-    const edit = page.getByRole("dialog", { name: "Game 13" });
+    await page.getByRole("button", { name: "Edit Game 11" }).click();
+    const edit = page.getByRole("dialog", { name: "Game 11" });
     await edit.getByRole("combobox", { name: "Platform", exact: true }).selectOption("Not set");
     await edit.getByRole("button", { name: "Save Changes" }).click();
-    await expect(page.getByText("Showing 1–12 of 12 games")).toBeVisible();
+    await expect(page.getByText("Showing 1–10 of 10 games")).toBeVisible();
   });
 
   test("don't show without anything to choose, then show an added Game a filter would have hidden", async ({ page }) => {
@@ -241,7 +241,7 @@ test.describe("Platform and Genre filters", () => {
         clear(page),
         page.getByRole("combobox", { name: "Sort collection" }),
         page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" }),
-        page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "96" }),
+        page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "100" }),
       ]) {
         await reachable(control);
       }

@@ -50,10 +50,10 @@ test.describe("Navigation", () => {
     await expect(view).toHaveAttribute("aria-expanded", "true");
 
     const pageSizes = page.getByRole("group", { name: "Games per page" });
-    await expect(pageSizes.getByRole("button")).toHaveText(["12", "48", "96"]);
-    await expect(pageSizes.getByRole("button", { name: "12" })).toHaveAttribute("aria-pressed", "true");
-    await pageSizes.getByRole("button", { name: "48" }).click();
-    await expect(pageSizes.getByRole("button", { name: "48" })).toHaveAttribute("aria-pressed", "true");
+    await expect(pageSizes.getByRole("button")).toHaveText(["10", "50", "100"]);
+    await expect(pageSizes.getByRole("button", { name: "10", exact: true })).toHaveAttribute("aria-pressed", "true");
+    await pageSizes.getByRole("button", { name: "50" }).click();
+    await expect(pageSizes.getByRole("button", { name: "50" })).toHaveAttribute("aria-pressed", "true");
     await expect(page.getByText("Status filter", { exact: true })).toBeVisible();
 
     await page.keyboard.press("Escape");
@@ -66,7 +66,7 @@ test.describe("Navigation", () => {
     await registerAccount(page, uniqueUsername("back"));
 
     await page.getByRole("button", { name: "View", exact: true }).click();
-    const size = page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "12" });
+    const size = page.getByRole("group", { name: "Games per page" }).getByRole("button", { name: "10", exact: true });
     await expect(size).toBeFocused();
     await page.keyboard.press("a");
     await expect(page.getByRole("searchbox", { name: "Search for a game to add" })).toBeFocused();

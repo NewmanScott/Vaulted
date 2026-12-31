@@ -186,14 +186,14 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Warn** (#fbbf24): The Notes counter at the 500-character limit in Edit, and past it in Import. Nowhere else.
 
 ### Rating Scale
-- **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker, blended evenly from 0 to 10. **Unrated** (#4b5563) fills the Not rated cell.
+- **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker and the Rating on each Game in the Collection, blended evenly from 0 to 10. Ink on it is at least 7.9:1. **Unrated** (#4b5563) fills the picker's Not rated cell.
 
 ### Named Rules
 **The One Blue Rule.** Accent marks a primary action, a selected state or focus. It never decorates.
 
 **The Named Status Rule.** A Status color marks Status only, and always sits beside the Status name. Color alone never says it.
 
-**The Picker-Only Scale Rule.** The Rating colors appear only in the Rating picker. Everywhere else a Rating is a plain number, or "Not rated".
+**The Behind-the-Number Rule.** A Rating color is always the fill behind its number, in Ink. It is too dark to be text on Canvas, and color alone never gives the Rating. A Game without one says "Not rated" in Muted, with no fill. In dialogs other than the picker a Rating is a plain number.
 
 ## Typography
 
@@ -218,7 +218,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Minimum width:** 375px. Below that the page scrolls sideways.
 - **Header:** the logo, search, Recommend, Stats, the account menu and Add Game in one row, with a hairline under it. It scrolls away with the page. Below 768px search has its own row, and Add Game is only its icon below 640px. Recommend shows only its icon below 1280px, and Stats below 640px and from 768px to 1023px.
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
-- **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 6 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size fills complete rows at each of these.
+- **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
@@ -268,9 +268,9 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Error:** 13px medium Danger text with `role="alert"`, scrolled into view when it appears.
 
 ### Covers and Cards
-- **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. Pressing the cover opens Edit.
+- **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right, on its color from the Rating scale. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. Pressing the cover opens Edit.
 - **Remove:** a small button in the cover's top right corner, on 90% Canvas. It waits for hover or keyboard focus, and always shows on touch screens.
-- **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as Remove on a grid card.
+- **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating, on its color. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as Remove on a grid card.
 - **No cover:** a crossed-out picture icon in Muted on Surface, at the same size as a cover. Large ones also say "No cover".
 
 ### Status and Rating
@@ -314,7 +314,6 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 - **Don't** use neon gamer styling: no glowing gradients, no neon accents, no aggressive peripheral-brand looks.
 - **Don't** add a light mode or pastel surfaces.
 - **Don't** put a box, border or shadow around a cover.
-- **Don't** show the Rating colors outside the Rating picker.
 - **Don't** use all-caps or widely spaced labels.
 - **Don't** make a button a pill, or mix corner sizes on controls.
 - **Don't** set text in anything dimmer than Muted (#9aa1ae).

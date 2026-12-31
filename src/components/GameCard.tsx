@@ -2,7 +2,7 @@ import { useEffect, useRef, type ReactNode } from "react";
 import { Star, X } from "lucide-react";
 import { NoCover } from "./NoCover";
 import { Game, GameChanges, GameStatus, ViewMode } from "../types";
-import { isRated } from "../lib/rating";
+import { getRatingColor, isRated } from "../lib/rating";
 import { formatReleaseYear, NOT_RATED_LABEL } from "../lib/format";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { cn } from "../lib/utils";
@@ -93,7 +93,17 @@ const coverButtonClass = "shrink-0 overflow-hidden rounded-lg bg-surface transit
 
 export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleaseHold }: GameCardProps) {
   const quick = useQuickControls(game, onQuickChange, onReleaseHold);
-  const rating = isRated(game.rating) ? game.rating : NOT_RATED_LABEL;
+  const rating = isRated(game.rating) ? (
+    // No vertical padding, so a rated card's line is as tall as an unrated one's.
+    <span
+      className="min-w-7 rounded-lg px-1.5 text-center font-semibold text-ink"
+      style={{ backgroundColor: getRatingColor(game.rating) }}
+    >
+      {game.rating}
+    </span>
+  ) : (
+    NOT_RATED_LABEL
+  );
 
   if (mode === "list") {
     return (
@@ -154,7 +164,7 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
         aria-label={`Edit ${game.title}`}
         className={cn(coverButtonClass, "aspect-[3/4] w-full")}
       >
-        <Cover game={game} width={198} height={264} large />
+        <Cover game={game} width={240} height={320} large />
       </button>
       <h3 title={game.title} className="mt-2.5 line-clamp-2 text-sm font-semibold wrap-anywhere">
         {game.title}
