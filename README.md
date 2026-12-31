@@ -1,245 +1,123 @@
 # Vaulted
 
-A full-stack game collection app for searching IGDB, tracking what you're playing, and managing your personal library — with auth, per-user data, and a polished responsive UI.
+A personal game tracker: keep your own record of the games you're playing, have finished, plan to play, or gave up on.
 
-Built as a portfolio project to demonstrate end-to-end product development: API design, database modeling, third-party integrations, frontend UX, and automated testing.
+**Try it: [vaulted-52bu.onrender.com](https://vaulted-52bu.onrender.com/)**
 
----
+![A Collection in Vaulted: a grid of large game covers, five to a row, each with its title, Status and colored Rating, under a row of Status tabs and filters](docs/screenshots/collection.jpg)
 
-## Highlights
+## Features
 
-- **Full-stack TypeScript** — React 19 frontend and Express backend in one codebase, shared types, strict linting
-- **Secure user accounts** — bcrypt password hashing, JWT sessions, protected API routes, limits on repeated logins and sign-ups, per-user game collections
-- **Real IGDB integration** — OAuth client-credentials flow against Twitch/IGDB to search and import games with optimized cover art
-- **Production-minded architecture** — unified dev server (Express + Vite middleware), esbuild bundle for deployment, environment-based config
-- **Tested critical flows** — Playwright E2E coverage for auth, games, profile, stats, and status filtering
-- **Responsive UI** — grid/list views, status tabs, sorting, pagination, modals, and mobile-friendly layout from 375px up
+- **Collection**: search IGDB for a game and add it, then keep its Status (Playing, Complete, Backlog or Dropped), Rating from 0 to 10, Platform, Started and Finished dates, and Notes. Change Status and Rating straight from the grid.
+- **Find your place**: filter by Status, Platform and Genre, search, sort, and switch between grid and list. The view lives in the URL, so refresh, Back and Forward work.
+- **Stats and Year in review**: counts by Status, counts and average Ratings by Platform and Genre, and what you finished each year, month by month.
+- **Suggestions and Recommendations**: pick something to start from your Backlog, or get three new titles that fit your taste, each with the reason it was picked.
+- **Import and export**: take the whole Collection out as CSV or JSON, or bring Games in from a CSV file.
+- **Private accounts**: each player sees only their own Collection, and can delete the account and everything in it.
 
----
+| Edit a Game | Stats | On a phone |
+|---|---|---|
+| <img src="docs/screenshots/edit-game.jpg" width="340" alt="The Edit dialog for Elden Ring, with its cover beside the Rating scale, Status buttons, Started and Finished dates, Platform, Genres and Notes"> | <img src="docs/screenshots/stats.jpg" width="340" alt="The Stats dialog, with total Games and average Rating above bars for each Status and a table of Platforms"> | <img src="docs/screenshots/phone.jpg" width="150" alt="The Collection on a phone: covers two to a row, with the search box and Status tabs above them"> |
 
-## Feature Overview
+## Engineering
 
-| Area | What it does |
-|------|----------------|
-| **Auth** | Register, login, session restore, logout, change password, delete account |
-| **Profile** | Save name, email, date of birth per user |
-| **Collection** | Add games from IGDB search, edit rating/notes/status and started/finished dates, remove games |
-| **Stats** | Collection summary with status, platform and genre breakdowns, averages, top/bottom rated |
-| **Year in review** | Games finished in a year: monthly counts, highest-rated, average days to finish |
-| **Suggestion** | One Backlog game to play next, at random or by longest wait |
-| **Recommendation** | Three IGDB titles outside the collection that fit the player's ratings and genres, each with a reason |
-| **Export** | Whole collection as a CSV or JSON file, from the user menu |
-| **Import** | Games from a CSV file, matched to IGDB and reviewed row by row before anything is saved |
-| **Organization** | Filter by Playing / Completed / Backlog / Dropped, Platform and Genre, sort by date/rating/title, paginate results |
-| **Search** | Debounced local collection search + IGDB lookup in add flow |
-| **URL** | Search, filters, sort and page live in the URL, so refresh, Back and Forward work |
-| **Saved choices** | Layout and games per page are remembered in the browser |
-| **UX** | Grid and list layouts, inline notes, 0–10 rating scale, cover art with high-res IGDB URLs |
+React 19 and Tailwind CSS v4 on the front, Express and MongoDB (Mongoose) behind it, TypeScript throughout. One process serves both.
 
----
+### How Recommendations are chosen
 
-## Architecture
+The logic is in [`server/recommendation/`](server/recommendation/recommendation.ts), and works in three steps:
 
-```mermaid
-flowchart LR
-  subgraph client [React Client]
-    UI[Components + Modals]
-    API[Axios + JWT Interceptor]
-  end
+1. **Work out the player's taste.** Each Genre is weighed by how far its Games' Ratings sit from that player's own average, so an 8 from someone who gives everything a 9 isn't a compliment. The weights are damped, so one lucky 10 can't decide a Genre.
+2. **Gather and score candidates.** They are highly rated IGDB titles in the liked Genres, plus titles IGDB lists as similar to the player's favourites. The score is 50% Genre fit, 30% IGDB rating (pulled toward average when few people rated it) and 20% similarity to a favourite. Games already in the Collection are left out.
+3. **Draw three from the best 30**, weighted by score, so asking again shows something new without dropping to poor matches.
 
-  subgraph server [Express Server]
-    Auth[JWT Middleware]
-    Routes[REST API]
-    IGDB[IGDB Proxy]
-  end
+Each title says why it is there, such as "Because you rated Hades 9". Until a player likes something, the picks are simply highly rated titles, and the dialog says so.
 
-  subgraph data [Data Layer]
-    Mongo[(MongoDB)]
-    IGDBAPI[IGDB API]
-  end
+### An Import you review first
 
-  UI --> API
-  API --> Auth
-  Auth --> Routes
-  Routes --> Mongo
-  IGDB --> IGDBAPI
-```
+A CSV file is untrusted and often messy, so nothing is saved until the player has seen every row. Rows with an IGDB id are looked up in batches; the rest are searched by title, and only a single exact match is accepted without asking. The review then shows what matched, what needs a choice, what is repeated or already in the Collection, and which values are invalid, to fix in place.
 
-**Request flow:** the React app stores a JWT in `localStorage` (or in memory when the browser blocks it), attaches it to API calls via an Axios interceptor, and the Express server validates it before any user-scoped operation. Games are stored with a compound unique index on `(userId, igdbId)` to prevent duplicates per account.
+On saving, the server checks every value again and takes titles, covers and Genres from IGDB, never from the request. A bad row fails alone, and a Game already in the Collection is never changed. The matching and review rules are plain functions in [`src/lib/collectionImport.ts`](src/lib/collectionImport.ts), tested without a browser.
 
----
+### Tests without IGDB credentials
 
-## Tech Stack
+The server reaches IGDB through one small interface, the [Catalog](server/catalog/catalog.ts), which has two implementations: IGDB, and a fake that serves fixed titles. The end-to-end suite runs the real app on the fake, so tests are repeatable and CI needs no secrets, even for pull requests from forks. The fake is refused in production.
 
-| Layer | Technologies |
-|-------|----------------|
-| **Frontend** | React 19, TypeScript, Tailwind CSS v4, Motion, Lucide, Axios |
-| **Backend** | Node.js, Express, Mongoose, bcryptjs, jsonwebtoken |
-| **Database** | MongoDB (local or Atlas) |
-| **Integrations** | IGDB via Twitch OAuth2 client credentials |
-| **Tooling** | Vite 6, tsx, esbuild, Playwright, TypeScript strict check |
+Database code isn't mocked: its tests run against an in-memory MongoDB, so the Stats queries are tested for real ([why](docs/adr/0001-collection-uses-mongoose-directly.md)).
 
----
+## Run it locally
 
-## API
-
-All game and profile routes require a valid `Authorization: Bearer <token>` header.
-
-| Method | Endpoint | Description |
-|--------|----------|-------------|
-| `POST` | `/api/auth/register` | Create account |
-| `POST` | `/api/auth/login` | Sign in, receive JWT |
-| `GET` | `/api/auth/me` | Current user and profile fields |
-| `POST` | `/api/auth/password` | Change password, end every other session, receive a new JWT |
-| `POST` | `/api/auth/delete` | Delete the account and all its games, given the password |
-| `PATCH` | `/api/auth/profile` | Update profile (name, email, date of birth) |
-| `POST` | `/api/igdb/search` | Search IGDB by title |
-| `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
-| `GET` | `/api/games/stats` | Collection statistics for the signed-in user |
-| `GET` | `/api/games/year-in-review` | Finished games summed up by year for the signed-in user |
-| `GET` | `/api/games/suggestion` | One Backlog game to play next, at random or by longest wait |
-| `POST` | `/api/games/recommendations` | Three IGDB titles to add, based on the signed-in user's ratings and genres |
-| `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's collection |
-| `GET` | `/api/games/all` | Every game in the signed-in user's collection, for an export |
-| `GET` | `/api/games` | List games (search, sort, filter, paginate) |
-| `POST` | `/api/games` | Add game to collection |
-| `POST` | `/api/games/import` | Add up to 500 games at once, skipping those already in the collection |
-| `PATCH` | `/api/games/:id` | Update rating, notes, status, platform, started and finished dates |
-| `DELETE` | `/api/games/:id` | Remove game |
-| `GET` | `/api/health` | Server + DB health check |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- MongoDB (local or [Atlas](https://www.mongodb.com/atlas))
-- IGDB credentials from the [Twitch Developer Console](https://dev.twitch.tv/console)
-
-### Setup
+You need [Node.js](https://nodejs.org/) 22 (22.12 or later) or 24, and MongoDB, either [installed locally](https://www.mongodb.com/docs/manual/installation/) or on [Atlas](https://www.mongodb.com/atlas).
 
 ```bash
-git clone <your-repo-url>
+git clone https://github.com/NewmanScott/Vaulted.git
 cd Vaulted
 npm install
-```
-
-### Environment
-
-Copy the example file and add your credentials:
-
-```bash
 cp .env.example .env
 ```
 
-| Variable | Description |
-|----------|-------------|
-| `MONGODB_URI` | Local MongoDB or Atlas connection string |
-| `MONGODB_DB_NAME` | Database name (default: `vaulted`) |
-| `JWT_SECRET` | Session signing secret (required in production) |
-| `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | From the [Twitch Developer Console](https://dev.twitch.tv/console) |
-| `CATALOG_ADAPTER` | `igdb` (default) or `fake`, which serves fixed fixtures with no IGDB credentials. The fake is refused in production |
+Fill in `.env`. This is enough to look around with a few made-up titles and no IGDB account:
 
-For deployment, set the same variables in your host's dashboard (Render, etc.) — do not commit `.env`.
+```bash
+MONGODB_URI=mongodb://localhost:27017/vaulted
+CATALOG_ADAPTER=fake
+```
 
-### Development
+Then start it and open [localhost:3000](http://localhost:3000):
 
 ```bash
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+To search real games, leave `CATALOG_ADAPTER` empty and add IGDB credentials from the [Twitch Developer Console](https://dev.twitch.tv/console).
 
-### Production
-
-```bash
-npm run build
-npm start
-```
-
-Builds the static frontend and bundled server. On Render, env vars replace a local `.env` file.
-
-### Deploy on Render
-
-1. Push this repo to GitHub.
-2. Create a [MongoDB Atlas](https://www.mongodb.com/atlas) cluster and copy the `mongodb+srv://...` connection string.
-3. In [Render](https://render.com) → **New → Blueprint** → connect the repo (uses [`render.yaml`](render.yaml)),  
-   **or** **New → Web Service** with:
-   - **Build command:** `npm install --include=dev && npm run build`
-   - **Start command:** `npm start`
-   - **Health check path:** `/api/health`
-4. Set these environment variables in the Render dashboard:
-
-| Variable | Required | Notes |
-|----------|----------|--------|
-| `MONGODB_URI` | Yes | Atlas connection string |
-| `IGDB_CLIENT_ID` | Yes | Twitch developer console |
-| `IGDB_CLIENT_SECRET` | Yes | Twitch developer console |
-| `JWT_SECRET` | Yes | Auto-generated if using Blueprint; otherwise use a long random string |
-| `MONGODB_DB_NAME` | No | Defaults to `vaulted` |
-| `MONGODB_COLLECTION` | No | Defaults to `games` |
-
-Add your live URL to the top of this README when ready.
-
-Failed logins and new accounts are limited by the visitor's address, and failed logins by username too: once a username has had too many, each address gets one try at a time. On Render (which sets `RENDER=true`) that is Cloudflare's `CF-Connecting-IP` header; anywhere else it is the address that connects, so behind another proxy every visitor would share one limit. The counts are in memory, so they start over when the server restarts.
-
-### Fill in genres and available platforms for older games
-
-Games added before Vaulted saved genres and available platforms have neither, so their players can't choose a platform. This command looks those games up in IGDB and saves both lists, for every player:
-
-```bash
-npm run backfill -- --dry-run   # reports the counts, writes nothing
-npm run backfill
-```
-
-It uses the same environment variables as the server, so check which database `MONGODB_URI` points to first. It never runs at server startup, and it won't start without a database or IGDB credentials.
-
-Nothing else on a game changes, including a platform the player has chosen. It ends with how many games were updated, skipped (already filled in) and not found in IGDB.
-
-If a batch fails, the command says why, keeps what it has saved and exits with code 1. Run it again to continue: it only looks up games that are still missing the lists.
+| Variable | Description |
+|----------|-------------|
+| `MONGODB_URI` | Local MongoDB or Atlas connection string |
+| `MONGODB_DB_NAME` | Database name. Defaults to the one in `MONGODB_URI`, or `vaulted` |
+| `MONGODB_COLLECTION` | MongoDB collection that holds the Games (default: `games`) |
+| `JWT_SECRET` | Session signing secret (required in production) |
+| `IGDB_CLIENT_ID` / `IGDB_CLIENT_SECRET` | From the Twitch Developer Console |
+| `CATALOG_ADAPTER` | `igdb` (default) or `fake` |
 
 ### Tests
 
 ```bash
-npm run lint
-npm test
-npm run test:e2e
+npm run lint                      # type-check
+npm test                          # unit and API tests (Vitest)
+npx playwright install chromium   # once, before the first end-to-end run
+npm run test:e2e                  # end-to-end tests (Playwright)
 ```
 
-The end-to-end suite starts the dev server with `CATALOG_ADAPTER=fake`, so it needs MongoDB but no IGDB credentials. If a dev server is already running on port 3000, Playwright reuses it, so start that one with `CATALOG_ADAPTER=fake` too.
+- **Unit and API tests** sit next to the code they cover. They need no setup: the first run downloads a MongoDB binary to use in memory.
+- **End-to-end tests** in `e2e/` drive the app in Chromium. They need `MONGODB_URI` set, and add test accounts to that database. Playwright starts the dev server with the fake Catalog; if one is already running on port 3000 it is reused, so start that one with `CATALOG_ADAPTER=fake` too.
 
-CI (`.github/workflows/ci.yml`) runs all three on every pull request and push to `main`, in parallel jobs, with no repository secrets. The end-to-end job uses a MongoDB service container and uploads the Playwright report when it fails.
+CI runs all of it, and the production build, on every pull request and push to `main`.
 
----
-
-## Project Structure
+## Project structure
 
 ```text
-Vaulted/
-├── config/
-│   └── env.ts            # Dev/prod env loading and validation
-├── e2e/                  # Playwright specs (auth, games, profile, stats)
+├── server.ts             # Entry point: connects to MongoDB, serves the API and the frontend
+├── server/
+│   ├── app.ts            # Assembles the API from the modules below
+│   ├── auth/             # Accounts, sessions and login limits
+│   ├── catalog/          # Game titles: the IGDB and fake implementations
+│   ├── collection/       # Games, Stats, Year in review, Suggestions, saving an Import
+│   └── recommendation/   # Taste and Recommendations
 ├── src/
-│   ├── components/       # UI: Header, GameGrid, modals, navigation
-│   ├── lib/              # API client, auth, ratings, cover URLs
-│   ├── App.tsx           # App state and data fetching
-│   └── types.ts          # Shared TypeScript interfaces
-├── backfill.ts           # Command that fills in genres and available platforms for older games
-├── server.ts             # Express app, Mongoose models, REST + IGDB routes
-├── render.yaml           # Render Blueprint (one-click deploy)
-├── playwright.config.ts
-└── package.json
+│   ├── App.tsx           # App state and data loading
+│   ├── components/       # Dialogs, cover grid, header and filters
+│   ├── lib/              # API client, URL state, CSV import and export
+│   └── types.ts          # Types shared by the server and the frontend
+├── config/               # Environment variables and their checks
+├── e2e/                  # Playwright tests
+├── docs/                 # API reference, deployment, decisions, screenshots
+└── backfill.ts           # One-off command that fills in data on older Games
 ```
 
----
+## More
 
-## What This Demonstrates
-
-- Designing RESTful APIs with validation, auth middleware, and meaningful error responses
-- Modeling relational-style constraints in MongoDB (user scoping, unique indexes)
-- Integrating third-party APIs with token caching and server-side proxying
-- Building accessible, responsive UI with reusable components and consistent patterns
-- Writing maintainable TypeScript across client and server
-- Verifying user-facing flows with end-to-end tests, not just unit mocks
+- [API reference](docs/api.md)
+- [Deployment](docs/deployment.md): Render, login limits, and the [backfill command](docs/deployment.md#fill-in-genres-and-available-platforms-for-older-games)
+- [Glossary](GLOSSARY.md): what Collection, Game, Status and the rest mean here
+- [Design system](DESIGN.md)
