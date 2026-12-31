@@ -26,7 +26,7 @@ In production the server refuses to start without `MONGODB_URI`, `JWT_SECRET`, `
 | `IGDB_CLIENT_ID` | Yes | Twitch developer console |
 | `IGDB_CLIENT_SECRET` | Yes | Twitch developer console |
 | `JWT_SECRET` | Yes | Auto-generated if using Blueprint; otherwise use a long random string |
-| `MONGODB_DB_NAME` | No | Defaults to `vaulted` |
+| `MONGODB_DB_NAME` | No | Defaults to the database in `MONGODB_URI`, or `vaulted` |
 | `MONGODB_COLLECTION` | No | Defaults to `games` |
 
 ## Limits on logins and new accounts
@@ -42,7 +42,7 @@ npm run backfill -- --dry-run   # reports the counts, writes nothing
 npm run backfill
 ```
 
-It uses the same environment variables as the server, so check which database `MONGODB_URI` points to first. It never runs at server startup, and it won't start without a database or IGDB credentials.
+It uses the same environment variables as the server, so check which database `MONGODB_URI` points to first. It never runs at server startup, and it won't start without a database or IGDB credentials. Leave `CATALOG_ADAPTER` empty: with `fake` it would look Games up in the made-up test titles instead of IGDB.
 
 Nothing else on a Game changes, including a Platform the player has chosen. It ends with how many Games were updated, skipped (already filled in) and not found in IGDB.
 

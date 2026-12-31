@@ -8,8 +8,8 @@ A personal game tracker: keep your own record of the games you're playing, have 
 
 ## Features
 
-- **Collection**: search IGDB for a game and add it, then keep its Status (Playing, Complete, Backlog or Dropped), Rating from 0 to 10, Platform, Started and Finished dates, and Notes. Change Status and Rating straight from the grid.
-- **Find your place**: filter by Status, Platform and Genre, search, sort, and switch between grid and list. The view lives in the URL, so refresh, Back and Forward work.
+- **Collection**: search the Catalog (currently [IGDB](https://www.igdb.com/)) for a game and add it, then keep its Status (Playing, Complete, Backlog or Dropped), Rating from 0 to 10, Platform, Started and Finished dates, and Notes. Change Status and Rating straight from the grid.
+- **Find your place**: filter by Status, Platform and Genre, search, sort, and switch between grid and list. Search, filters, sort and page live in the URL, so refresh, Back and Forward work; the browser remembers the layout and page size.
 - **Stats and Year in review**: counts by Status, counts and average Ratings by Platform and Genre, and what you finished each year, month by month.
 - **Suggestions and Recommendations**: pick something to start from your Backlog, or get three new titles that fit your taste, each with the reason it was picked.
 - **Import and export**: take the whole Collection out as CSV or JSON, or bring Games in from a CSV file.
@@ -27,11 +27,11 @@ React 19 and Tailwind CSS v4 on the front, Express and MongoDB (Mongoose) behind
 
 The logic is in [`server/recommendation/`](server/recommendation/recommendation.ts), and works in three steps:
 
-1. **Work out the player's taste.** Each Genre is weighed by how far its Games' Ratings sit from that player's own average, so an 8 from someone who gives everything a 9 isn't a compliment. The weights are damped, so one lucky 10 can't decide a Genre.
-2. **Gather and score candidates.** They are highly rated IGDB titles in the liked Genres, plus titles IGDB lists as similar to the player's favourites. The score is 50% Genre fit, 30% IGDB rating (pulled toward average when few people rated it) and 20% similarity to a favourite. Games already in the Collection are left out.
-3. **Draw three from the best 30**, weighted by score, so asking again shows something new without dropping to poor matches.
+1. **Work out the player's taste.** Each Genre is weighed by how far its Games' Ratings sit from that player's own average, so an 8 from someone who gives everything a 9 isn't a compliment. The weights are damped, so one lucky 10 can't decide a Genre. With fewer than five rated Games there is no average worth comparing with, so only the ones rated 7 or more count.
+2. **Gather and score candidates.** They are highly rated Catalog titles in the liked Genres, plus titles the Catalog lists as similar to the player's highest-rated Games. The score is 50% Genre fit, 30% Catalog rating (pulled toward average when few people rated it) and 20% similarity to one of those Games. Games already in the Collection are left out.
+3. **Draw three from the best 30**, weighted by score, so the best match is likely but not certain. Asking for others leaves out the titles already shown.
 
-Each title says why it is there, such as "Because you rated Hades 9". Until a player likes something, the picks are simply highly rated titles, and the dialog says so.
+Each title says why it is there, such as "Because you rated Hades 9". Until a player likes something, the Recommendations are simply highly rated titles, and the dialog says so.
 
 ### An Import you review first
 
@@ -89,7 +89,7 @@ npx playwright install chromium   # once, before the first end-to-end run
 npm run test:e2e                  # end-to-end tests (Playwright)
 ```
 
-- **Unit and API tests** sit next to the code they cover. They need no setup: the first run downloads a MongoDB binary to use in memory.
+- **Unit and API tests** sit next to the code they cover. They need no setup: the MongoDB binary they run in memory is downloaded for you.
 - **End-to-end tests** in `e2e/` drive the app in Chromium. They need `MONGODB_URI` set, and add test accounts to that database. Playwright starts the dev server with the fake Catalog; if one is already running on port 3000 it is reused, so start that one with `CATALOG_ADAPTER=fake` too.
 
 CI runs all of it, and the production build, on every pull request and push to `main`.
