@@ -61,7 +61,7 @@ A Catalog title outside the Collection, offered to the player to add, with the r
 _Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 
 **Stats**:
-A summary of one Collection, on its own page: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, highest- and lowest-rated Game, and how many Games have Notes.
+A summary of one Collection, on its own page: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, highest- and lowest-rated Game, how many Games have Notes, and Games added and finished in each of the last 12 months.
 _Avoid_: Analytics, dashboard
 
 **Title totals**:

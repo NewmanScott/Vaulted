@@ -13,7 +13,7 @@ Every route except register, login and the health check requires a valid `Author
 | `POST` | `/api/igdb/search` | Search IGDB by title |
 | `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
 | `GET` | `/api/igdb/titles/:igdbId` | One title with its Publishers; 404 if IGDB doesn't have it, 502 if IGDB can't be reached |
-| `GET` | `/api/games/stats` | Stats for the signed-in user |
+| `GET` | `/api/games/stats` | Stats for the signed-in user; `?timeZone=Europe/Paris` says where the months begin, UTC without it |
 | `GET` | `/api/games/year-in-review` | Complete Games summed up by the year they were Finished, for the signed-in user |
 | `GET` | `/api/games/suggestion` | Suggestion: one Backlog Game to play next, at random or by longest wait |
 | `POST` | `/api/games/recommendations` | Recommendations: three Catalog titles to add, based on the signed-in user's Ratings and Genres |

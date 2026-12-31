@@ -2,7 +2,7 @@ import mongoose from "mongoose";
 import { describe, expect, it } from "vitest";
 import { collectionFor, titleTotals, type GameChanges } from "./collection.ts";
 import { ensureGameIndexes, GameModel, migrateMissingStatuses } from "./gameModel.ts";
-import { GAME_STATUSES } from "../../src/types.ts";
+import { GAME_STATUSES, type GameStatus } from "../../src/types.ts";
 import { useTestDatabase } from "../testDatabase.ts";
 
 useTestDatabase();
@@ -148,6 +148,8 @@ describe("stats (characterisation)", () => {
       withNotesCount: 0,
       byPlatform: [],
       byGenre: [],
+      byMonth: expect.any(Array),
+      undatedCount: 0,
     });
   });
 
@@ -172,6 +174,8 @@ describe("stats (characterisation)", () => {
       withNotesCount: 1,
       byPlatform: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
       byGenre: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
+      byMonth: expect.any(Array),
+      undatedCount: 1,
     });
   });
 
@@ -195,6 +199,8 @@ describe("stats (characterisation)", () => {
       withNotesCount: 0,
       byPlatform: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
       byGenre: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
+      byMonth: expect.any(Array),
+      undatedCount: 1,
     });
   });
 
@@ -213,6 +219,92 @@ describe("stats (characterisation)", () => {
       averageRating: 3.3,
       bottomRated: { title: "Alpha", rating: 0 },
     });
+  });
+});
+
+describe("Stats by month", () => {
+  interface MonthGame {
+    addedAt: string;
+    status?: GameStatus;
+    finishedOn?: string;
+  }
+
+  async function monthsOf(games: MonthGame[], timeZone: unknown, now: string, userId = newUserId()) {
+    for (const [i, { addedAt, status = "backlog", finishedOn = null }] of games.entries()) {
+      await GameModel.create({ userId, igdbId: i + 1, title: `Game ${i + 1}`, status, finishedOn, addedAt });
+    }
+    return collectionFor(userId).stats(timeZone, new Date(now));
+  }
+
+  it("covers the last 12 months across a year boundary, with 0 for empty months", async () => {
+    const { byMonth } = await monthsOf(
+      [
+        { addedAt: "2025-03-31T12:00:00Z" },
+        { addedAt: "2025-04-01T12:00:00Z" },
+        { addedAt: "2025-12-31T12:00:00Z", status: "complete", finishedOn: "2026-01-01" },
+        { addedAt: "2020-01-01T12:00:00Z", status: "complete", finishedOn: "2025-12-31" },
+        { addedAt: "2020-01-01T12:00:00Z", status: "complete", finishedOn: "2025-03-31" },
+        { addedAt: "2026-03-10T12:00:00Z" },
+      ],
+      "UTC",
+      "2026-03-15T12:00:00Z"
+    );
+    expect(byMonth).toEqual([
+      { month: "2025-04", added: 1, finished: 0 },
+      { month: "2025-05", added: 0, finished: 0 },
+      { month: "2025-06", added: 0, finished: 0 },
+      { month: "2025-07", added: 0, finished: 0 },
+      { month: "2025-08", added: 0, finished: 0 },
+      { month: "2025-09", added: 0, finished: 0 },
+      { month: "2025-10", added: 0, finished: 0 },
+      { month: "2025-11", added: 0, finished: 0 },
+      { month: "2025-12", added: 1, finished: 1 },
+      { month: "2026-01", added: 0, finished: 1 },
+      { month: "2026-02", added: 0, finished: 0 },
+      { month: "2026-03", added: 1, finished: 0 },
+    ]);
+  });
+
+  it.each([
+    // Midnight on New Year's Day in Auckland is 11:00 UTC the day before.
+    ["Pacific/Auckland", "2025-12-31T10:59:00Z", "2025-12-31T11:00:00Z"],
+    ["America/New_York", "2026-01-01T04:59:00Z", "2026-01-01T05:00:00Z"],
+  ])("puts an added Game, and this month, where the player is: %s", async (timeZone, before, after) => {
+    const { byMonth } = await monthsOf([{ addedAt: before }, { addedAt: after }, { addedAt: after }], timeZone, after);
+    expect(byMonth.slice(-2)).toEqual([
+      { month: "2025-12", added: 1, finished: 0 },
+      { month: "2026-01", added: 2, finished: 0 },
+    ]);
+    expect((await monthsOf([], timeZone, before)).byMonth.at(-1)!.month).toBe("2025-12");
+  });
+
+  it.each([undefined, "", "Mars/Olympus", ["UTC"]])("goes by UTC when the time zone is %j", async (timeZone) => {
+    const { byMonth } = await monthsOf([{ addedAt: "2025-12-31T23:59:00Z" }], timeZone, "2026-01-01T00:00:00Z");
+    expect(byMonth.slice(-2).map(({ added }) => added)).toEqual([1, 0]);
+  });
+
+  it("counts as finished only Complete Games, and says how many of those have no Finished date", async () => {
+    const addedAt = "2020-01-01T12:00:00Z";
+    const { byMonth, undatedCount } = await monthsOf(
+      [
+        { addedAt, status: "complete", finishedOn: "2026-03-01" },
+        { addedAt, status: "dropped", finishedOn: "2026-03-01" },
+        { addedAt, status: "complete" },
+        { addedAt, status: "playing" },
+      ],
+      "UTC",
+      "2026-03-15T12:00:00Z"
+    );
+    expect(byMonth.at(-1)).toEqual({ month: "2026-03", added: 0, finished: 1 });
+    expect(undatedCount).toBe(1);
+  });
+
+  it("never includes another user's Games", async () => {
+    const now = "2026-03-15T12:00:00Z";
+    await monthsOf([{ addedAt: now, status: "complete" }], "UTC", now);
+    const { byMonth, undatedCount } = await monthsOf([], "UTC", now);
+    expect(byMonth.at(-1)!.added).toBe(0);
+    expect(undatedCount).toBe(0);
   });
 });
 

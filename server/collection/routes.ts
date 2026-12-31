@@ -46,9 +46,10 @@ async function addForAccount(req: AuthRequest, res: Response, status: number, ad
 export function collectionRoutes(catalog: Catalog): Router {
   const router = Router();
 
+  // ?timeZone=<IANA name>, for the month a Game was added in.
   router.get("/stats", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
-      res.json(await collectionFor(req.userId!).stats());
+      res.json(await collectionFor(req.userId!).stats(req.query.timeZone));
     } catch (error) {
       sendError(res, error, "GET /api/games/stats");
     }
