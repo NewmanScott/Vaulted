@@ -175,7 +175,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Line** (#262a33): Hairlines between things, the fill of a hovered control, and the empty part of a bar.
 - **Edge** (#6c7484): The border of a field. At 3.9:1 on Canvas and 3.4:1 on Surface, it keeps an empty field visible.
 - **Ink** (#eef0f4): Primary text, 15.9:1 on Canvas.
-- **Control** (#c3c8d2): Text on unselected controls and navigation, and the filled part of a bar that has no Status.
+- **Control** (#c3c8d2): Text on unselected controls and navigation, and the filled part of a bar that has no Status and the columns by month.
 - **Muted** (#9aa1ae): Secondary text, field labels, placeholders and icons, 7:1 on Canvas. Nothing dimmer may carry text.
 
 ### Status
@@ -239,7 +239,7 @@ Dialogs also dim the page behind them with 70% black.
 
 ## Shapes
 
-Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
+Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. The columns by month have 4px corners at the top only. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
 Borders are 1px: Line for controls and panels, Edge for fields. Covers have none. The selected tab has a 2px Accent underline.
 

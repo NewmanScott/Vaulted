@@ -158,7 +158,7 @@ function MonthColumns({ counts }: { counts: number[] }) {
           <dd className="flex h-32 flex-col items-center justify-end border-b border-line">
             <span className={counts[i] > 0 ? "font-semibold text-ink" : "text-muted"}>{counts[i]}</span>
             <div
-              className="mt-1 w-4 rounded-t-[4px] bg-control sm:w-6"
+              className="mt-1 w-4 rounded-t-sm bg-control sm:w-6"
               style={{ height: `${(counts[i] / max) * 6}rem` }}
               aria-hidden
             />
