@@ -61,7 +61,7 @@ A Catalog title outside the Collection, offered to the player to add, with the r
 _Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 
 **Stats**:
-A summary of one Collection, on its own page: counts by Status, Completion rate, Games finished this year, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, how many were released in each decade, highest- and lowest-rated Game, and Games added and finished in each of the last 12 months.
+A summary of one Collection, on its own page: counts by Status, Completion rate, Games finished this year, counts and Rating averages by Platform and by Genre, Rating average, how many Games have each Rating, how many were released in each decade, highest- and lowest-rated Game, Games added and finished in each of the last 12 months, and the three Backlog Games added the longest ago.
 _Avoid_: Analytics, dashboard
 
 **Completion rate**:

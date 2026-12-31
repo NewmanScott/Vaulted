@@ -441,6 +441,40 @@ test.describe("Stats", () => {
       await expect(section(page)).toContainText("Nothing added or finished in the last 12 months");
       await expect(section(page).locator("svg")).toHaveCount(0);
       await expect(section(page).getByText("no Finished date")).toHaveCount(0);
+      await expect(section(page)).toContainText("Your Backlog is empty");
+    });
+
+    test("shows the three Games waiting longest, without one in its Undo window", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 740 });
+      await page.goto("/");
+      await registerAccount(page, uniqueUsername("stats_waiting"));
+      const addedAt = await page.evaluate(() =>
+        [2, 8, 5, 14].map((months) => {
+          const now = new Date();
+          return new Date(now.getFullYear(), now.getMonth() - months, 1).toISOString();
+        })
+      );
+      await importGames(page, addedAt.map((added) => ({ addedAt: added })));
+      await page.reload();
+      const waiting = section(page).getByRole("listitem");
+
+      await openStats(page);
+      await expect(waiting).toHaveText(["Stats Complete Game1 year", "Backlog Game8 months", "Stats Playing Game5 months"]);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+
+      await page.getByRole("link", { name: "Back to Collection" }).click();
+      await page.getByRole("button", { name: "Remove Stats Complete Game" }).click();
+      await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
+      // Keeps the pointer on the toast, so its Undo window stays open.
+      await page.getByRole("status").locator("div").filter({ hasText: "Removed Stats Complete Game." }).last().hover();
+      await statsLink(page).press("Enter");
+      await expect(waiting).toHaveText(["Backlog Game8 months", "Stats Playing Game5 months", "Playwright Test Game2 months"]);
+      await page.getByRole("button", { name: "Undo" }).click();
+      await expect(waiting.first()).toContainText("Stats Complete Game");
+
+      await waiting.first().getByRole("link").click();
+      await expect(page).toHaveURL(/\/titles\/1004$/);
+      await expect(main(page).getByRole("heading", { name: "Stats Complete Game" })).toBeVisible();
     });
   });
 

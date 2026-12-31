@@ -1,14 +1,17 @@
 import { useId, useRef, useState, useEffect, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import type { BreakdownRow, CollectionStats, GameStatus, MonthCounts, TimedGame, YearInReview } from "../types";
+import type { BreakdownRow, CollectionStats, GameStatus, MonthCounts, TimedGame, WaitingGame, YearInReview } from "../types";
 import type { CollectionViewState } from "../lib/collectionView";
+import { getHighResCoverUrl } from "../lib/coverUrl";
 import { formatRating } from "../lib/format";
+import { formatDuration, formatWait } from "../lib/gameDates";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
 import { getRatingColor } from "../lib/rating";
 import { cn } from "../lib/utils";
 import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
+import { NoCover } from "./NoCover";
 import { BackToCollection, PageMessage } from "./PageParts";
 import { StatusDot } from "./StatusMenu";
 import { TitleLink } from "./TitleLink";
@@ -17,6 +20,8 @@ interface StatsPageProps {
   isLoggedIn: boolean;
   /** Not shown: Stats load again each time it changes. */
   view: Pick<CollectionViewState, "games" | "error">;
+  /** Removed Games the server may still hold, which must not show as waiting. */
+  hiddenIds: ReadonlySet<string>;
   onAddClick: () => void;
 }
 
@@ -414,8 +419,6 @@ function UndatedNote({ count }: { count: number }) {
   );
 }
 
-const formatDays = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
-
 /** How long one Game took, with a link to its title's page. Goes in a <dl>. */
 function TimedGameTile({ label, game }: { label: string; game: TimedGame }) {
   return (
@@ -428,7 +431,7 @@ function TimedGameTile({ label, game }: { label: string; game: TimedGame }) {
         </TitleLink>
       }
     >
-      {formatDays(game.days)}
+      {formatDuration(game.days, "day")}
     </StatTile>
   );
 }
@@ -511,7 +514,7 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
               <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile label="Finished">{summary.total}</StatTile>
                 {summary.averageDays !== null && (
-                  <StatTile label="Average time to finish">{formatDays(summary.averageDays)}</StatTile>
+                  <StatTile label="Average time to finish">{formatDuration(summary.averageDays, "day")}</StatTile>
                 )}
                 {summary.fastest && (
                   <TimedGameTile label={summary.slowest ? "Fastest" : "Only Game timed"} game={summary.fastest} />
@@ -624,8 +627,51 @@ function MonthLines({ months }: { months: MonthCounts[] }) {
   );
 }
 
-/** Whether the player finishes Games as fast as they add them. */
-function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionStats }) {
+/** The Backlog Games added the longest ago, each a link to its title's page. */
+function WaitingLongest({ games }: { games: WaitingGame[] }) {
+  return (
+    <div>
+      <h4 className="mb-3 text-xs font-medium text-muted">Waiting longest</h4>
+      {games.length === 0 ? (
+        <>
+          <p className="text-sm font-semibold text-ink">Your Backlog is empty</p>
+          <p className="mt-1 text-sm text-muted">Add a Game you want to play and mark it Backlog.</p>
+        </>
+      ) : (
+        <ol className="grid gap-4 sm:grid-cols-3">
+          {games.map(({ igdbId, title, coverUrl, addedAt }) => (
+            <li key={igdbId} className="min-w-0">
+              <TitleLink igdbId={igdbId} className="group flex items-center gap-4 rounded-lg">
+                <div className="aspect-[3/4] w-16 shrink-0 overflow-hidden rounded-lg bg-surface">
+                  {coverUrl ? (
+                    <img
+                      src={getHighResCoverUrl(coverUrl)!}
+                      alt=""
+                      width={64}
+                      height={85}
+                      loading="lazy"
+                      className="h-full w-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <NoCover />
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <p className="line-clamp-2 break-words text-sm font-semibold text-ink group-hover:underline">{title}</p>
+                  <p className="mt-1 text-xs text-muted">{formatWait(addedAt)}</p>
+                </div>
+              </TitleLink>
+            </li>
+          ))}
+        </ol>
+      )}
+    </div>
+  );
+}
+
+/** Whether the player finishes Games as fast as they add them, and which have waited longest. */
+function YourBacklog({ stats: { byMonth, undatedCount, waitingLongest } }: { stats: CollectionStats }) {
   const added = byMonth.reduce((sum, month) => sum + month.added, 0);
   const finished = byMonth.reduce((sum, month) => sum + month.finished, 0);
   return (
@@ -675,12 +721,13 @@ function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionSt
         </>
       )}
       <UndatedNote count={undatedCount} />
+      <WaitingLongest games={waitingLongest} />
     </section>
   );
 }
 
 /** The page that sums up the player's Collection. */
-export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
+export function StatsPage({ isLoggedIn, view, hiddenIds, onAddClick }: StatsPageProps) {
   const [stats, setStats] = useState<CollectionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -693,10 +740,11 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
   }, []);
 
   // Again each time the Collection has loaded, or failed to, since that follows every change to a Game.
+  // A removal and its Undo change only hiddenIds.
   useEffect(() => {
     if (!isLoggedIn) return;
     let stale = false;
-    vaulted.games.stats().then(
+    vaulted.games.stats({ exclude: hiddenIds }).then(
       (loaded) => {
         if (stale) return;
         setStats(loaded);
@@ -707,7 +755,7 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
     return () => {
       stale = true;
     };
-  }, [isLoggedIn, attempt, view.games, view.error]);
+  }, [isLoggedIn, attempt, view.games, view.error, hiddenIds]);
 
   const retry = () => {
     setStats(null);

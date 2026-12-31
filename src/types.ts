@@ -109,6 +109,15 @@ export interface DecadeCount {
   count: number;
 }
 
+/** A Backlog Game, and since when it has been in the Collection. */
+export interface WaitingGame {
+  igdbId: number;
+  title: string;
+  coverUrl: string | null;
+  /** Null for a Game saved long ago without one. */
+  addedAt: string | null;
+}
+
 export interface CollectionStats {
   totalGames: number;
   byStatus: Record<GameStatus, number>;
@@ -135,6 +144,8 @@ export interface CollectionStats {
   byDecade: DecadeCount[];
   /** Games with no release year, which no decade counts. */
   noReleaseYearCount: number;
+  /** Up to three Backlog Games, earliest added first. */
+  waitingLongest: WaitingGame[];
 }
 
 /** What every player has made of one Catalog title. Totals only: it must never say, or let anyone work out, who. */
