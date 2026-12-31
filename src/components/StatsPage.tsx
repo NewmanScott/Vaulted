@@ -4,6 +4,7 @@ import type { BreakdownRow, CollectionStats, GameStatus, YearInReview } from "..
 import type { CollectionViewState } from "../lib/collectionView";
 import { formatRating } from "../lib/format";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
+import { getRatingColor } from "../lib/rating";
 import { cn } from "../lib/utils";
 import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
@@ -139,33 +140,133 @@ const MONTHS = [
   "December",
 ];
 
-/** A column for each month, with its count on top. */
+interface ColumnProps {
+  count: number;
+  max: number;
+  barClassName: string;
+  /** The bar's fill, when it isn't a theme color set by `barClassName`. */
+  barColor?: string;
+  /** What the column counts, shown under it. */
+  children: ReactNode;
+}
+
+/** A count on top of a column showing its share of `max`. Goes in a <dl>. */
+function Column({ count, max, barClassName, barColor, children }: ColumnProps) {
+  return (
+    <div className="flex min-w-0 flex-col-reverse text-center text-xs">
+      <dt className="mt-1.5 text-muted">{children}</dt>
+      <dd className="flex h-32 flex-col items-center justify-end border-b border-line">
+        <span className={count > 0 ? "font-semibold text-ink" : "text-muted"}>{count}</span>
+        <div
+          className={cn("mt-1 w-4 rounded-t-sm sm:w-6", barClassName)}
+          style={{ height: `${(count / max) * 6}rem`, backgroundColor: barColor }}
+          aria-hidden
+        />
+      </dd>
+    </div>
+  );
+}
+
+/** A column for each month. */
 function MonthColumns({ counts }: { counts: number[] }) {
   const max = Math.max(...counts);
   return (
     <dl className="grid grid-cols-12">
       {MONTHS.map((month, i) => (
-        <div key={month} className="flex min-w-0 flex-col-reverse text-center text-xs">
-          <dt className="mt-1.5 text-muted">
-            <span className="sr-only">{month}</span>
-            <span className="sm:hidden" aria-hidden>
-              {month[0]}
-            </span>
-            <span className="max-sm:hidden" aria-hidden>
-              {month.slice(0, 3)}
-            </span>
-          </dt>
-          <dd className="flex h-32 flex-col items-center justify-end border-b border-line">
-            <span className={counts[i] > 0 ? "font-semibold text-ink" : "text-muted"}>{counts[i]}</span>
-            <div
-              className="mt-1 w-4 rounded-t-sm bg-control sm:w-6"
-              style={{ height: `${(counts[i] / max) * 6}rem` }}
-              aria-hidden
-            />
-          </dd>
-        </div>
+        <Column key={month} count={counts[i]} max={max} barClassName="bg-control">
+          <span className="sr-only">{month}</span>
+          <span className="sm:hidden" aria-hidden>
+            {month[0]}
+          </span>
+          <span className="max-sm:hidden" aria-hidden>
+            {month.slice(0, 3)}
+          </span>
+        </Column>
       ))}
     </dl>
+  );
+}
+
+/** Below this, the columns would say little about how a player rates. */
+const MIN_RATINGS_FOR_COLUMNS = 5;
+
+/** How many Games have each Rating, and the highest- and lowest-rated. */
+function YourRatings({ stats }: { stats: CollectionStats }) {
+  const { byRating, ratedCount, unratedCount, averageRating, topRated, bottomRated } = stats;
+  const max = Math.max(...byRating);
+  return (
+    <section aria-labelledby="your-ratings" className="space-y-6 border-t border-line pt-8">
+      <h3 id="your-ratings" className="text-base font-semibold text-ink">
+        Your Ratings
+      </h3>
+      <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
+        <div className="min-w-0">
+          {ratedCount < MIN_RATINGS_FOR_COLUMNS ? (
+            <>
+              <p className="text-sm font-semibold text-ink">Not enough Ratings to show yet</p>
+              <p className="mt-1 text-sm text-muted">
+                Rate at least {MIN_RATINGS_FOR_COLUMNS} Games to see how your Ratings are spread. You've rated {ratedCount}{" "}
+                so far.
+              </p>
+            </>
+          ) : (
+            <>
+              <p className="mb-3 text-xs text-muted">
+                {formatAverage(averageRating)} on average, from {ratedCount} rated Games
+              </p>
+              <dl className="grid grid-cols-11">
+                {byRating.map((count, rating) => (
+                  <Column
+                    key={rating}
+                    count={count}
+                    max={max}
+                    barClassName="ring-1 ring-inset ring-edge"
+                    barColor={getRatingColor(rating)}
+                  >
+                    <span className="sr-only">Rating </span>
+                    <span
+                      className="mx-0.5 block rounded-sm py-0.5 font-semibold text-ink"
+                      style={{ backgroundColor: getRatingColor(rating) }}
+                    >
+                      {rating}
+                    </span>
+                  </Column>
+                ))}
+              </dl>
+            </>
+          )}
+          {unratedCount > 0 && (
+            <p className="mt-4 text-xs text-muted">
+              {unratedCount === 1
+                ? "1 Game is not rated, so it isn't counted."
+                : `${unratedCount} Games are not rated, so they aren't counted.`}
+            </p>
+          )}
+        </div>
+        {(topRated || bottomRated) && (
+          <dl className="min-w-0 self-start divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
+            {(
+              [
+                ["Top Rated", topRated],
+                ["Bottom Rated", bottomRated],
+              ] as const
+            ).map(([label, game]) =>
+              game ? (
+                <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
+                  <dt className={cn(statLabelClass, "shrink-0")}>{label}</dt>
+                  <dd className="flex min-w-0 items-baseline gap-3">
+                    <p className="truncate text-sm font-semibold text-ink" title={game.title}>
+                      {game.title}
+                    </p>
+                    <p className="shrink-0 text-xs text-muted">{formatRating(game.rating)}</p>
+                  </dd>
+                </div>
+              ) : null,
+            )}
+          </dl>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -390,42 +491,18 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
             <StatTile label="Rated">{stats.ratedCount}</StatTile>
             <StatTile label="With Notes">{stats.withNotesCount}</StatTile>
           </dl>
-          <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
-            <div>
-              <h3 className="mb-3 text-xs font-medium text-muted">By Status</h3>
-              <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
-            </div>
-            {(stats.topRated || stats.bottomRated) && (
-              <dl className="min-w-0 self-start divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
-                {(
-                  [
-                    ["Top Rated", stats.topRated],
-                    ["Bottom Rated", stats.bottomRated],
-                  ] as const
-                ).map(([label, game]) =>
-                  game ? (
-                    <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className={cn(statLabelClass, "shrink-0")}>{label}</dt>
-                      <dd className="flex min-w-0 items-baseline gap-3">
-                        <p className="truncate text-sm font-semibold text-ink" title={game.title}>
-                          {game.title}
-                        </p>
-                        <p className="shrink-0 text-xs text-muted">{game.rating} / 10</p>
-                      </dd>
-                    </div>
-                  ) : null,
-                )}
-              </dl>
-            )}
-            {/* Its own row, so the tables stay side by side when no Game is rated. */}
-            <div className="grid gap-8 lg:col-span-2 lg:grid-cols-2 lg:gap-x-10">
-              <Breakdown name="Platform" rows={stats.byPlatform} />
-              <Breakdown
-                name="Genre"
-                rows={stats.byGenre}
-                note="A Game with several Genres counts once in each, so these can add up to more than your total."
-              />
-            </div>
+          <div>
+            <h3 className="mb-3 text-xs font-medium text-muted">By Status</h3>
+            <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
+          </div>
+          <YourRatings stats={stats} />
+          <div className="grid gap-8 border-t border-line pt-8 lg:grid-cols-2 lg:gap-x-10">
+            <Breakdown name="Platform" rows={stats.byPlatform} />
+            <Breakdown
+              name="Genre"
+              rows={stats.byGenre}
+              note="A Game with several Genres counts once in each, so these can add up to more than your total."
+            />
           </div>
           <YourYear view={view} />
         </article>

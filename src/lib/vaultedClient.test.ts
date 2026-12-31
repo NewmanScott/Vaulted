@@ -359,6 +359,7 @@ describe("Stats", () => {
     ratedCount: 1,
     unratedCount: 1,
     averageRating: 8,
+    byRating: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
     topRated: { title: "Outer Wilds", rating: 8 },
     bottomRated: { title: "Outer Wilds", rating: 8 },
     withNotesCount: 0,
@@ -387,6 +388,8 @@ describe("Stats", () => {
   });
 
   it.each([
+    ["has no counts by Rating", { ...stats, byRating: undefined }],
+    ["has too few counts by Rating", { ...stats, byRating: [0, 1] }],
     ["has no Platform breakdown", { ...stats, byPlatform: undefined }],
     ["has no Genre breakdown", { ...stats, byGenre: undefined }],
     ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", averageRating: null }] }],

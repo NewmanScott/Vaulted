@@ -96,6 +96,8 @@ export interface CollectionStats {
   ratedCount: number;
   unratedCount: number;
   averageRating: number | null;
+  /** How many Games have each Rating, from 0 to 10. */
+  byRating: number[];
   topRated: { title: string; rating: number } | null;
   bottomRated: { title: string; rating: number } | null;
   withNotesCount: number;

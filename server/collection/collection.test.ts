@@ -142,6 +142,7 @@ describe("stats (characterisation)", () => {
       ratedCount: 0,
       unratedCount: 0,
       averageRating: null,
+      byRating: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       topRated: null,
       bottomRated: null,
       withNotesCount: 0,
@@ -165,6 +166,7 @@ describe("stats (characterisation)", () => {
       ratedCount: 2,
       unratedCount: 2,
       averageRating: 6.5,
+      byRating: [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
       topRated: { title: "Alpha", rating: 8 },
       bottomRated: { title: "Bravo", rating: 5 },
       withNotesCount: 1,
@@ -187,11 +189,43 @@ describe("stats (characterisation)", () => {
       ratedCount: 3,
       unratedCount: 0,
       averageRating: 7.7,
+      byRating: [0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0],
       topRated: { title: "Yankee", rating: 8 },
       bottomRated: { title: "Xray", rating: 7 },
       withNotesCount: 0,
       byPlatform: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
       byGenre: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
+    });
+  });
+
+  it("counts a Rating of 0 as a Rating, and leaves out Games that are not rated", async () => {
+    const userId = newUserId();
+    await addGame(userId, 1, "Alpha", "playing", { rating: 0 });
+    await addGame(userId, 2, "Bravo", "playing", { rating: 0 });
+    await addGame(userId, 3, "Charlie", "playing", { rating: 10 });
+    await addGame(userId, 4, "Delta", "playing");
+    await addGame(newUserId(), 1, "Alpha", "playing", { rating: 4 });
+
+    expect(await collectionFor(userId).stats()).toMatchObject({
+      byRating: [2, 0, 0, 0, 0, 0, 0, 0, 0, 0, 1],
+      ratedCount: 3,
+      unratedCount: 1,
+      averageRating: 3.3,
+      bottomRated: { title: "Alpha", rating: 0 },
+    });
+  });
+});
+
+describe("Stats by Rating", () => {
+  it("counts a fraction saved before Ratings had to be whole at the nearest Rating", async () => {
+    const userId = newUserId();
+    const game = await addGame(userId, 1, "Alpha", "playing");
+    await GameModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(game._id)) }, { $set: { rating: 7.6 } });
+
+    expect(await collectionFor(userId).stats()).toMatchObject({
+      byRating: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+      ratedCount: 1,
+      averageRating: 7.6,
     });
   });
 });
