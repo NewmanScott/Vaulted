@@ -29,7 +29,7 @@ export function formatAverage(value: number | null | undefined): string {
 
 interface StatTileProps {
   label: string;
-  /** How to read the figure, if the label doesn't say. */
+  /** Goes under the figure: how to read it, or the Game it is about. */
   note?: ReactNode;
   children: ReactNode;
 }

@@ -361,6 +361,7 @@ async function countsByDecade(
     counts.set(decade, (counts.get(decade) ?? 0) + count);
   }
   const byDecade: DecadeCount[] = [];
+  // With no release years this runs from Infinity to -Infinity, so not at all.
   const newest = Math.max(...counts.keys());
   for (let decade = Math.min(...counts.keys()); decade <= newest; decade += 10) {
     byDecade.push({ decade, count: counts.get(decade) ?? 0 });
