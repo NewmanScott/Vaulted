@@ -1,4 +1,4 @@
-import { BreakdownRow, CollectionStats, GAME_STATUSES, MonthCounts, RATING_MAX } from "../types";
+import { BreakdownRow, CollectionStats, DecadeCount, GAME_STATUSES, MonthCounts, RATING_MAX } from "../types";
 
 function isBreakdown(value: unknown): value is BreakdownRow[] {
   return (
@@ -25,6 +25,15 @@ function isLastTwelveMonths(value: unknown): value is MonthCounts[] {
   );
 }
 
+function isDecades(value: unknown): value is DecadeCount[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (row: Partial<DecadeCount> | null) => typeof row?.decade === "number" && typeof row.count === "number"
+    )
+  );
+}
+
 export function isCollectionStats(value: unknown): value is CollectionStats {
   if (!value || typeof value !== "object") return false;
   const stats = value as Record<string, unknown>;
@@ -38,6 +47,7 @@ export function isCollectionStats(value: unknown): value is CollectionStats {
   if (!stats.byRating.every((count) => typeof count === "number")) return false;
   if (!isBreakdown(stats.byPlatform) || !isBreakdown(stats.byGenre)) return false;
   if (!isLastTwelveMonths(stats.byMonth) || typeof stats.undatedCount !== "number") return false;
+  if (!isDecades(stats.byDecade) || typeof stats.noReleaseYearCount !== "number") return false;
   if (!stats.byStatus || typeof stats.byStatus !== "object") return false;
 
   for (const status of GAME_STATUSES) {

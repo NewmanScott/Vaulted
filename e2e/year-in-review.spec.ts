@@ -46,6 +46,10 @@ test.describe("Year in review", () => {
     await expect(year.getByRole("option")).toHaveText(["2025", "2023"]);
     await expect(figure(page, "Finished")).toHaveText("2");
     await expect(figure(page, "Average time to finish")).toHaveText("2 days");
+    await expect(figure(page, "Only Game timed")).toHaveText("2 days");
+    await expect(figure(page, "Fastest")).toHaveCount(0);
+    await expect(figure(page, "Slowest")).toHaveCount(0);
+    await expect(section(page).getByRole("link", { name: "Stats Rated Alpha" })).toHaveCount(1);
     await expect(month(page, "January")).toHaveText("1");
     await expect(month(page, "June")).toHaveText("0");
     await expect(month(page, "December")).toHaveText("1");
@@ -74,6 +78,27 @@ test.describe("Year in review", () => {
     await expect(month(page, "December")).toHaveText("0");
     await expect(figure(page, "Average time to finish")).toHaveCount(0);
     await expect(section(page).getByRole("listitem")).toHaveCount(0);
+  });
+
+  test("links the fastest and slowest Game to their Title pages, at 375px", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("year_timed"));
+    await addGameWithStatus(page, "Stats Rated Alpha", "complete");
+    await addGameWithStatus(page, "Stats Rated Beta", "complete");
+    await setDates(page, "Stats Rated Alpha", "2025-03-01", "2025-03-02");
+    await setDates(page, "Stats Rated Beta", "2025-01-01", "2025-02-01");
+    await page.setViewportSize({ width: 375, height: 740 });
+    await openStats(page);
+
+    await expect(figure(page, "Fastest")).toHaveText("1 day");
+    await expect(figure(page, "Slowest")).toHaveText("31 days");
+    const slowest = section(page).getByRole("link", { name: "Stats Rated Beta" });
+    expect((await slowest.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    await expect(section(page).getByRole("link", { name: "Stats Rated Alpha" })).toHaveAttribute("href", "/titles/1007");
+    await slowest.click();
+    await expect(page.getByRole("heading", { level: 2, name: "Stats Rated Beta" })).toBeVisible();
+    expect(new URL(page.url()).pathname).toBe("/titles/1008");
   });
 
   test("explains what to do when no Game counts", async ({ page }) => {

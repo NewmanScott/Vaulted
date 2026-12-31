@@ -1,6 +1,6 @@
 import { useId, useRef, useState, useEffect, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import type { BreakdownRow, CollectionStats, GameStatus, MonthCounts, YearInReview } from "../types";
+import type { BreakdownRow, CollectionStats, GameStatus, MonthCounts, TimedGame, YearInReview } from "../types";
 import type { CollectionViewState } from "../lib/collectionView";
 import { formatRating } from "../lib/format";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
@@ -11,6 +11,7 @@ import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 import { BackToCollection, PageMessage } from "./PageParts";
 import { StatusDot } from "./StatusMenu";
+import { TitleLink } from "./TitleLink";
 
 interface StatsPageProps {
   isLoggedIn: boolean;
@@ -28,15 +29,15 @@ export function formatAverage(value: number | null | undefined): string {
 
 interface StatTileProps {
   label: string;
-  /** How to read the figure, if the label doesn't say. */
-  note?: string;
+  /** Goes under the figure: how to read it, or the Game it is about. */
+  note?: ReactNode;
   children: ReactNode;
 }
 
 /** One headline figure. Goes in a <dl>. */
 export function StatTile({ label, note, children }: StatTileProps) {
   return (
-    <div className="rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
+    <div className="min-w-0 rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
       <dt className={statLabelClass}>{label}</dt>
       <dd className="mt-1 text-xl font-semibold text-ink">{children}</dd>
       {note && <dd className="mt-1 text-xs text-muted">{note}</dd>}
@@ -289,6 +290,35 @@ function MonthColumns({ counts }: { counts: number[] }) {
   );
 }
 
+/** A column for each decade the player's Games were released in. */
+function ReleaseDecades({ stats: { byDecade, noReleaseYearCount } }: { stats: CollectionStats }) {
+  const max = Math.max(...byDecade.map(({ count }) => count));
+  return (
+    <div className="min-w-0">
+      <h4 className="mb-3 text-xs font-medium text-muted">By release decade</h4>
+      {byDecade.length > 0 && (
+        <dl className="grid" style={{ gridTemplateColumns: `repeat(${byDecade.length}, minmax(0, 4rem))` }}>
+          {byDecade.map(({ decade, count }) => (
+            <Column key={decade} count={count} max={max} barClassName="bg-control">
+              <span className="max-sm:sr-only">{decade}s</span>
+              <span className="sm:hidden" aria-hidden>
+                {String(decade).slice(2)}s
+              </span>
+            </Column>
+          ))}
+        </dl>
+      )}
+      {noReleaseYearCount > 0 && (
+        <p className={cn("text-xs text-muted", byDecade.length > 0 && "mt-4")}>
+          {noReleaseYearCount === 1
+            ? "1 Game has no release year, so it isn't counted."
+            : `${noReleaseYearCount} Games have no release year, so they aren't counted.`}
+        </p>
+      )}
+    </div>
+  );
+}
+
 /** Below this, the columns would say little about how a player rates. */
 const MIN_RATINGS_FOR_COLUMNS = 5;
 
@@ -384,6 +414,25 @@ function UndatedNote({ count }: { count: number }) {
   );
 }
 
+const formatDays = (days: number) => `${days} ${days === 1 ? "day" : "days"}`;
+
+/** How long one Game took, with a link to its title's page. Goes in a <dl>. */
+function TimedGameTile({ label, game }: { label: string; game: TimedGame }) {
+  return (
+    <StatTile
+      label={label}
+      note={
+        // 44px tall to tap, without making the tile that much taller.
+        <TitleLink igdbId={game.igdbId} title={game.title} className="-mb-3.5 -mt-2 block truncate leading-11 hover:underline">
+          {game.title}
+        </TitleLink>
+      }
+    >
+      {formatDays(game.days)}
+    </StatTile>
+  );
+}
+
 /** The player's Year in review. It loads by itself, so the rest of the page shows without it. */
 function YourYear({ view }: Pick<StatsPageProps, "view">) {
   const [review, setReview] = useState<YearInReview | null>(null);
@@ -459,13 +508,15 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
         <>
           {summary ? (
             <>
-              <dl className="grid grid-cols-2 gap-3">
+              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                 <StatTile label="Finished">{summary.total}</StatTile>
                 {summary.averageDays !== null && (
-                  <StatTile label="Average time to finish">
-                    {summary.averageDays} {summary.averageDays === 1 ? "day" : "days"}
-                  </StatTile>
+                  <StatTile label="Average time to finish">{formatDays(summary.averageDays)}</StatTile>
                 )}
+                {summary.fastest && (
+                  <TimedGameTile label={summary.slowest ? "Fastest" : "Only Game timed"} game={summary.fastest} />
+                )}
+                {summary.slowest && <TimedGameTile label="Slowest" game={summary.slowest} />}
               </dl>
               <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
                 <div>
@@ -740,6 +791,7 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
                 rows={stats.byGenre}
                 note="A Game with several Genres counts once in each, so these can add up to more than your total."
               />
+              <ReleaseDecades stats={stats} />
             </div>
           </section>
           <YourYear view={view} />
