@@ -8,6 +8,7 @@ function isBreakdown(value: unknown): value is BreakdownRow[] {
         (row?.id === null || typeof row?.id === "number") &&
         typeof row.name === "string" &&
         typeof row.count === "number" &&
+        typeof row.ratedCount === "number" &&
         (row.averageRating === null || typeof row.averageRating === "number")
     )
   );

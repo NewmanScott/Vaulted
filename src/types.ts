@@ -86,6 +86,8 @@ export interface BreakdownRow {
   id: number | null;
   name: string;
   count: number;
+  /** How many of them are rated. */
+  ratedCount: number;
   /** Null when none of them is rated. */
   averageRating: number | null;
 }

@@ -118,6 +118,58 @@ test.describe("Stats", () => {
     await expect(main(page).getByRole("button", { name: /^Show/ })).toHaveCount(0);
   });
 
+  test("orders Genres and Platforms by most Games or highest average Rating, those with few Ratings last", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_order"));
+    const pc = { id: 6, name: "PC" };
+    const nintendoSwitch = { id: 130, name: "Nintendo Switch" };
+    const games = (id: number, name: string, ratings: (number | undefined)[], platforms: object[] = []) =>
+      ratings.map((rating) => ({ genres: [{ id, name }], platforms, rating }));
+    await seed(page, [
+      ...games(10, "Racing", [9, 9, undefined, undefined, undefined], [pc]),
+      ...games(31, "Adventure", [5, 5, 5, undefined]),
+      ...games(9, "Puzzle", [9, 8, 9], [nintendoSwitch]),
+      ...games(14, "Sport", [0, 0, 0]),
+      ...games(33, "Arcade", [3]),
+      ...games(32, "Indie", [10]),
+      { rating: 10 },
+    ]);
+    await openStats(page);
+    const orderBy = (name: string) => main(page).getByRole("combobox", { name: `Order ${name}s by` });
+
+    const racing = ["Racing", "5", "9.0 / 10"];
+    const adventure = ["Adventure", "4", "5.0 / 10"];
+    const puzzle = ["Puzzle", "3", "8.7 / 10"];
+    const sport = ["Sport", "3", "0.0 / 10"];
+    const arcade = ["Arcade", "1", "3.0 / 10"];
+    const indie = ["Indie", "1", "10.0 / 10"];
+    const notSet = ["Not set", "1", "10.0 / 10"];
+    await expectRows(page, "Genre", [racing, adventure, puzzle, sport, arcade, notSet]);
+    const barWidth = (name: string) =>
+      breakdown(page, "Genre")
+        .getByRole("row", { name })
+        .locator("[aria-hidden] > div")
+        .evaluate((el) => el.getBoundingClientRect().width);
+    expect((await barWidth("Adventure")) / (await barWidth("Racing"))).toBeCloseTo(4 / 5, 1);
+    await expect(breakdown(page, "Genre").getByText("0.0 / 10", { exact: true })).toHaveCSS("background-color", "rgb(127, 29, 29)");
+
+    await orderBy("Genre").selectOption("Highest average Rating");
+    await expectRows(page, "Genre", [puzzle, adventure, sport, indie, racing, notSet]);
+    await expect(breakdown(page, "Genre")).toHaveAccessibleDescription(/fewer than 3 rated Games come last/);
+    await main(page).getByRole("button", { name: "Show all 6 Genres" }).click();
+    await expectRows(page, "Genre", [puzzle, adventure, sport, indie, racing, arcade, notSet]);
+
+    const onPc = ["PC", "5", "9.0 / 10"];
+    const onSwitch = ["Nintendo Switch", "3", "8.7 / 10"];
+    const noPlatform = ["Not set", "10", "4.2 / 10"];
+    await expectRows(page, "Platform", [onPc, onSwitch, noPlatform]);
+    await orderBy("Platform").selectOption("Highest average Rating");
+    await expectRows(page, "Platform", [onSwitch, onPc, noPlatform]);
+
+    await orderBy("Genre").selectOption("Most Games");
+    await expectRows(page, "Genre", [racing, adventure, puzzle, sport, arcade, indie, notSet]);
+  });
+
   test("shows the top five Genres and the rest on request, by keyboard at 375px", async ({ page }) => {
     await page.setViewportSize({ width: 375, height: 740 });
     await page.goto("/");
@@ -138,6 +190,8 @@ test.describe("Stats", () => {
 
     const showAll = main(page).getByRole("button", { name: "Show all 7 Genres" });
     await main(page).getByRole("link", { name: "Back to Collection" }).focus();
+    await page.keyboard.press("Tab");
+    await expect(main(page).getByRole("combobox", { name: "Order Genres by" })).toBeFocused();
     await page.keyboard.press("Tab");
     await expect(showAll).toBeFocused();
     await page.keyboard.press("Enter");

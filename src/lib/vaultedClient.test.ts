@@ -366,10 +366,10 @@ describe("Stats", () => {
     bottomRated: { title: "Outer Wilds", rating: 8 },
     withNotesCount: 0,
     byPlatform: [
-      { id: 130, name: "Nintendo Switch", count: 1, averageRating: 8 },
-      { id: null, name: "Not set", count: 1, averageRating: null },
+      { id: 130, name: "Nintendo Switch", count: 1, ratedCount: 1, averageRating: 8 },
+      { id: null, name: "Not set", count: 1, ratedCount: 0, averageRating: null },
     ],
-    byGenre: [{ id: null, name: "Not set", count: 2, averageRating: 8 }],
+    byGenre: [{ id: null, name: "Not set", count: 2, ratedCount: 1, averageRating: 8 }],
     byMonth: Array.from({ length: 12 }, (_, i) => ({ month: `2025-${String(i + 1).padStart(2, "0")}`, added: i, finished: 0 })),
     undatedCount: 1,
   };
@@ -400,8 +400,9 @@ describe("Stats", () => {
     ["has too few counts by month", { ...stats, byMonth: stats.byMonth.slice(1) }],
     ["has a month without a count", { ...stats, byMonth: stats.byMonth.map(({ month }) => ({ month, added: 1 })) }],
     ["has no count of undated Games", { ...stats, undatedCount: undefined }],
-    ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", averageRating: null }] }],
-    ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1 }] }],
+    ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", ratedCount: 0, averageRating: null }] }],
+    ["has a row without a count of Ratings", { ...stats, byGenre: [{ id: 9, name: "Puzzle", count: 1, averageRating: null }] }],
+    ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1, ratedCount: 0 }] }],
   ])("says the stats service is missing when the answer %s", async (_, answer) => {
     const { client } = clientAnswering(() => json(200, answer));
 
