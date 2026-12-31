@@ -1,16 +1,17 @@
-import { VaultedClientError } from "../lib/vaultedClient";
 import { useId, useState, useEffect, type ReactNode } from "react";
+import { Plus } from "lucide-react";
 import type { BreakdownRow, CollectionStats, GameStatus } from "../types";
+import type { CollectionViewState } from "../lib/collectionView";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
-import { secondaryButtonClass } from "./controlStyles";
-import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
+import { vaulted, VaultedClientError } from "../lib/vaultedClient";
+import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { BackToCollection, PageMessage } from "./PageParts";
 
-interface StatsModalProps {
-  isOpen: boolean;
-  onClose: () => void;
-  /** Rejects with a user-facing message when Stats can't be loaded. */
-  onLoad: () => Promise<CollectionStats>;
+interface StatsPageProps {
+  isLoggedIn: boolean;
+  view: Pick<CollectionViewState, "games" | "error">;
+  onAddClick: () => void;
   onYearInReviewClick: () => void;
 }
 
@@ -121,57 +122,112 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
   );
 }
 
-export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: StatsModalProps) {
+/** The page that sums up the player's Collection. */
+export function StatsPage({ isLoggedIn, view, onAddClick, onYearInReviewClick }: StatsPageProps) {
   const [stats, setStats] = useState<CollectionStats | null>(null);
-  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
   useEffect(() => {
-    if (!isOpen) {
-      setStats(null);
-      setError(null);
-      return;
-    }
+    document.title = "Stats · Vaulted";
+    return () => {
+      document.title = "Vaulted";
+    };
+  }, []);
 
-    setLoading(true);
-    setError(null);
+  // Again each time the Collection has loaded, or failed to, since that follows every change to a Game.
+  useEffect(() => {
+    if (!isLoggedIn) return;
+    let stale = false;
+    vaulted.games.stats().then(
+      (loaded) => {
+        if (stale) return;
+        setStats(loaded);
+        setError(null);
+      },
+      (err) => !stale && setError(err instanceof VaultedClientError ? err.message : "Your Stats couldn't be loaded. Try again.")
+    );
+    return () => {
+      stale = true;
+    };
+  }, [isLoggedIn, attempt, view.games, view.error]);
+
+  const retry = () => {
     setStats(null);
-    onLoad()
-      .then(setStats)
-      .catch((err) => {
-        setError(err instanceof VaultedClientError ? err.message : "Your stats couldn't be loaded. Try again.");
-      })
-      .finally(() => setLoading(false));
-  }, [isOpen, onLoad]);
+    setError(null);
+    setAttempt((n) => n + 1);
+    // The button goes away, and focus with it.
+    document.querySelector<HTMLElement>("main")?.focus();
+  };
+
+  // Adding the first Game takes the empty page's button away, and focus with it, so focus moves to the page.
+  const isEmpty = stats?.totalGames === 0;
+  useEffect(() => {
+    if (!isEmpty) return;
+    return () => {
+      if (document.activeElement === document.body) {
+        document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+      }
+    };
+  }, [isEmpty]);
+
+  const loading = isLoggedIn && !stats && !error;
 
   return (
-    <Modal isOpen={isOpen} onClose={onClose} className="max-w-lg">
-      <ModalHeader onClose={onClose}>Stats</ModalHeader>
-      <ModalBody>
-        {loading ? (
-          <ModalLoading>Loading stats</ModalLoading>
-        ) : error ? (
-          <FormError>{error}</FormError>
-        ) : stats ? (
-          <div className="space-y-7">
-            <dl className="grid grid-cols-2 gap-3">
-              <StatTile label="Total Games">{stats.totalGames}</StatTile>
-              <StatTile label="Average Rating">{formatAverage(stats.averageRating)}</StatTile>
-              <StatTile label="Rated">{stats.ratedCount}</StatTile>
-              <StatTile label="With Notes">{stats.withNotesCount}</StatTile>
-            </dl>
+    <>
+      <BackToCollection />
+      <p role="status" className="sr-only">
+        {loading && "Loading Stats…"}
+      </p>
+
+      {!isLoggedIn ? (
+        <PageMessage title="Log in to see your Stats" hint="They open as soon as you log in." />
+      ) : error ? (
+        <PageMessage role="alert" title="Your Stats couldn't be loaded" hint={error}>
+          <button type="button" onClick={retry} className={cn(secondaryButtonClass, "mt-6")}>
+            Try again
+          </button>
+        </PageMessage>
+      ) : !stats ? (
+        <div className="animate-pulse space-y-8" aria-hidden>
+          <div className="h-11 w-24 rounded-lg bg-surface" />
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            {Array.from({ length: 4 }, (_, i) => (
+              <div key={i} className="h-20 rounded-lg bg-surface" />
+            ))}
+          </div>
+          <div className="h-40 rounded-lg bg-surface" />
+        </div>
+      ) : isEmpty ? (
+        <PageMessage title="No Stats yet" hint="They sum up the Games in your Collection, so add one to start.">
+          <button type="button" onClick={onAddClick} className={cn(primaryButtonClass, "mt-6")}>
+            <Plus className="size-4" strokeWidth={2.75} aria-hidden />
+            Add your first Game
+          </button>
+        </PageMessage>
+      ) : (
+        <article aria-labelledby="stats" className="space-y-8 pb-12">
+          <div className="flex items-center justify-between gap-4">
+            <h2 id="stats" className="text-xl font-semibold text-ink">
+              Stats
+            </h2>
+            <button type="button" onClick={onYearInReviewClick} className={secondaryButtonClass}>
+              Year in review
+            </button>
+          </div>
+          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <StatTile label="Total Games">{stats.totalGames}</StatTile>
+            <StatTile label="Average Rating">{formatAverage(stats.averageRating)}</StatTile>
+            <StatTile label="Rated">{stats.ratedCount}</StatTile>
+            <StatTile label="With Notes">{stats.withNotesCount}</StatTile>
+          </dl>
+          <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
             <div>
-              <p className="mb-3 text-xs font-medium text-muted">By Status</p>
+              <h3 className="mb-3 text-xs font-medium text-muted">By Status</h3>
               <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
             </div>
-            <Breakdown name="Platform" rows={stats.byPlatform} />
-            <Breakdown
-              name="Genre"
-              rows={stats.byGenre}
-              note="A Game with several Genres counts once in each, so these can add up to more than your total."
-            />
             {(stats.topRated || stats.bottomRated) && (
-              <dl className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
+              <dl className="min-w-0 self-start divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
                 {(
                   [
                     ["Top Rated", stats.topRated],
@@ -180,7 +236,7 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                 ).map(([label, game]) =>
                   game ? (
                     <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
-                      <dt className={statLabelClass}>{label}</dt>
+                      <dt className={cn(statLabelClass, "shrink-0")}>{label}</dt>
                       <dd className="flex min-w-0 items-baseline gap-3">
                         <p className="truncate text-sm font-semibold text-ink" title={game.title}>
                           {game.title}
@@ -192,16 +248,18 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
                 )}
               </dl>
             )}
+            {/* Its own row, so the tables stay side by side when no Game is rated. */}
+            <div className="grid gap-8 lg:col-span-2 lg:grid-cols-2 lg:gap-x-10">
+              <Breakdown name="Platform" rows={stats.byPlatform} />
+              <Breakdown
+                name="Genre"
+                rows={stats.byGenre}
+                note="A Game with several Genres counts once in each, so these can add up to more than your total."
+              />
+            </div>
           </div>
-        ) : null}
-      </ModalBody>
-      {stats && (
-        <ModalFooter>
-          <button type="button" onClick={onYearInReviewClick} className={secondaryButtonClass}>
-            Year in review
-          </button>
-        </ModalFooter>
+        </article>
       )}
-    </Modal>
+    </>
   );
 }

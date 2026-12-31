@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, editGame, openStatsModal, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, editGame, openStats, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Year in review" });
 const figure = (page: Page, label: string) =>
@@ -20,8 +20,8 @@ async function setDates(page: Page, title: string, startedOn: string, finishedOn
 }
 
 async function openYearInReview(page: Page) {
-  await openStatsModal(page);
-  await page.getByRole("dialog", { name: "Stats" }).getByRole("button", { name: "Year in review" }).click();
+  await openStats(page);
+  await page.locator("main").getByRole("button", { name: "Year in review" }).click();
   await expect(dialog(page)).toBeVisible();
   await expect(dialog(page).getByText("Loading your years")).toBeHidden();
 }
@@ -74,12 +74,13 @@ test.describe("Year in review", () => {
 
     await page.keyboard.press("Escape");
     await expect(dialog(page)).toBeHidden();
-    await expect(page.getByRole("banner").getByRole("button", { name: "Stats", exact: true })).toBeFocused();
+    await expect(page.locator("main").getByRole("button", { name: "Year in review" })).toBeFocused();
   });
 
   test("explains what to do when no Game counts", async ({ page }) => {
     await page.goto("/");
     await registerAccount(page, uniqueUsername("year_empty"));
+    await addGameWithStatus(page, "Stats Playing Game", "playing");
     await openYearInReview(page);
     await expect(dialog(page).getByText("No finished Games to show yet")).toBeVisible();
     await expect(dialog(page).getByRole("combobox")).toHaveCount(0);

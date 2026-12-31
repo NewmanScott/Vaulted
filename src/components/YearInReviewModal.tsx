@@ -4,7 +4,7 @@ import { VaultedClientError } from "../lib/vaultedClient";
 import type { YearInReview } from "../types";
 import { FormError, Modal, ModalBody, ModalEmpty, ModalHeader, ModalLoading } from "./Modal";
 import { NavSelect } from "./NavSelect";
-import { CountRow, StatTile } from "./StatsModal";
+import { CountRow, StatTile } from "./StatsPage";
 
 interface YearInReviewModalProps {
   isOpen: boolean;

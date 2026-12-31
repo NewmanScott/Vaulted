@@ -229,9 +229,10 @@ test.describe("Platform and Genre filters", () => {
         expect(box.height).toBeGreaterThanOrEqual(44);
         await control.click({ trial: true });
       };
-      for (const name of ["Recommend a Game", "Stats", `Account: ${username}`, "Add Game", "Suggest a Game"]) {
+      for (const name of ["Recommend a Game", `Account: ${username}`, "Add Game", "Suggest a Game"]) {
         await reachable(page.getByRole("button", { name, exact: true }));
       }
+      await reachable(page.getByRole("link", { name: "Stats", exact: true }));
       for (const name of ["All Games", "Playing", "Complete", "Backlog", "Dropped"]) await reachable(statusTab(page, name));
       await reachable(page.locator("input[data-collection-search]:visible"));
 

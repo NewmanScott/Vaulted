@@ -31,7 +31,7 @@ import {
 } from "./controlStyles";
 import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLeavePrompt } from "./Modal";
 import { NavSelect } from "./NavSelect";
-import { StatTile } from "./StatsModal";
+import { StatTile } from "./StatsPage";
 
 interface ImportModalProps {
   onClose: () => void;

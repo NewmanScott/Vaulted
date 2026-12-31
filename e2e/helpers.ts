@@ -105,29 +105,24 @@ const STATUS_LABELS: Record<GameStatus, string> = {
   dropped: "Dropped",
 };
 
-export function statsModal(page: Page) {
-  return page
-    .locator("div.fixed.inset-0")
-    .filter({ has: page.getByRole("heading", { name: "Stats", exact: true }) });
-}
-
-export async function openStatsModal(page: Page, _username?: string): Promise<CollectionStats> {
+export async function openStats(page: Page): Promise<CollectionStats> {
   const [response] = await Promise.all([
     page.waitForResponse(
       (res) => res.url().includes("/api/games/stats") && res.request().method() === "GET"
     ),
-    page.getByRole("banner").getByRole("button", { name: "Stats", exact: true }).click(),
+    page.getByRole("banner").getByRole("link", { name: "Stats", exact: true }).click(),
   ]);
 
   expect(response.ok(), await response.text()).toBeTruthy();
-  await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeVisible();
-  await expect(page.getByText("Loading stats")).toBeHidden({ timeout: 10_000 });
+  await expect(page).toHaveTitle("Stats · Vaulted");
+  await expect(page.getByText("Loading Stats…")).toBeHidden({ timeout: 10_000 });
 
   return response.json() as Promise<CollectionStats>;
 }
 
 function statTerm(page: Page, label: string) {
-  return statsModal(page)
+  return page
+    .locator("main")
     .locator("dt")
     .filter({ hasText: new RegExp(`^${label}$`) });
 }

@@ -2,12 +2,17 @@ import { test, expect, type Page } from "@playwright/test";
 import {
   addGameWithStatus,
   editGame,
+  expectAddedInPalette,
   expectStatsShape,
-  openStatsModal,
+  finishAddingGames,
+  loginAccount,
+  openUserMenu,
+  openStats,
   registerAccount,
+  seedGames,
   statCardValue,
-  statsModal,
   statusBreakdownCount,
+  statusTab,
   uniqueUsername,
 } from "./helpers";
 
@@ -28,8 +33,14 @@ async function seed(page: Page, games: { platforms?: object[]; genres?: object[]
   }
 }
 
+const statsLink = (page: Page) => page.getByRole("banner").getByRole("link", { name: "Stats", exact: true });
+const path = (page: Page) => {
+  const { pathname, search } = new URL(page.url());
+  return pathname + search;
+};
+
 function breakdown(page: Page, name: "Platform" | "Genre") {
-  return statsModal(page).getByRole("table", { name: `By ${name}` });
+  return page.locator("main").getByRole("table", { name: `By ${name}` });
 }
 
 /** Each row of a breakdown as [name, count, average]. */
@@ -45,13 +56,13 @@ async function expectRows(page: Page, name: "Platform" | "Genre", rows: string[]
 
 test.describe("Stats", () => {
   test.describe.configure({ timeout: 60_000 });
-  test("shows zero state for an empty collection", async ({ page }) => {
+  test("an empty Collection offers to add a Game, then counts it", async ({ page }) => {
     const username = uniqueUsername("stats_empty");
 
     await page.goto("/");
     await registerAccount(page, username);
 
-    const apiStats = await openStatsModal(page, username);
+    const apiStats = await openStats(page);
     expectStatsShape(apiStats);
 
     expect(apiStats.totalGames).toBe(0);
@@ -61,15 +72,18 @@ test.describe("Stats", () => {
     expect(apiStats.topRated).toBeNull();
     expect(apiStats.bottomRated).toBeNull();
 
-    await expect(statCardValue(page, "Total Games")).toHaveText("0");
-    await expect(statCardValue(page, "Average Rating")).toHaveText("—");
-    await expect(statCardValue(page, "Rated")).toHaveText("0");
-    await expect(statCardValue(page, "With Notes")).toHaveText("0");
-    await expect(statusBreakdownCount(page, "Playing")).toHaveText("0");
-    await expect(statusBreakdownCount(page, "Complete")).toHaveText("0");
-    await expect(statusBreakdownCount(page, "Backlog")).toHaveText("0");
-    await expect(statusBreakdownCount(page, "Dropped")).toHaveText("0");
-    await expect(statsModal(page).getByRole("table")).toHaveCount(0);
+    const main = page.locator("main");
+    await expect(main.getByRole("heading", { name: "No Stats yet" })).toBeVisible();
+    await expect(main.getByRole("term")).toHaveCount(0);
+
+    await main.getByRole("button", { name: "Add your first Game" }).click();
+    await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Stats Playing Game");
+    await page.getByRole("button", { name: "Add Stats Playing Game to collection" }).click();
+    await expectAddedInPalette(page, "Stats Playing Game");
+    await finishAddingGames(page);
+    await expect(statCardValue(page, "Total Games")).toHaveText("1");
+    await expect(main).toBeFocused();
+    expect(new URL(page.url()).pathname).toBe("/stats");
   });
 
   test("breaks Games down by Platform and Genre, with Rating averages and Not set", async ({ page }) => {
@@ -88,7 +102,7 @@ test.describe("Stats", () => {
       {},
     ]);
 
-    await openStatsModal(page);
+    await openStats(page);
 
     await expectRows(page, "Platform", [
       ["PC (Microsoft Windows)", "3", "3.5 / 10"],
@@ -101,7 +115,7 @@ test.describe("Stats", () => {
       ["Not set", "3", "9.0 / 10"],
     ]);
     await expect(breakdown(page, "Genre")).toHaveAccessibleDescription(/several Genres counts once in each/);
-    await expect(statsModal(page).getByRole("button", { name: /^Show/ })).toHaveCount(0);
+    await expect(page.locator("main").getByRole("button", { name: /^Show/ })).toHaveCount(0);
   });
 
   test("shows the top five Genres and the rest on request, by keyboard at 375px", async ({ page }) => {
@@ -115,15 +129,15 @@ test.describe("Stats", () => {
       rating: 10,
     }));
     await seed(page, [...games, {}]);
-    await openStatsModal(page);
+    await openStats(page);
 
     const row = (n: number) => [genre(n).name, String(8 - n), "10.0 / 10"];
     const top = [1, 2, 3, 4, 5].map(row);
     const notSet = ["Not set", "1", ""];
     await expectRows(page, "Genre", [...top, notSet]);
 
-    const showAll = statsModal(page).getByRole("button", { name: "Show all 7 Genres" });
-    await page.keyboard.press("Tab");
+    const showAll = page.locator("main").getByRole("button", { name: "Show all 7 Genres" });
+    await page.locator("main").getByRole("button", { name: "Year in review" }).focus();
     await page.keyboard.press("Tab");
     await expect(showAll).toBeFocused();
     await page.keyboard.press("Enter");
@@ -132,15 +146,10 @@ test.describe("Stats", () => {
     const box = (await breakdown(page, "Genre").boundingBox())!;
     expect(box.x).toBeGreaterThanOrEqual(0);
     expect(box.x + box.width).toBeLessThanOrEqual(375);
-    const overflows = await breakdown(page, "Genre").evaluate((el) => {
-      const scroller = el.closest(".overflow-y-auto")!;
-      return scroller.scrollWidth > scroller.clientWidth;
-    });
-    expect(overflows).toBe(false);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 
-    const showFewer = statsModal(page).getByRole("button", { name: "Show fewer Genres" });
+    const showFewer = page.locator("main").getByRole("button", { name: "Show fewer Genres" });
     await expect(showFewer).toBeFocused();
-    // Not boundingBox, which the opening scale animation shrinks.
     expect(await showFewer.evaluate((el) => (el as HTMLElement).offsetHeight)).toBeGreaterThanOrEqual(44);
     await page.keyboard.press("Enter");
     await expectRows(page, "Genre", [...top, notSet]);
@@ -157,7 +166,7 @@ test.describe("Stats", () => {
     await addGameWithStatus(page, "Stats Backlog Game", "backlog");
     await addGameWithStatus(page, "Stats Dropped Game", "dropped");
 
-    const apiStats = await openStatsModal(page, username);
+    const apiStats = await openStats(page);
     expectStatsShape(apiStats);
 
     expect(apiStats.totalGames).toBe(4);
@@ -185,7 +194,7 @@ test.describe("Stats", () => {
     await editGame(page, "Stats Rated Alpha", { rating: 8 });
     await editGame(page, "Stats Rated Beta", { rating: 6 });
 
-    const apiStats = await openStatsModal(page, username);
+    const apiStats = await openStats(page);
     expectStatsShape(apiStats);
 
     expect(apiStats.totalGames).toBe(2);
@@ -198,12 +207,12 @@ test.describe("Stats", () => {
     await expect(statCardValue(page, "Total Games")).toHaveText("2");
     await expect(statCardValue(page, "Rated")).toHaveText("2");
     await expect(statCardValue(page, "Average Rating")).toHaveText("7.0 / 10");
-    await expect(statsModal(page).getByText("Top Rated", { exact: true })).toBeVisible();
-    await expect(statsModal(page).getByText("Bottom Rated", { exact: true })).toBeVisible();
-    await expect(statsModal(page).getByText("Stats Rated Alpha")).toBeVisible();
-    await expect(statsModal(page).getByText("Stats Rated Beta")).toBeVisible();
-    await expect(statsModal(page).getByText("8 / 10")).toBeVisible();
-    await expect(statsModal(page).getByText("6 / 10")).toBeVisible();
+    await expect(page.locator("main").getByText("Top Rated", { exact: true })).toBeVisible();
+    await expect(page.locator("main").getByText("Bottom Rated", { exact: true })).toBeVisible();
+    await expect(page.locator("main").getByText("Stats Rated Alpha")).toBeVisible();
+    await expect(page.locator("main").getByText("Stats Rated Beta")).toBeVisible();
+    await expect(page.locator("main").getByText("8 / 10")).toBeVisible();
+    await expect(page.locator("main").getByText("6 / 10")).toBeVisible();
   });
 
   test("shows bottom rated when only one game is rated", async ({ page }) => {
@@ -215,15 +224,15 @@ test.describe("Stats", () => {
     await addGameWithStatus(page, "Vault Bottom Pick", "playing");
     await editGame(page, "Vault Bottom Pick", { rating: 4 });
 
-    const apiStats = await openStatsModal(page, username);
+    const apiStats = await openStats(page);
     expectStatsShape(apiStats);
 
     expect(apiStats.ratedCount).toBe(1);
     expect(apiStats.topRated).toEqual({ title: "Vault Bottom Pick", rating: 4 });
     expect(apiStats.bottomRated).toEqual({ title: "Vault Bottom Pick", rating: 4 });
 
-    await expect(statsModal(page).getByText("Bottom Rated", { exact: true })).toBeVisible();
-    const bottomCard = statsModal(page)
+    await expect(page.locator("main").getByText("Bottom Rated", { exact: true })).toBeVisible();
+    const bottomCard = page.locator("main")
       .getByText("Bottom Rated", { exact: true })
       .locator("xpath=following-sibling::dd[1]");
     await expect(bottomCard.getByText("Vault Bottom Pick")).toBeVisible();
@@ -242,7 +251,7 @@ test.describe("Stats", () => {
     await editGame(page, "Stats Notes One", { notes: "Great combat system" });
     await editGame(page, "Stats Notes Two", { notes: "   " });
 
-    const apiStats = await openStatsModal(page, username);
+    const apiStats = await openStats(page);
     expectStatsShape(apiStats);
 
     expect(apiStats.totalGames).toBe(2);
@@ -251,37 +260,170 @@ test.describe("Stats", () => {
     await expect(statCardValue(page, "With Notes")).toHaveText("1");
   });
 
-  test("reloads fresh stats each time the modal opens", async ({ page }) => {
-    const username = uniqueUsername("stats_refresh");
-
+  test("opens from the header, and Back to Collection returns to the same view and scroll position", async ({ page }) => {
     await page.goto("/");
-    await registerAccount(page, username);
+    await registerAccount(page, uniqueUsername("stats_back"));
+    await seedGames(page, 10);
+    const view = "/?search=game&status=playing&sort=title-asc";
+    await page.goto(view);
+    await page.getByRole("link", { name: "Game 10", exact: true }).scrollIntoViewIfNeeded();
+    const before = await page.evaluate(() => window.scrollY);
+    expect(before).toBeGreaterThan(100);
 
-    let apiStats = await openStatsModal(page, username);
-    expect(apiStats.totalGames).toBe(0);
-    await statsModal(page).getByRole("button").first().click();
+    // Not Playwright's click, which would scroll up to the header first.
+    await statsLink(page).evaluate((link: HTMLElement) => link.click());
+    await expect(statCardValue(page, "Total Games")).toHaveText("10");
+    expect(path(page)).toBe("/stats");
+    await expect(page).toHaveTitle("Stats · Vaulted");
+    await expect(page.locator("main")).toBeFocused();
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+    await expect(page.getByRole("group", { name: "Filter by status" })).toHaveCount(0);
 
-    await addGameWithStatus(page, "Stats Refresh Game", "playing");
+    await page.getByRole("link", { name: "Back to Collection" }).click();
+    await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
+    expect(path(page)).toBe(view);
+    await expect(page).toHaveTitle("Vaulted");
+    await expect(page.locator("main")).toBeFocused();
 
-    apiStats = await openStatsModal(page, username);
-    expectStatsShape(apiStats);
-    expect(apiStats.totalGames).toBe(1);
-    expect(apiStats.byStatus.playing).toBe(1);
+    await page.goForward();
+    await expect(statCardValue(page, "Total Games")).toHaveText("10");
+    await page.reload();
+    await expect(statCardValue(page, "Total Games")).toHaveText("10");
+    await page.getByRole("link", { name: "Back to Collection" }).click();
+    await expect(page.getByRole("link", { name: "Game 10", exact: true })).toBeVisible();
+    expect(path(page)).toBe(view);
+  });
+
+  test("opens in a new tab when asked to", async ({ page, context }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_tab"));
+    const opened = context.waitForEvent("page");
+    await statsLink(page).click({ modifiers: ["ControlOrMeta"] });
+    await expect(await opened).toHaveTitle("Stats · Vaulted");
+    expect(path(page)).toBe("/");
+  });
+
+  test("goes to a Title page and back, and the other way round, keeping the Collection's view", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_title"));
+    await seedGames(page, 1);
+    await page.goto("/?status=playing");
+    await page.getByRole("link", { name: "Game 01", exact: true }).click();
+    const title = page.locator("main").getByRole("heading", { level: 2, name: "Game 01" });
+    await expect(title).toBeVisible();
+    await openStats(page);
+    await page.goBack();
+    await expect(title).toBeVisible();
+    await page.goForward();
     await expect(statCardValue(page, "Total Games")).toHaveText("1");
+
+    await page.keyboard.press("a");
+    await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Backlog Game");
+    await page.getByRole("dialog").getByRole("link", { name: "Backlog Game", exact: true }).click();
+    await expect(page).toHaveTitle("Backlog Game · Vaulted");
+    await expect(page.locator("main")).toBeFocused();
+    await page.goBack();
+    await expect(statCardValue(page, "Total Games")).toHaveText("1");
+    await expect(page).toHaveTitle("Stats · Vaulted");
+    await expect(page.locator("main")).toBeFocused();
+
+    await page.getByRole("link", { name: "Back to Collection" }).click();
+    await expect(statusTab(page, "Playing")).toHaveAttribute("aria-pressed", "true");
+    expect(path(page)).toBe("/?status=playing");
   });
 
-  test("closes from the overlay and close button", async ({ page }) => {
-    const username = uniqueUsername("stats_close");
+  test("the Status shortcuts do nothing, and A still opens Add Game", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_keys"));
+    await openStats(page);
+    await page.keyboard.press("5");
+    await page.keyboard.press("a");
+    await expect(page.getByRole("dialog", { name: "Add Game" })).toBeVisible();
+    await page.keyboard.press("Escape");
+    await page.getByRole("link", { name: "Back to Collection" }).click();
+    await expect(statusTab(page, "All Games")).toHaveAttribute("aria-pressed", "true");
+    expect(path(page)).toBe("/");
+  });
 
+  test("asks for a login, then shows Stats", async ({ page }) => {
+    const username = uniqueUsername("stats_login");
     await page.goto("/");
     await registerAccount(page, username);
-    await openStatsModal(page, username);
+    await seedGames(page, 2);
+    await openStats(page);
+    await openUserMenu(page, username);
+    await page.getByRole("menuitem", { name: "Logout" }).click();
+    await expect(page.getByText("Log in to see your Stats")).toBeVisible();
+    await expect(page.locator("main").getByRole("term")).toHaveCount(0);
 
-    await statsModal(page).locator("button").first().click();
-    await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeHidden();
-
-    await openStatsModal(page, username);
-    await page.locator("div.fixed.inset-0").first().click({ position: { x: 5, y: 5 } });
-    await expect(page.getByRole("heading", { name: "Stats", exact: true })).toBeHidden();
+    await page.reload();
+    await expect(page.getByText("Log in to see your Stats")).toBeVisible();
+    await loginAccount(page, username);
+    await expect(statCardValue(page, "Total Games")).toHaveText("2");
+    expect(path(page)).toBe("/stats");
   });
+
+  test("shows it is loading, and offers another try when that fails", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_fail"));
+    await seedGames(page, 1);
+    let down = true;
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games/stats", async (route) => {
+      await held;
+      await (down ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback());
+    });
+    await page.goto("/stats");
+    await expect(page.getByText("Loading Stats…")).toBeAttached();
+    answer();
+    await expect(page.locator("main").getByRole("alert")).toContainText("The shelf fell over.");
+
+    down = false;
+    await page.getByRole("button", { name: "Try again" }).click();
+    await expect(statCardValue(page, "Total Games")).toHaveText("1");
+    await expect(page.locator("main").getByRole("alert")).toHaveCount(0);
+    await expect(page.locator("main")).toBeFocused();
+  });
+
+  test("includes a change that is saved after the page opens", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_change"));
+    await seedGames(page, 1);
+    await page.reload();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games/*", async (route) => {
+      if (route.request().method() === "PATCH") await held;
+      await route.fallback();
+    });
+    await page.getByRole("button", { name: "Change Status of Game 01" }).click();
+    await page.getByRole("menuitemradio", { name: "Dropped" }).click();
+    await openStats(page);
+    await expect(statusBreakdownCount(page, "Playing")).toHaveText("1");
+    answer();
+    await expect(statusBreakdownCount(page, "Dropped")).toHaveText("1");
+    await expect(statusBreakdownCount(page, "Playing")).toHaveText("0");
+  });
+
+  for (const width of [375, 1280]) {
+    test(`fits a ${width}px screen`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 740 });
+      await page.goto("/");
+      await registerAccount(page, uniqueUsername("stats_fit"));
+      await seed(page, [
+        { platforms: [{ id: 6, name: "PC (Microsoft Windows)" }], genres: [{ id: 25, name: "Hack and slash/Beat 'em up" }], rating: 9 },
+        {},
+      ]);
+      await openStats(page);
+      await expect(breakdown(page, "Genre")).toBeVisible();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      expect(await page.locator("main").evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+      const platforms = (await breakdown(page, "Platform").boundingBox())!;
+      const genres = (await breakdown(page, "Genre").boundingBox())!;
+      if (width === 375) expect(genres.y).toBeGreaterThan(platforms.y + platforms.height);
+      else expect(genres.x).toBeGreaterThan(platforms.x + platforms.width);
+    });
+  }
 });
