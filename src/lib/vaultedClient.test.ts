@@ -25,6 +25,7 @@ function clientAnswering(
     },
     getToken: () => token,
     today: () => "2026-03-10",
+    timeZone: () => "Europe/Paris",
     onSessionExpired: () => {
       sessionExpiries++;
     },
@@ -298,6 +299,7 @@ describe("changing the password", () => {
       },
       getToken: () => token,
       today: () => "2026-03-10",
+      timeZone: () => "Europe/Paris",
       onSessionExpired: () => {
         expiries++;
       },
@@ -368,13 +370,15 @@ describe("Stats", () => {
       { id: null, name: "Not set", count: 1, averageRating: null },
     ],
     byGenre: [{ id: null, name: "Not set", count: 2, averageRating: 8 }],
+    byMonth: Array.from({ length: 12 }, (_, i) => ({ month: `2025-${String(i + 1).padStart(2, "0")}`, added: i, finished: 0 })),
+    undatedCount: 1,
   };
 
-  it("returns the Stats of the Collection", async () => {
+  it("returns the Stats of the Collection, by the months where the player is", async () => {
     const { client, calls } = clientAnswering(() => json(200, stats));
 
     expect(await client.games.stats()).toEqual(stats);
-    expect(calls[0].url).toBe("/api/games/stats");
+    expect(calls[0].url).toBe("/api/games/stats?timeZone=Europe%2FParis");
   });
 
   it("says the stats service is missing when the answer isn't Stats", async () => {
@@ -392,6 +396,10 @@ describe("Stats", () => {
     ["has too few counts by Rating", { ...stats, byRating: [0, 1] }],
     ["has no Platform breakdown", { ...stats, byPlatform: undefined }],
     ["has no Genre breakdown", { ...stats, byGenre: undefined }],
+    ["has no counts by month", { ...stats, byMonth: undefined }],
+    ["has too few counts by month", { ...stats, byMonth: stats.byMonth.slice(1) }],
+    ["has a month without a count", { ...stats, byMonth: stats.byMonth.map(({ month }) => ({ month, added: 1 })) }],
+    ["has no count of undated Games", { ...stats, undatedCount: undefined }],
     ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", averageRating: null }] }],
     ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1 }] }],
   ])("says the stats service is missing when the answer %s", async (_, answer) => {

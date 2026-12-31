@@ -20,6 +20,7 @@ import {
   type GameDates,
   type GameStatus,
   type ImportResult,
+  type MonthCounts,
   type TitleTotals,
   type YearInReview,
   type YearSummary,
@@ -291,6 +292,46 @@ async function breakdownBy(userId: mongoose.Types.ObjectId, tags: object | strin
     );
 }
 
+/** Writes a moment as the YYYY-MM it is in a time zone, or in UTC when the zone isn't one. */
+function monthFormat(timeZone: unknown): Intl.DateTimeFormat {
+  // Swedish writes a month as YYYY-MM.
+  const inZone = (zone: string) => new Intl.DateTimeFormat("sv-SE", { year: "numeric", month: "2-digit", timeZone: zone });
+  try {
+    return inZone(String(timeZone));
+  } catch {
+    return inZone("UTC");
+  }
+}
+
+/** Games added and finished in each of the last 12 months, as the player's time zone has them. */
+async function countsByMonth(
+  userId: string,
+  timeZone: unknown,
+  now: Date
+): Promise<Pick<CollectionStats, "byMonth" | "undatedCount">> {
+  const games = await GameModel.find({ userId }).select("addedAt createdAt status finishedOn").lean();
+  const format = monthFormat(timeZone);
+  const [year, month] = format.format(now).split("-").map(Number);
+  const months = new Map<string, MonthCounts>();
+  for (let back = 11; back >= 0; back--) {
+    const key = new Date(Date.UTC(year, month - 1 - back)).toISOString().slice(0, 7);
+    months.set(key, { month: key, added: 0, finished: 0 });
+  }
+
+  let undatedCount = 0;
+  for (const { addedAt, createdAt, status, finishedOn } of games) {
+    // A Game saved long ago can have only the day its record was created, or neither.
+    const added = addedAt ?? createdAt;
+    const addedIn = added && months.get(format.format(added));
+    if (addedIn) addedIn.added++;
+    if (status !== "complete") continue;
+    if (!finishedOn) undatedCount++;
+    const finishedIn = finishedOn && months.get(finishedOn.slice(0, 7));
+    if (finishedIn) finishedIn.finished++;
+  }
+  return { byMonth: [...months.values()], undatedCount };
+}
+
 /** A handle on one user's Collection. Every operation is scoped to that user. */
 export function collectionFor(userId: string) {
   return {
@@ -544,11 +585,12 @@ export function collectionFor(userId: string) {
       await GameModel.deleteMany({ userId });
     },
 
-    async stats(): Promise<CollectionStats> {
+    /** `timeZone` is the player's, as an IANA name: it decides which month a Game was added in. */
+    async stats(timeZone?: unknown, now: Date = new Date()): Promise<CollectionStats> {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, withNotesCount, byPlatform, byGenre] = await Promise.all([
+      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, withNotesCount, byPlatform, byGenre, months] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
@@ -565,6 +607,7 @@ export function collectionFor(userId: string) {
           $filter: { input: "$availablePlatforms", cond: { $eq: ["$$this.id", "$platformId"] } },
         }),
         breakdownBy(match.userId, "$genres"),
+        countsByMonth(userId, timeZone, now),
       ]);
 
       const byRating = Array<number>(RATING_MAX + 1).fill(0);
@@ -591,6 +634,7 @@ export function collectionFor(userId: string) {
         withNotesCount,
         byPlatform,
         byGenre,
+        ...months,
       };
     },
 

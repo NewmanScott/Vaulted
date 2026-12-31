@@ -43,6 +43,8 @@ export interface VaultedClientDeps {
   getToken: () => string | null;
   /** The day it is where the player is, as YYYY-MM-DD. The server dates Status changes by it. */
   today: () => string;
+  /** The time zone the player is in, as an IANA name. Stats count the Games added in each month by it. */
+  timeZone: () => string;
   /** Called when the server rejects the session token. */
   onSessionExpired: () => void;
 }
@@ -91,7 +93,7 @@ function describeFailure(status: number, data: unknown, failure: Failure): strin
   return serverMessage(data) ?? failure.fallback;
 }
 
-export function createVaultedClient({ fetch, getToken, today, onSessionExpired }: VaultedClientDeps) {
+export function createVaultedClient({ fetch, getToken, today, timeZone, onSessionExpired }: VaultedClientDeps) {
   /** While it changes, the server refuses the old token before this browser has the new one. */
   let changingPassword = false;
 
@@ -281,7 +283,7 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         const data = await request<unknown>("GET", "/api/games/stats", {
           fallback: "Your stats couldn't be loaded. Try again.",
           notFound: STATS_MISSING,
-        });
+        }, { query: { timeZone: timeZone() } });
         if (!isCollectionStats(data)) throw new VaultedClientError(null, STATS_MISSING);
         return data;
       },
@@ -336,6 +338,7 @@ export const vaulted: VaultedClient = createVaultedClient({
   fetch: (input, init) => window.fetch(input, init),
   getToken,
   today: localToday,
+  timeZone: () => Intl.DateTimeFormat().resolvedOptions().timeZone,
   onSessionExpired: () => {
     clearToken();
     window.dispatchEvent(new Event(LOGOUT_EVENT));

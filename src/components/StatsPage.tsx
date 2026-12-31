@@ -1,6 +1,6 @@
 import { useId, useRef, useState, useEffect, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import type { BreakdownRow, CollectionStats, GameStatus, YearInReview } from "../types";
+import type { BreakdownRow, CollectionStats, GameStatus, MonthCounts, YearInReview } from "../types";
 import type { CollectionViewState } from "../lib/collectionView";
 import { formatRating } from "../lib/format";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
@@ -140,6 +140,23 @@ const MONTHS = [
   "December",
 ];
 
+/** The name of a month written YYYY-MM. */
+const monthName = (month: string) => MONTHS[Number(month.slice(5)) - 1];
+
+/** A month under a graph: one letter on a phone, three from 640px. */
+function MonthTick({ month }: { month: string }) {
+  return (
+    <>
+      <span className="sm:hidden" aria-hidden>
+        {month[0]}
+      </span>
+      <span className="max-sm:hidden" aria-hidden>
+        {month.slice(0, 3)}
+      </span>
+    </>
+  );
+}
+
 interface ColumnProps {
   count: number;
   max: number;
@@ -175,12 +192,7 @@ function MonthColumns({ counts }: { counts: number[] }) {
       {MONTHS.map((month, i) => (
         <Column key={month} count={counts[i]} max={max} barClassName="bg-control">
           <span className="sr-only">{month}</span>
-          <span className="sm:hidden" aria-hidden>
-            {month[0]}
-          </span>
-          <span className="max-sm:hidden" aria-hidden>
-            {month.slice(0, 3)}
-          </span>
+          <MonthTick month={month} />
         </Column>
       ))}
     </dl>
@@ -270,6 +282,18 @@ function YourRatings({ stats }: { stats: CollectionStats }) {
   );
 }
 
+/** Says how many Complete Games a graph by Finished date leaves out, if any. */
+function UndatedNote({ count }: { count: number }) {
+  if (count === 0) return null;
+  return (
+    <p className="text-xs text-muted">
+      {count === 1
+        ? "1 Complete Game has no Finished date, so it isn't counted as finished."
+        : `${count} Complete Games have no Finished date, so they aren't counted as finished.`}
+    </p>
+  );
+}
+
 /** The player's Year in review. It loads by itself, so the rest of the page shows without it. */
 function YourYear({ view }: Pick<StatsPageProps, "view">) {
   const [review, setReview] = useState<YearInReview | null>(null);
@@ -306,7 +330,6 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
 
   // Newest first, so the most recent year shows until the player picks one.
   const summary = review?.years.find((candidate) => candidate.year === year) ?? review?.years[0];
-  const undated = review?.undatedCount ?? 0;
 
   return (
     <section
@@ -384,15 +407,133 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
               </p>
             </div>
           )}
-          {undated > 0 && (
-            <p className="text-xs text-muted">
-              {undated === 1
-                ? "1 Complete Game has no Finished date, so it isn't counted."
-                : `${undated} Complete Games have no Finished date, so they aren't counted.`}
-            </p>
-          )}
+          <UndatedNote count={review.undatedCount} />
         </>
       )}
+    </section>
+  );
+}
+
+const PLOT_HEIGHT = 128;
+const LABEL_HEIGHT = 20;
+
+/** The graph's two lines. Finished is dashed and drawn last, so Added still shows where they meet. */
+const MONTH_LINES = [
+  { key: "added", label: "Added", className: "stroke-muted", dash: undefined },
+  { key: "finished", label: "Finished", className: "stroke-ink", dash: "6 4" },
+] as const;
+
+/** Games added and finished in each month, as two lines on one scale from 0. The table beside it has the numbers. */
+function MonthLines({ months }: { months: MonthCounts[] }) {
+  const max = Math.max(...months.flatMap(({ added, finished }) => [added, finished]));
+  const last = months[months.length - 1];
+  const middle = PLOT_HEIGHT * (1 - (last.added + last.finished) / 2 / max);
+  // Each label is centered on the end of its line, or as near as the two fit without touching.
+  const gap = Math.max(LABEL_HEIGHT, (PLOT_HEIGHT * Math.abs(last.added - last.finished)) / max) / 2;
+  const center = Math.min(Math.max(middle, gap), PLOT_HEIGHT - gap);
+  const addedOnTop = last.added >= last.finished;
+
+  return (
+    <div className="grid grid-cols-[auto_1fr_auto] gap-x-2 text-xs text-muted" aria-hidden>
+      <div className="flex flex-col justify-between text-right">
+        <span className="-mt-2.5">{max}</span>
+        <span className="-mb-2.5">0</span>
+      </div>
+      {/* One unit across is a month and one unit down is a Game, stretched to fit. */}
+      <svg
+        viewBox={`0 0 12 ${max}`}
+        preserveAspectRatio="none"
+        className="w-full overflow-visible border-y border-line"
+        style={{ height: PLOT_HEIGHT }}
+      >
+        {MONTH_LINES.map(({ key, className, dash }) => (
+          <polyline
+            key={key}
+            points={months.map((month, i) => `${i + 0.5},${max - month[key]}`).join(" ")}
+            className={cn("fill-none", className)}
+            strokeWidth={2}
+            strokeLinejoin="round"
+            strokeDasharray={dash}
+            vectorEffect="non-scaling-stroke"
+          />
+        ))}
+      </svg>
+      <div className="relative w-20">
+        {MONTH_LINES.map(({ key, label, className, dash }) => (
+          <span
+            key={key}
+            className="absolute flex -translate-y-1/2 items-center gap-1.5"
+            style={{ top: center + ((key === "added") === addedOnTop ? -gap : gap) }}
+          >
+            <svg width="16" height="2">
+              <line x2="16" y1="1" y2="1" className={className} strokeWidth={2} strokeDasharray={dash} />
+            </svg>
+            {label}
+          </span>
+        ))}
+      </div>
+      <div className="col-start-2 mt-3 grid grid-cols-12 text-center">
+        {months.map(({ month }) => (
+          <span key={month}>
+            <MonthTick month={monthName(month)} />
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Whether the player finishes Games as fast as they add them. */
+function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionStats }) {
+  const added = byMonth.reduce((sum, month) => sum + month.added, 0);
+  const finished = byMonth.reduce((sum, month) => sum + month.finished, 0);
+  return (
+    <section aria-labelledby="your-backlog" className="space-y-6 border-t border-line pt-8">
+      <h3 id="your-backlog" className="text-base font-semibold text-ink">
+        Your Backlog
+      </h3>
+      {added + finished === 0 ? (
+        <div>
+          <p className="text-sm font-semibold text-ink">Nothing added or finished in the last 12 months</p>
+          <p className="mt-1 text-sm text-muted">
+            Add a Game, change one to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game.
+          </p>
+        </div>
+      ) : (
+        <>
+          <p className="text-xs text-muted">
+            Added {added}, finished {finished} in the last 12 months
+          </p>
+          <MonthLines months={byMonth} />
+          <details className="text-xs">
+            <summary className="w-fit cursor-pointer py-3 text-sm font-medium text-control transition-colors hover:text-ink">
+              Show the numbers as a table
+            </summary>
+            <table className="w-full">
+              <caption className="sr-only">Games added and finished by month</caption>
+              <thead>
+                <tr className="text-muted">
+                  <th scope="col" className="py-1 text-left font-medium">Month</th>
+                  <th scope="col" className="py-1 pl-3 text-right font-medium">Added</th>
+                  <th scope="col" className="py-1 pl-3 text-right font-medium">Finished</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-line">
+                {byMonth.map((row) => (
+                  <tr key={row.month}>
+                    <th scope="row" className="py-2 text-left font-normal text-muted">
+                      {monthName(row.month)} {row.month.slice(0, 4)}
+                    </th>
+                    <td className="py-2 pl-3 text-right font-semibold text-ink">{row.added}</td>
+                    <td className="py-2 pl-3 text-right font-semibold text-ink">{row.finished}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </details>
+        </>
+      )}
+      <UndatedNote count={undatedCount} />
     </section>
   );
 }
@@ -505,6 +646,7 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
             />
           </div>
           <YourYear view={view} />
+          <YourBacklog stats={stats} />
         </article>
       )}
     </>

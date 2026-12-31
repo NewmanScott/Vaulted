@@ -269,6 +269,77 @@ test.describe("Stats", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 
+  test.describe("Your Backlog", () => {
+    // Ten hours behind UTC, so a month begins there at 10:00 UTC.
+    test.use({ timezoneId: "Pacific/Honolulu" });
+    const section = (page: Page) => main(page).getByRole("region", { name: "Your Backlog" });
+
+    async function importGames(page: Page, games: object[]) {
+      const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+      const response = await page.request.post("/api/games/import", {
+        headers: { Authorization: `Bearer ${token}` },
+        data: { games: games.map((game, i) => ({ igdbId: 1001 + i, status: "backlog", ...game })) },
+      });
+      expect((await response.json()).map(({ outcome }: { outcome: string }) => outcome)).toEqual(games.map(() => "added"));
+    }
+
+    test("compares Games added and finished by month, where the player is, at 375px", async ({ page }) => {
+      await page.setViewportSize({ width: 375, height: 740 });
+      await page.goto("/");
+      await registerAccount(page, uniqueUsername("stats_months"));
+      const months = await page.evaluate(() =>
+        Array.from({ length: 12 }, (_, i) => {
+          const now = new Date();
+          const first = new Date(now.getFullYear(), now.getMonth() - 11 + i, 1);
+          return {
+            name: first.toLocaleString("en-US", { month: "long", year: "numeric" }),
+            day: first.toLocaleDateString("sv-SE"),
+            begins: first.getTime(),
+          };
+        })
+      );
+      const lastMinute = new Date(months[11].begins - 60_000).toISOString();
+      const firstMinute = new Date(months[11].begins).toISOString();
+      await importGames(page, [
+        { addedAt: lastMinute },
+        { addedAt: firstMinute },
+        { addedAt: firstMinute, status: "complete", finishedOn: months[0].day },
+        { addedAt: "2015-01-01T00:00:00.000Z", status: "complete" },
+        { addedAt: "2015-01-01T00:00:00.000Z", status: "dropped", finishedOn: months[11].day },
+      ]);
+      await openStats(page);
+
+      await expect(section(page)).toContainText("Added 3, finished 1 in the last 12 months");
+      await expect(section(page)).toContainText("1 Complete Game has no Finished date, so it isn't counted as finished.");
+      const table = section(page).getByRole("table", { name: "Games added and finished by month" });
+      await expect(table).toBeHidden();
+      await section(page).getByText("Show the numbers as a table").click();
+      const expected = months.map(({ name }) => [name, "0", "0"]);
+      expected[0][2] = "1";
+      expected[10][1] = "1";
+      expected[11][1] = "2";
+      await expect(table.locator("tbody tr")).toHaveText(expected.map((row) => row.join("")));
+
+      const labels = await Promise.all(
+        ["Added", "Finished"].map(async (name) => (await section(page).locator("span").getByText(name, { exact: true }).boundingBox())!)
+      );
+      expect(labels[1].y).toBeGreaterThanOrEqual(labels[0].y + labels[0].height);
+      const dashes = await section(page).locator("polyline").evaluateAll((all) => all.map((el) => getComputedStyle(el).strokeDasharray));
+      expect(new Set(dashes).size).toBe(2);
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+    });
+
+    test("says so when nothing was added or finished in 12 months", async ({ page }) => {
+      await page.goto("/");
+      await registerAccount(page, uniqueUsername("stats_quiet"));
+      await importGames(page, [{ addedAt: "2015-01-01T00:00:00.000Z", status: "complete", finishedOn: "2015-02-01" }]);
+      await openStats(page);
+      await expect(section(page)).toContainText("Nothing added or finished in the last 12 months");
+      await expect(section(page).locator("svg")).toHaveCount(0);
+      await expect(section(page).getByText("no Finished date")).toHaveCount(0);
+    });
+  });
+
   test("counts games with notes", async ({ page }) => {
     const username = uniqueUsername("stats_notes");
 
@@ -400,7 +471,7 @@ test.describe("Stats", () => {
     let down = true;
     let answer = () => {};
     const held = new Promise<void>((resolve) => (answer = resolve));
-    await page.route("**/api/games/stats", async (route) => {
+    await page.route("**/api/games/stats?*", async (route) => {
       await held;
       await (down ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback());
     });

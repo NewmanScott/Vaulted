@@ -50,7 +50,7 @@ test.describe("Year in review", () => {
     await expect(month(page, "June")).toHaveText("0");
     await expect(month(page, "December")).toHaveText("1");
     await expect(section(page).getByRole("listitem")).toHaveText(["Stats Rated Alpha8 / 10"]);
-    await expect(section(page).getByText("1 Complete Game has no Finished date, so it isn't counted.")).toBeVisible();
+    await expect(section(page).getByText("1 Complete Game has no Finished date, so it isn't counted as finished.")).toBeVisible();
 
     await page.setViewportSize({ width: 375, height: 740 });
     const columns = await section(page).getByRole("definition").filter({ hasText: /^\d+$/ }).evaluateAll((all) =>

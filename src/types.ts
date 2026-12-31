@@ -90,6 +90,16 @@ export interface BreakdownRow {
   averageRating: number | null;
 }
 
+/** What happened in one month where the player is. */
+export interface MonthCounts {
+  /** As YYYY-MM. */
+  month: string;
+  /** Games added in it. */
+  added: number;
+  /** Complete Games whose Finished date is in it. */
+  finished: number;
+}
+
 export interface CollectionStats {
   totalGames: number;
   byStatus: Record<GameStatus, number>;
@@ -105,6 +115,10 @@ export interface CollectionStats {
   byPlatform: BreakdownRow[];
   /** In the same order. A Game with several Genres counts once in each. */
   byGenre: BreakdownRow[];
+  /** The last 12 months, oldest first and ending with this one. */
+  byMonth: MonthCounts[];
+  /** Complete Games with no Finished date, which no month counts as finished. */
+  undatedCount: number;
 }
 
 /** What every player has made of one Catalog title. Totals only: it must never say, or let anyone work out, who. */
