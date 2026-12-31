@@ -193,7 +193,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 **The Named Status Rule.** A Status color marks Status only, and always sits beside the Status name. Color alone never says it.
 
-**The Behind-the-Number Rule.** A Rating color is always the fill behind its number, in Ink. It is too dark to be text on Canvas, and color alone never gives the Rating. A Game without one says "Not rated" in Muted, with no fill. In dialogs other than the picker a Rating is a plain number.
+**The Behind-the-Number Rule.** A Rating color is always the fill behind its number, in Ink. It is too dark to be text on Canvas, and color alone never gives the Rating. A Game without one says "Not rated" in Muted, with no fill. On a card, hover brightens the fill by 25%. In dialogs other than the picker a Rating is a plain number.
 
 ## Typography
 
@@ -204,7 +204,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Dialog Title** (600, 16px, line-height 1.4): Dialog titles and empty-page headings.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
-- **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted.
+- **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
 - **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog, in Muted.
 
 ### Named Rules

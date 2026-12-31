@@ -96,7 +96,7 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
   const rating = isRated(game.rating) ? (
     // No vertical padding, so a rated card's line is as tall as an unrated one's.
     <span
-      className="min-w-7 rounded-lg px-1.5 text-center font-semibold text-ink"
+      className="min-w-7 rounded-lg px-1.5 text-center font-semibold text-ink transition-[filter] hover:brightness-125"
       style={{ backgroundColor: getRatingColor(game.rating) }}
     >
       {game.rating}
