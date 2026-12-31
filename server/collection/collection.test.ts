@@ -216,6 +216,20 @@ describe("stats (characterisation)", () => {
   });
 });
 
+describe("Stats by Rating", () => {
+  it("counts a fraction saved before Ratings had to be whole at the nearest Rating", async () => {
+    const userId = newUserId();
+    const game = await addGame(userId, 1, "Alpha", "playing");
+    await GameModel.collection.updateOne({ _id: new mongoose.Types.ObjectId(String(game._id)) }, { $set: { rating: 7.6 } });
+
+    expect(await collectionFor(userId).stats()).toMatchObject({
+      byRating: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
+      ratedCount: 1,
+      averageRating: 7.6,
+    });
+  });
+});
+
 describe("Stats by Platform and Genre", () => {
   const PC = { id: 6, name: "PC" };
   const SWITCH = { id: 130, name: "Switch" };

@@ -143,8 +143,8 @@ const MONTHS = [
 interface ColumnProps {
   count: number;
   max: number;
-  /** The bar's fill. */
-  barClassName?: string;
+  barClassName: string;
+  /** The bar's fill, when it isn't a theme color set by `barClassName`. */
   barColor?: string;
   /** What the column counts, shown under it. */
   children: ReactNode;
@@ -258,7 +258,7 @@ function YourRatings({ stats }: { stats: CollectionStats }) {
                     <p className="truncate text-sm font-semibold text-ink" title={game.title}>
                       {game.title}
                     </p>
-                    <p className="shrink-0 text-xs text-muted">{game.rating} / 10</p>
+                    <p className="shrink-0 text-xs text-muted">{formatRating(game.rating)}</p>
                   </dd>
                 </div>
               ) : null,

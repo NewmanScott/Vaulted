@@ -16,14 +16,14 @@ import {
   uniqueUsername,
 } from "./helpers";
 
-/** Adds these Games through the API, rating those that have a Rating. */
-async function seed(page: Page, games: { platforms?: object[]; genres?: object[]; rating?: number }[]) {
+/** Adds these Games through the API after the `existing` ones, rating those that have a Rating. */
+async function seed(page: Page, games: { platforms?: object[]; genres?: object[]; rating?: number }[], existing = 0) {
   const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
   const headers = { Authorization: `Bearer ${token}` };
   for (const [index, { rating, ...lists }] of games.entries()) {
     const added = await page.request.post("/api/games", {
       headers,
-      data: { igdbId: 700_000 + index, title: `Game ${index + 1}`, status: "backlog", ...lists },
+      data: { igdbId: 700_000 + existing + index, title: `Game ${existing + index + 1}`, status: "backlog", ...lists },
     });
     expect(added.ok(), await added.text()).toBeTruthy();
     if (rating === undefined) continue;
@@ -253,13 +253,7 @@ test.describe("Stats", () => {
     await expect(columns).toHaveCount(0);
     await expect(section.getByText("Bottom Rated", { exact: true })).toBeVisible();
 
-    const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
-    const added = await page.request.post("/api/games", {
-      headers: { Authorization: `Bearer ${token}` },
-      data: { igdbId: 700_100, title: "Game 6", status: "backlog" },
-    });
-    const { _id } = await added.json();
-    await page.request.patch(`/api/games/${_id}`, { headers: { Authorization: `Bearer ${token}` }, data: { rating: 7 } });
+    await seed(page, [{ rating: 7 }], 5);
     await page.reload();
 
     await expect(columns).toHaveText(Array.from({ length: 11 }, (_, rating) => `Rating ${rating}`));
