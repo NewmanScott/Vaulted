@@ -27,6 +27,47 @@ function fakeIgdb(games: unknown[], tokenExpiresInSeconds = 3600) {
 
 const credentials = { clientId: "client-abc", clientSecret: "secret-xyz" };
 
+describe("IGDB Catalog details", () => {
+  it("names each publisher once, and leaves out developers and companies without a name", async () => {
+    const igdb = fakeIgdb([
+      {
+        id: 7,
+        name: "Outer Wilds",
+        involved_companies: [
+          { id: 1, publisher: true, company: { id: 10, name: "Annapurna Interactive" } },
+          { id: 2, publisher: false, company: { id: 11, name: "Mobius Digital" } },
+          { id: 3, publisher: true, company: { id: 10, name: "Annapurna Interactive" } },
+          { id: 4, publisher: true, company: 12 },
+          5,
+        ],
+      },
+    ]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.details(7)).toEqual({
+      igdbId: 7,
+      title: "Outer Wilds",
+      coverUrl: null,
+      releaseYear: null,
+      genres: [],
+      platforms: [],
+      publishers: ["Annapurna Interactive"],
+    });
+    const query = igdb.gameRequests()[0].body;
+    expect(query).toContain("where id = 7;");
+    expect(query).toContain("involved_companies.publisher");
+    expect(query).toContain("involved_companies.company.name");
+  });
+
+  it("lists no publishers when IGDB has none, and answers null for an unknown id", async () => {
+    const known = createIgdbCatalog({ ...credentials, post: fakeIgdb([{ id: 7, name: "Only A Name" }]).post });
+    expect(await known.details(7)).toMatchObject({ publishers: [] });
+
+    const unknown = createIgdbCatalog({ ...credentials, post: fakeIgdb([]).post });
+    expect(await unknown.details(8)).toBeNull();
+  });
+});
+
 describe("IGDB Catalog search", () => {
   it("maps IGDB games to Catalog results with high-resolution covers and release years", async () => {
     const igdb = fakeIgdb([

@@ -31,6 +31,7 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const REQUEST_INTERVAL_MS = 250;
 const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
 const GAME_FIELDS = `fields ${FIELD_NAMES};`;
+const DETAIL_FIELDS = `fields ${FIELD_NAMES}, involved_companies.publisher, involved_companies.company.name;`;
 const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
@@ -43,6 +44,7 @@ interface IgdbGame {
   total_rating?: number;
   total_rating_count?: number;
   similar_games?: number[];
+  involved_companies?: (number | { publisher?: boolean; company?: IgdbTag })[];
 }
 
 /** A bare id when IGDB can't expand the reference. */
@@ -68,6 +70,13 @@ function toCatalogResult(game: IgdbGame): CatalogResult {
     genres: toTags(game.genres),
     platforms: toTags(game.platforms),
   };
+}
+
+function toPublishers(companies: IgdbGame["involved_companies"] = []): string[] {
+  const publishing = companies.flatMap((involved) =>
+    typeof involved === "object" && involved.publisher && involved.company ? [involved.company] : []
+  );
+  return [...new Set(toTags(publishing).map(({ name }) => name))];
 }
 
 function toRatedTitle(game: IgdbGame): RatedTitle {
@@ -136,6 +145,10 @@ export function createIgdbCatalog({
       if (igdbIds.length === 0) return [];
       const games = await queryGames(`where id = (${igdbIds.join(",")}); ${GAME_FIELDS} limit ${igdbIds.length};`);
       return games.map(toCatalogResult);
+    },
+    async details(igdbId) {
+      const [game] = await queryGames(`where id = ${igdbId}; ${DETAIL_FIELDS} limit 1;`);
+      return game ? { ...toCatalogResult(game), publishers: toPublishers(game.involved_companies) } : null;
     },
     async highlyRated(genreIds = []) {
       const filters = [

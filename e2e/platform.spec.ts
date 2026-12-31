@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
 
 const SEVERAL = "Playwright Test Game";
 const ONE = "Stats Refresh Game";
@@ -19,6 +19,7 @@ async function addAndEdit(page: Page, title: string) {
 
 async function reopen(page: Page, title: string) {
   await page.reload();
+  await showList(page);
   await page.getByRole("button", { name: `Edit ${title}` }).click();
   await expect(dialog(page).getByRole("heading", { name: title, level: 2 })).toBeVisible();
 }

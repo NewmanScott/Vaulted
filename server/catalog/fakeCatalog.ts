@@ -5,10 +5,11 @@ import {
   type CatalogResult,
   type RatedTitle,
   type SimilarTitle,
+  type TitleDetails,
 } from "./catalog.ts";
 
-/** A title nobody has rated, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
-export type FakeTitle = CatalogResult & Partial<SimilarTitle>;
+/** A title nobody has rated and with no publisher, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+export type FakeTitle = CatalogResult & Partial<SimilarTitle & TitleDetails>;
 
 const ADVENTURE = { id: 31, name: "Adventure" };
 const PUZZLE = { id: 9, name: "Puzzle" };
@@ -50,6 +51,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
       { id: 130, name: "Nintendo Switch" },
       { id: 167, name: "PlayStation 5" },
     ],
+    publishers: ["Test Publisher"],
   },
   { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
   { igdbId: 1003, title: "Stats Playing Game", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
@@ -82,7 +84,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
   rated(2009, "Low Ebb", [ADVENTURE], 55, 800),
 ];
 
-function toRatedTitle({ similarTo: _, catalogRating = null, ratingCount = 0, ...title }: FakeTitle): RatedTitle {
+function toRatedTitle({ similarTo: _, publishers: __, catalogRating = null, ratingCount = 0, ...title }: FakeTitle): RatedTitle {
   return { ...title, catalogRating, ratingCount };
 }
 
@@ -100,6 +102,10 @@ export function createFakeCatalog(fixtures: readonly FakeTitle[] = CATALOG_FIXTU
     },
     async lookup(igdbIds) {
       return fixtures.filter((result) => igdbIds.includes(result.igdbId)).map(toCatalogResult);
+    },
+    async details(igdbId) {
+      const found = fixtures.find((title) => title.igdbId === igdbId);
+      return found ? { ...toCatalogResult(found), publishers: found.publishers ?? [] } : null;
     },
     async highlyRated(genreIds = []) {
       return fixtures

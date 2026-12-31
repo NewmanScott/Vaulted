@@ -26,7 +26,7 @@ export function queryToUrl({ search, status, sort, order, platform, genre, page 
   return text && `?${text}`;
 }
 
-function wholeNumber(text: string | null): number | null {
+export function wholeNumber(text: string | null): number | null {
   return text && /^[1-9]\d*$/.test(text) && Number.isSafeInteger(Number(text)) ? Number(text) : null;
 }
 

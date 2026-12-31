@@ -4,6 +4,7 @@ import {
   openAddGameModal,
   registerAccount,
   retrieveGameFromSearch,
+  showList,
   uniqueUsername,
 } from "./helpers";
 
@@ -44,7 +45,7 @@ test.describe("Removing one of several Games", () => {
     await page.keyboard.press("Enter");
 
     await expect(card(page, OTHER)).toBeHidden();
-    await expect(page.getByRole("button", { name: `Edit ${TITLE}` })).toBeFocused();
+    await expect(page.getByRole("link", { name: TITLE, exact: true })).toBeFocused();
   });
 
   test("a failed delete waits behind another Game's Undo instead of ending it", async ({ page }) => {
@@ -78,6 +79,7 @@ test.describe("Removing one of several Games", () => {
         await route.continue();
       }
     );
+    await showList(page);
     await page.getByRole("button", { name: `Edit ${TITLE}` }).click();
     await editDialog(page).getByRole("button", { name: "Save Changes" }).click();
     await expect(page.getByText(`Saved ${TITLE}.`)).toBeVisible();
@@ -161,6 +163,7 @@ test.describe("Confirmations", () => {
   test("confirms a save", async ({ page }) => {
     await openAddGameModal(page);
     await retrieveGameFromSearch(page, "Playwright", TITLE);
+    await showList(page);
     await page.getByRole("button", { name: `Edit ${TITLE}` }).click();
     await editDialog(page).locator("textarea").fill("Great");
     await editDialog(page).getByRole("button", { name: "Save Changes" }).click();
@@ -174,6 +177,7 @@ test.describe("Leaving Edit Game", () => {
     await registerAccount(page, uniqueUsername("edit"));
     await openAddGameModal(page);
     await retrieveGameFromSearch(page, "Playwright", TITLE);
+    await showList(page);
     await page.getByRole("button", { name: `Edit ${TITLE}` }).click();
     await expect(editDialog(page)).toBeVisible();
   });

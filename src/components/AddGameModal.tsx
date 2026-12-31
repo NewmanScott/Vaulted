@@ -5,22 +5,21 @@ import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { GameStatus, IGDBGame } from "../types";
 import { formatReleaseYear } from "../lib/format";
-import { STATUS_OPTIONS } from "../lib/gameStatus";
+import { statusLabel } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
+import { TitleLink } from "./TitleLink";
 import { fieldInputClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLoading } from "./Modal";
 
 interface AddGameModalProps {
   isOpen: boolean;
-  /** Escape, the close button and Done all close it. */
+  /** Escape, the close button, Done and opening a title's page all close it. */
   onClose: () => void;
   /** Rejects with a user-facing message when the game can't be added. */
   onAdd: (game: IGDBGame) => Promise<void>;
   defaultStatus: GameStatus;
 }
-
-const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 /**
  * The Add Game palette. It stays open after each Add, so a user can add several Games in one
@@ -223,7 +222,14 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                 key={g.igdbId}
                 className="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 gap-y-2 rounded-lg px-3 py-3 transition-colors hover:bg-surface"
               >
-                <div className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded-lg bg-surface">
+                {/* The title beside it is the same link, so keyboards and screen readers get one. */}
+                <TitleLink
+                  igdbId={g.igdbId}
+                  onOpened={onClose}
+                  tabIndex={-1}
+                  aria-hidden
+                  className="row-span-2 h-[53px] w-10 shrink-0 self-start overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110"
+                >
                   {g.coverUrl ? (
                     <img
                       src={getHighResCoverUrl(g.coverUrl)!}
@@ -238,9 +244,13 @@ export function AddGameModal({ isOpen, onClose, onAdd, defaultStatus }: AddGameM
                   ) : (
                     <NoCover />
                   )}
-                </div>
+                </TitleLink>
                 <div className="flex min-w-0 items-baseline gap-2">
-                  <h3 className="truncate text-sm font-semibold text-ink">{g.title}</h3>
+                  <h3 className="min-w-0 text-sm font-semibold text-ink">
+                    <TitleLink igdbId={g.igdbId} onOpened={onClose} className="block truncate leading-11 hover:underline">
+                      {g.title}
+                    </TitleLink>
+                  </h3>
                   <span className="shrink-0 text-xs font-medium text-muted">
                     {formatReleaseYear(g.releaseYear)}
                   </span>

@@ -125,7 +125,7 @@ test.describe("Recommend a Game", () => {
     await expect(page.getByRole("button", { name: "Recommend a Game" })).toBeFocused();
     await expect(page.getByText(`Added ${title}. Showing Backlog.`)).toBeVisible();
     await expect(statusFilter(page, "Backlog")).toHaveAttribute("aria-pressed", "true");
-    await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: title, exact: true })).toBeVisible();
   });
 
   test("shows a title added just before the dialog closed", async ({ page }) => {
@@ -144,7 +144,7 @@ test.describe("Recommend a Game", () => {
     answer();
 
     await expect(page.getByText(`Added ${title}. Showing Backlog.`)).toBeVisible();
-    await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: title, exact: true })).toBeVisible();
   });
 
   test("says when titles can't be loaded or added, and can try again", async ({ page }) => {

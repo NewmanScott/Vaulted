@@ -64,6 +64,15 @@ describe("fake Catalog ratings", () => {
 });
 
 describe("default fake Catalog fixtures", () => {
+  it("give a title's publishers with its details only, and null for an unknown id", async () => {
+    const catalog = createFakeCatalog();
+
+    expect(await catalog.details(1001)).toMatchObject({ title: "Playwright Test Game", publishers: ["Test Publisher"] });
+    expect(await catalog.details(1002)).toMatchObject({ title: "Backlog Game", publishers: [] });
+    expect(await catalog.details(9999)).toBeNull();
+    expect((await catalog.search("Playwright"))[0]).not.toHaveProperty("publishers");
+  });
+
   it.each([
     "Playwright Test Game",
     "Backlog Game",

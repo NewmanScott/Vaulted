@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { addGameWithStatus, openUserMenu, registerAccount, loginAccount, statusTab, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, openUserMenu, registerAccount, loginAccount, showList, statusTab, uniqueUsername, waitForPatch } from "./helpers";
 
 const PC = { id: 6, name: "PC (Microsoft Windows)" };
 const SWITCH = { id: 130, name: "Nintendo Switch" };
@@ -89,6 +89,7 @@ test.describe("Platform and Genre filters", () => {
   test("a Game leaves when its Platform is edited away, focus moves to the next, and the choices follow", async ({ page }) => {
     await seed(page, GAMES);
     await platform(page).selectOption("Nintendo Switch");
+    await showList(page);
     await expectTitles(page, ["Alpha", "Beta"]);
 
     for (const [title, left] of [["Alpha", ["Beta"]], ["Beta", []]] as const) {
@@ -97,7 +98,7 @@ test.describe("Platform and Genre filters", () => {
       await edit.getByRole("combobox", { name: "Platform", exact: true }).selectOption("Not set");
       await Promise.all([waitForPatch(page), edit.getByRole("button", { name: "Save Changes" }).click()]);
       await expectTitles(page, [...left]);
-      await expect(left.length ? page.locator("[data-game-id]").getByRole("button").first() : page.locator("main")).toBeFocused();
+      await expect(left.length ? page.locator("[data-game-id]").getByRole("link").first() : page.locator("main")).toBeFocused();
     }
 
     // No Game has it now, but it still filters the view, so it still shows until it is cleared.
@@ -109,6 +110,7 @@ test.describe("Platform and Genre filters", () => {
   test("keeps focus when a filter goes away with its last choice", async ({ page }) => {
     await seed(page, [{ title: "Alpha", platforms: [SWITCH] }]);
     await platform(page).selectOption("Nintendo Switch");
+    await showList(page);
     await page.getByRole("button", { name: "Edit Alpha" }).click();
     const edit = page.getByRole("dialog", { name: "Alpha" });
     await edit.getByRole("combobox", { name: "Platform", exact: true }).selectOption("Not set");
@@ -135,6 +137,7 @@ test.describe("Platform and Genre filters", () => {
     await page.getByRole("button", { name: "Page 2" }).click();
     await expectTitles(page, ["Game 11"]);
 
+    await showList(page);
     await page.getByRole("button", { name: "Edit Game 11" }).click();
     const edit = page.getByRole("dialog", { name: "Game 11" });
     await edit.getByRole("combobox", { name: "Platform", exact: true }).selectOption("Not set");

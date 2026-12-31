@@ -9,11 +9,13 @@ import { cn } from "../lib/utils";
 import type { QuickChangeOptions } from "../lib/useQuickChanges";
 import { quietButtonClass } from "./controlStyles";
 import { StatusMenu } from "./StatusMenu";
+import { TitleLink } from "./TitleLink";
 import { RatingPicker, useRatingPopover } from "./RatingPicker";
 
 interface GameCardProps {
   game: Game;
   mode: ViewMode;
+  /** Opens Edit from the list. A grid card has no room for it: its cover opens the title's page, which does. */
   onEdit: () => void;
   onRemove: () => void;
   /** Saves a Status or Rating picked on the card itself. */
@@ -71,13 +73,13 @@ function useQuickControls(game: Game, onQuickChange: GameCardProps["onQuickChang
   return { status, rating };
 }
 
-function Cover({ game, width, height, large = false }: { game: Game; width: number; height: number; large?: boolean }) {
-  if (!game.coverUrl) {
+export function Cover({ coverUrl, width, height, large = false }: { coverUrl: string | null; width: number; height: number; large?: boolean }) {
+  if (!coverUrl) {
     return <NoCover iconClassName={large ? "size-8" : undefined} label={large ? "No cover" : undefined} />;
   }
   return (
     <img
-      src={getHighResCoverUrl(game.coverUrl)!}
+      src={getHighResCoverUrl(coverUrl)!}
       alt=""
       width={width}
       height={height}
@@ -89,18 +91,25 @@ function Cover({ game, width, height, large = false }: { game: Game; width: numb
   );
 }
 
-const coverButtonClass = "shrink-0 overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110";
+/** A Rating on its own color. */
+export function RatingNumber({ rating, className }: { rating: number; className?: string }) {
+  // No vertical padding, so a rated card's line is as tall as an unrated one's.
+  return (
+    <span
+      className={cn("min-w-7 rounded-lg px-1.5 text-center font-semibold text-ink", className)}
+      style={{ backgroundColor: getRatingColor(rating) }}
+    >
+      {rating}
+    </span>
+  );
+}
+
+const coverLinkClass = "block shrink-0 overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110";
 
 export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleaseHold }: GameCardProps) {
   const quick = useQuickControls(game, onQuickChange, onReleaseHold);
   const rating = isRated(game.rating) ? (
-    // No vertical padding, so a rated card's line is as tall as an unrated one's.
-    <span
-      className="min-w-7 rounded-lg px-1.5 text-center font-semibold text-ink transition-[filter] hover:brightness-125"
-      style={{ backgroundColor: getRatingColor(game.rating) }}
-    >
-      {game.rating}
-    </span>
+    <RatingNumber rating={game.rating} className="transition-[filter] hover:brightness-125" />
   ) : (
     NOT_RATED_LABEL
   );
@@ -109,9 +118,9 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
     return (
       <div data-game-id={game._id} className="reveal-scope flex flex-wrap items-center gap-x-4 gap-y-3 py-3 sm:gap-x-6 md:flex-nowrap">
         <div className="flex min-w-0 basis-full items-center gap-4 sm:flex-1 sm:basis-0 md:w-80 md:flex-none">
-          <button type="button" onClick={onEdit} className={cn(coverButtonClass, "h-16 w-12")} aria-label={`Edit ${game.title}`}>
-            <Cover game={game} width={48} height={64} />
-          </button>
+          <TitleLink igdbId={game.igdbId} className={cn(coverLinkClass, "h-16 w-12")} aria-label={game.title}>
+            <Cover coverUrl={game.coverUrl} width={48} height={64} />
+          </TitleLink>
           <div className="min-w-0">
             <h3 className="truncate text-sm font-semibold">{game.title}</h3>
             <div className="mt-0.5 flex items-center gap-x-1 text-xs text-muted">
@@ -140,7 +149,7 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
         )}
 
         <div className="reveal-on-hover ml-auto flex shrink-0 items-center justify-end gap-1 transition-opacity">
-          <button type="button" onClick={onEdit} className={quietButtonClass}>
+          <button type="button" onClick={onEdit} aria-label={`Edit ${game.title}`} className={quietButtonClass}>
             Edit
           </button>
           <button
@@ -158,14 +167,9 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
 
   return (
     <div data-game-id={game._id} className="reveal-scope relative flex min-w-0 flex-col">
-      <button
-        type="button"
-        onClick={onEdit}
-        aria-label={`Edit ${game.title}`}
-        className={cn(coverButtonClass, "aspect-[3/4] w-full")}
-      >
-        <Cover game={game} width={240} height={320} large />
-      </button>
+      <TitleLink igdbId={game.igdbId} aria-label={game.title} className={cn(coverLinkClass, "aspect-[3/4] w-full")}>
+        <Cover coverUrl={game.coverUrl} width={240} height={320} large />
+      </TitleLink>
       <h3 title={game.title} className="mt-2.5 line-clamp-2 text-sm font-semibold wrap-anywhere">
         {game.title}
       </h3>

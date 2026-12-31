@@ -1,5 +1,5 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
 import type { GameStatus } from "../src/types";
 
 const TITLE = "Stats Playing Game";
@@ -61,6 +61,7 @@ async function start(page: Page, status: GameStatus) {
   await addGameWithStatus(page, TITLE, status);
   // Without the Status filter that adding the Game turned on.
   await page.goto("/");
+  await showList(page);
   await expect(page.getByRole("button", { name: `Edit ${TITLE}` })).toBeVisible({ timeout: 15_000 });
 }
 
