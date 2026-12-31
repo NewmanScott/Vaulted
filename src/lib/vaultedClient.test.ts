@@ -364,7 +364,8 @@ describe("Stats", () => {
     byRating: [0, 0, 0, 0, 0, 0, 0, 0, 1, 0, 0],
     topRated: { title: "Outer Wilds", rating: 8 },
     bottomRated: { title: "Outer Wilds", rating: 8 },
-    withNotesCount: 0,
+    completionRate: 100,
+    finishedThisYear: 0,
     byPlatform: [
       { id: 130, name: "Nintendo Switch", count: 1, ratedCount: 1, averageRating: 8 },
       { id: null, name: "Not set", count: 1, ratedCount: 0, averageRating: null },
@@ -392,6 +393,8 @@ describe("Stats", () => {
   });
 
   it.each([
+    ["has no completion rate", { ...stats, completionRate: undefined }],
+    ["has no count finished this year", { ...stats, finishedThisYear: undefined }],
     ["has no counts by Rating", { ...stats, byRating: undefined }],
     ["has too few counts by Rating", { ...stats, byRating: [0, 1] }],
     ["has no Platform breakdown", { ...stats, byPlatform: undefined }],

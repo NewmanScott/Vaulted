@@ -160,19 +160,20 @@ test("Status looks the same in Add Game and Edit, and the search field is a shar
   expect(inAdd).toEqual(inEdit);
 });
 
-test("Status bars in Stats use the Status colors", async ({ page }) => {
+test("the bar split by Status in Stats uses the Status colors", async ({ page }) => {
   await page.goto("/");
   await registerAccount(page, uniqueUsername("bars"));
   await addGames(page, ["playing", "complete", "backlog", "dropped"].map((status) => ({ status })));
   await openStats(page);
 
-  for (const [label, color] of [
+  for (const [i, [label, color]] of [
     ["Playing", ACCENT],
     ["Complete", "rgb(63, 191, 127)"],
     ["Backlog", "rgb(139, 147, 163)"],
     ["Dropped", "rgb(224, 101, 95)"],
-  ]) {
+  ].entries()) {
+    await expect(page.locator("main").locator("[style*=flex-grow]").nth(i), label).toHaveCSS("background-color", color);
     const row = page.locator("main").locator("dl > div").filter({ has: page.getByText(label, { exact: true }) });
-    await expect(row.locator("[style*=width]"), label).toHaveCSS("background-color", color);
+    await expect(row.locator("span"), label).toHaveCSS("background-color", color);
   }
 });

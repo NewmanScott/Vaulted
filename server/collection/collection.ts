@@ -304,12 +304,12 @@ function monthFormat(timeZone: unknown): Intl.DateTimeFormat {
   }
 }
 
-/** Games added and finished in each of the last 12 months, as the player's time zone has them. */
-async function countsByMonth(
+/** Games added and finished in each of the last 12 months, and finished this year, as the player's time zone has them. */
+async function countsByDate(
   userId: string,
   timeZone: unknown,
   now: Date
-): Promise<Pick<CollectionStats, "byMonth" | "undatedCount">> {
+): Promise<Pick<CollectionStats, "byMonth" | "finishedThisYear" | "undatedCount">> {
   const games = await GameModel.find({ userId }).select("addedAt createdAt status finishedOn").lean();
   const format = monthFormat(timeZone);
   const [year, month] = format.format(now).split("-").map(Number);
@@ -319,6 +319,7 @@ async function countsByMonth(
     months.set(key, { month: key, added: 0, finished: 0 });
   }
 
+  let finishedThisYear = 0;
   let undatedCount = 0;
   for (const { addedAt, createdAt, status, finishedOn } of games) {
     // A Game saved long ago can have only the day its record was created, or neither.
@@ -327,10 +328,11 @@ async function countsByMonth(
     if (addedIn) addedIn.added++;
     if (status !== "complete") continue;
     if (!finishedOn) undatedCount++;
+    if (finishedOn?.startsWith(`${year}-`)) finishedThisYear++;
     const finishedIn = finishedOn && months.get(finishedOn.slice(0, 7));
     if (finishedIn) finishedIn.finished++;
   }
-  return { byMonth: [...months.values()], undatedCount };
+  return { byMonth: [...months.values()], finishedThisYear, undatedCount };
 }
 
 /** A handle on one user's Collection. Every operation is scoped to that user. */
@@ -586,12 +588,12 @@ export function collectionFor(userId: string) {
       await GameModel.deleteMany({ userId });
     },
 
-    /** `timeZone` is the player's, as an IANA name: it decides which month a Game was added in. */
+    /** `timeZone` is the player's, as an IANA name: it decides which month a Game was added in, and what year it is now. */
     async stats(timeZone?: unknown, now: Date = new Date()): Promise<CollectionStats> {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, withNotesCount, byPlatform, byGenre, months] = await Promise.all([
+      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, byPlatform, byGenre, months] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
@@ -603,12 +605,11 @@ export function collectionFor(userId: string) {
         ]),
         GameModel.findOne(ratedMatch).sort({ rating: -1, title: 1 }).select("title rating").lean(),
         GameModel.findOne(ratedMatch).sort({ rating: 1, title: 1 }).select("title rating").lean(),
-        GameModel.countDocuments({ ...match, notes: { $regex: /\S/ } }),
         breakdownBy(match.userId, {
           $filter: { input: "$availablePlatforms", cond: { $eq: ["$$this.id", "$platformId"] } },
         }),
         breakdownBy(match.userId, "$genres"),
-        countsByMonth(userId, timeZone, now),
+        countsByDate(userId, timeZone, now),
       ]);
 
       const byRating = Array<number>(RATING_MAX + 1).fill(0);
@@ -621,9 +622,13 @@ export function collectionFor(userId: string) {
         ratingSum += rating * count;
       }
 
+      const byStatus = countsByStatus(statusAgg);
+      const ended = byStatus.complete + byStatus.dropped;
+
       return {
         totalGames,
-        byStatus: countsByStatus(statusAgg),
+        byStatus,
+        completionRate: ended > 0 ? Math.round((byStatus.complete / ended) * 100) : null,
         ratedCount,
         unratedCount: totalGames - ratedCount,
         averageRating: ratedCount > 0 ? toOneDecimal(ratingSum / ratedCount) : null,
@@ -632,7 +637,6 @@ export function collectionFor(userId: string) {
         bottomRated: bottomRated
           ? { title: bottomRated.title as string, rating: bottomRated.rating as number }
           : null,
-        withNotesCount,
         byPlatform,
         byGenre,
         ...months,

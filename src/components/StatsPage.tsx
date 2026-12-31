@@ -10,6 +10,7 @@ import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { NavSelect } from "./NavSelect";
 import { BackToCollection, PageMessage } from "./PageParts";
+import { StatusDot } from "./StatusMenu";
 
 interface StatsPageProps {
   isLoggedIn: boolean;
@@ -25,12 +26,20 @@ export function formatAverage(value: number | null | undefined): string {
   return `${value.toFixed(1)} / 10`;
 }
 
+interface StatTileProps {
+  label: string;
+  /** How to read the figure, if the label doesn't say. */
+  note?: string;
+  children: ReactNode;
+}
+
 /** One headline figure. Goes in a <dl>. */
-export function StatTile({ label, children }: { label: string; children: ReactNode }) {
+export function StatTile({ label, note, children }: StatTileProps) {
   return (
     <div className="rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
       <dt className={statLabelClass}>{label}</dt>
       <dd className="mt-1 text-xl font-semibold text-ink">{children}</dd>
+      {note && <dd className="mt-1 text-xs text-muted">{note}</dd>}
     </div>
   );
 }
@@ -68,6 +77,30 @@ export function StatusBars({ byStatus, total }: { byStatus: Record<GameStatus, n
         </div>
       ))}
     </dl>
+  );
+}
+
+/** The Collection as one bar split by Status, with each Status and its count under it. */
+function StatusSplit({ byStatus }: { byStatus: Record<GameStatus, number> }) {
+  return (
+    <>
+      <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
+        {STATUS_OPTIONS.filter(({ value }) => byStatus[value] > 0).map(({ value }) => (
+          <div key={value} className={cn("min-w-1 basis-0", STATUS_COLORS[value])} style={{ flexGrow: byStatus[value] }} />
+        ))}
+      </div>
+      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+        {STATUS_OPTIONS.map(({ value, label }) => (
+          <div key={value} className="flex items-center gap-2">
+            <dt className="flex items-center gap-2 text-muted">
+              <StatusDot status={value} />
+              {label}
+            </dt>
+            <dd className="font-semibold text-ink">{byStatus[value]}</dd>
+          </div>
+        ))}
+      </dl>
+    </>
   );
 }
 
@@ -686,12 +719,14 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Total Games">{stats.totalGames}</StatTile>
             <StatTile label="Average Rating">{formatAverage(stats.averageRating)}</StatTile>
-            <StatTile label="Rated">{stats.ratedCount}</StatTile>
-            <StatTile label="With Notes">{stats.withNotesCount}</StatTile>
+            <StatTile label="Completion rate" note="Complete out of Complete and Dropped">
+              {stats.completionRate === null ? "—" : `${stats.completionRate}%`}
+            </StatTile>
+            <StatTile label="Finished this year">{stats.finishedThisYear}</StatTile>
           </dl>
           <div>
             <h3 className="mb-3 text-xs font-medium text-muted">By Status</h3>
-            <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
+            <StatusSplit byStatus={stats.byStatus} />
           </div>
           <YourRatings stats={stats} />
           <section aria-labelledby="your-taste" className="space-y-6 border-t border-line pt-8">

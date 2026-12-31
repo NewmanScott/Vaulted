@@ -105,6 +105,8 @@ export interface MonthCounts {
 export interface CollectionStats {
   totalGames: number;
   byStatus: Record<GameStatus, number>;
+  /** Complete out of Complete and Dropped together, as a whole percentage. Null when there are neither. */
+  completionRate: number | null;
   ratedCount: number;
   unratedCount: number;
   averageRating: number | null;
@@ -112,13 +114,14 @@ export interface CollectionStats {
   byRating: number[];
   topRated: { title: string; rating: number } | null;
   bottomRated: { title: string; rating: number } | null;
-  withNotesCount: number;
   /** Most Games first, then by name, with Not set last if any Game has none. */
   byPlatform: BreakdownRow[];
   /** In the same order. A Game with several Genres counts once in each. */
   byGenre: BreakdownRow[];
   /** The last 12 months, oldest first and ending with this one. */
   byMonth: MonthCounts[];
+  /** Complete Games whose Finished date is in the current year, where the player is. */
+  finishedThisYear: number;
   /** Complete Games with no Finished date, which no month counts as finished. */
   undatedCount: number;
 }

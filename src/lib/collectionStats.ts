@@ -31,7 +31,8 @@ export function isCollectionStats(value: unknown): value is CollectionStats {
   if (typeof stats.totalGames !== "number") return false;
   if (typeof stats.ratedCount !== "number") return false;
   if (typeof stats.unratedCount !== "number") return false;
-  if (typeof stats.withNotesCount !== "number") return false;
+  if (stats.completionRate !== null && typeof stats.completionRate !== "number") return false;
+  if (typeof stats.finishedThisYear !== "number") return false;
   if (stats.averageRating !== null && typeof stats.averageRating !== "number") return false;
   if (!Array.isArray(stats.byRating) || stats.byRating.length !== RATING_MAX + 1) return false;
   if (!stats.byRating.every((count) => typeof count === "number")) return false;

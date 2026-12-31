@@ -179,7 +179,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Muted** (#9aa1ae): Secondary text, field labels, placeholders and icons, 7:1 on Canvas. Nothing dimmer may carry text.
 
 ### Status
-- **Playing** (#4f8cff), **Complete** (#3fbf7f), **Backlog** (#8b93a3), **Dropped** (#e0655f): The dot beside a Status name and the bars by Status in Stats and on a Title page. Playing shares its blue with Accent.
+- **Playing** (#4f8cff), **Complete** (#3fbf7f), **Backlog** (#8b93a3), **Dropped** (#e0655f): The dot beside a Status name and the bars by Status, one split bar in Stats and four on a Title page. Playing shares its blue with Accent.
 
 ### Semantic
 - **Danger** (#f87171): Error text, the error banner (10% fill, 30% border), the Remove action, and the fill of destructive buttons with Canvas text on it.
@@ -221,7 +221,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the Add choices when the title isn't in the Collection, then Publisher, available platforms and Genres, then the totals for all players.
-- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them are the Status bars, then Your Ratings and Your taste, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platforms beside the Genres. Your year follows, under a hairline, with its months beside its Top Rated from 1024px, and Your Backlog is last, at the full width; on smaller screens everything is in one column.
+- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them is the bar split by Status, then Your Ratings and Your taste, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platforms beside the Genres. Your year follows, under a hairline, with its months beside its Top Rated from 1024px, and Your Backlog is last, at the full width; on smaller screens everything is in one column.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -280,7 +280,7 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **For a Game:** no action, and none of the player's own Status or Rating, since the page says the same to everyone. Edit is on the Game's card.
 - **Add:** for any other title, between two hairlines, the four Statuses as choices and a primary Add to Collection button.
 - **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
-- **All players:** under a hairline, the Status bars and two tiles from Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
+- **All players:** under a hairline, a bar for each Status and two tiles like those in Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
 - **Nothing to show:** an unknown title, or a Catalog that can't be reached, gets a 16px heading and a Muted hint like an empty page, with Try again when that could help.
 
 ### Status and Rating
@@ -296,13 +296,14 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 ### Stats
 - **Header link:** looks like the quiet buttons beside it, but is a link, so it can open in a new tab.
 - **Top of the page:** Back to Collection as on a Title page, then a 20px heading.
+- **By Status:** one bar split between the Statuses that have Games, then each of the four with its dot, its name in Muted and its count in Ink, wrapping on small screens.
 - **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line below.
 - **Your taste:** a 16px heading, then a table for Platforms and one for Genres, each with a dropdown for its order when it has more than one. By highest average, those with fewer than 3 rated Games come last. A row has the name, a bar in Control with the number of Games, and the average Rating on its color from the Rating scale, with 4px corners. The longest bar is the row with the most Games. The first 5 show, with a secondary button for the rest, and Not set is always last. Notes on how to read them are in Muted below.
 - **Your year:** a 16px heading with the year dropdown on the right, two tiles, the months and the Top Rated. When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
 - **Your Backlog:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below, from a line of 14px Control text with an arrow, at least 44px tall. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both Your year and Your Backlog, a Muted line counts the Complete Games with no Finished date.
 - **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).
-- **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
-- **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; bars by Platform and Genre and import progress use Control.
+- **Tile:** a Surface box with a Line ring, holding a label and a 20px figure, with a Muted line below when the figure needs explaining, as Completion rate does.
+- **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; the split one is 8px, with 2px gaps, no Line behind it, and rounded only at its ends; bars by Platform and Genre and import progress use Control.
 - **Column:** 16px wide on phones and 24px from 640px, on a Line baseline, with 4px corners at the top and its count above it. A month is in Control, named below by one letter on phones and three from 640px. A Rating is in its color from the Rating scale with an Edge outline, since those colors are too dark to stand out on Canvas, and its number is below on the same color.
 - **Lines:** 2px lines on a plot 128px high, between two Line hairlines marked 0 and the highest count. Added is solid in Muted and Finished is dashed in Ink, each named at its end beside a short piece of its line. Months are named below as under the columns.
 - **Table:** 13px text with hairlines between rows and numbers on the right.

@@ -145,7 +145,8 @@ describe("stats (characterisation)", () => {
       byRating: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
       topRated: null,
       bottomRated: null,
-      withNotesCount: 0,
+      completionRate: null,
+      finishedThisYear: 0,
       byPlatform: [],
       byGenre: [],
       byMonth: expect.any(Array),
@@ -171,7 +172,8 @@ describe("stats (characterisation)", () => {
       byRating: [0, 0, 0, 0, 0, 1, 0, 0, 1, 0, 0],
       topRated: { title: "Alpha", rating: 8 },
       bottomRated: { title: "Bravo", rating: 5 },
-      withNotesCount: 1,
+      completionRate: 50,
+      finishedThisYear: 0,
       byPlatform: [{ id: null, name: "Not set", count: 4, ratedCount: 2, averageRating: 6.5 }],
       byGenre: [{ id: null, name: "Not set", count: 4, ratedCount: 2, averageRating: 6.5 }],
       byMonth: expect.any(Array),
@@ -196,7 +198,8 @@ describe("stats (characterisation)", () => {
       byRating: [0, 0, 0, 0, 0, 0, 0, 1, 2, 0, 0],
       topRated: { title: "Yankee", rating: 8 },
       bottomRated: { title: "Xray", rating: 7 },
-      withNotesCount: 0,
+      completionRate: 100,
+      finishedThisYear: 0,
       byPlatform: [{ id: null, name: "Not set", count: 3, ratedCount: 3, averageRating: 7.7 }],
       byGenre: [{ id: null, name: "Not set", count: 3, ratedCount: 3, averageRating: 7.7 }],
       byMonth: expect.any(Array),
@@ -299,12 +302,49 @@ describe("Stats by month", () => {
     expect(undatedCount).toBe(1);
   });
 
+  it.each([
+    ["UTC", 2],
+    ["Pacific/Auckland", 3],
+  ])("counts the Complete Games finished in the year it is where the player is: %s", async (timeZone, expected) => {
+    const addedAt = "2020-01-01T12:00:00Z";
+    const { finishedThisYear } = await monthsOf(
+      [
+        { addedAt, status: "complete", finishedOn: "2024-12-31" },
+        { addedAt, status: "complete", finishedOn: "2025-01-01" },
+        { addedAt, status: "complete", finishedOn: "2025-12-31" },
+        { addedAt, status: "dropped", finishedOn: "2025-06-01" },
+        { addedAt, status: "complete" },
+        { addedAt, status: "complete", finishedOn: "2026-01-01" },
+        // Later than this month in Auckland, but in the same year.
+        { addedAt, status: "complete", finishedOn: "2026-02-01" },
+        { addedAt, status: "complete", finishedOn: "2026-12-31" },
+      ],
+      timeZone,
+      "2025-12-31T12:00:00Z"
+    );
+    expect(finishedThisYear).toBe(expected);
+  });
+
   it("never includes another user's Games", async () => {
     const now = "2026-03-15T12:00:00Z";
     await monthsOf([{ addedAt: now, status: "complete" }], "UTC", now);
     const { byMonth, undatedCount } = await monthsOf([], "UTC", now);
     expect(byMonth.at(-1)!.added).toBe(0);
     expect(undatedCount).toBe(0);
+  });
+});
+
+describe("Completion rate", () => {
+  it.each<[string, GameStatus[], number | null]>([
+    ["nothing is Complete or Dropped", ["playing", "backlog"], null],
+    ["none is Complete", ["dropped", "dropped", "playing"], 0],
+    ["some are Complete", ["complete", "complete", "dropped", "playing", "backlog"], 67],
+    ["all are Complete", ["complete", "complete", "backlog"], 100],
+  ])("is a whole percentage of the Complete and Dropped Games when %s", async (_case, statuses, rate) => {
+    const userId = newUserId();
+    for (const [i, status] of statuses.entries()) await addGame(userId, i + 1, `Game ${i + 1}`, status);
+
+    expect((await collectionFor(userId).stats()).completionRate).toBe(rate);
   });
 });
 

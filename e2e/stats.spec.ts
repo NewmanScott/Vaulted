@@ -11,7 +11,6 @@ import {
   registerAccount,
   seedGames,
   statCardValue,
-  statusBreakdownCount,
   statusTab,
   uniqueUsername,
 } from "./helpers";
@@ -68,7 +67,6 @@ test.describe("Stats", () => {
 
     expect(apiStats.totalGames).toBe(0);
     expect(apiStats.ratedCount).toBe(0);
-    expect(apiStats.withNotesCount).toBe(0);
     expect(apiStats.averageRating).toBeNull();
     expect(apiStats.topRated).toBeNull();
     expect(apiStats.bottomRated).toBeNull();
@@ -230,10 +228,40 @@ test.describe("Stats", () => {
     expect(apiStats.byStatus.dropped).toBe(1);
 
     await expect(statCardValue(page, "Total Games")).toHaveText("4");
-    await expect(statusBreakdownCount(page, "Playing")).toHaveText("1");
-    await expect(statusBreakdownCount(page, "Complete")).toHaveText("1");
-    await expect(statusBreakdownCount(page, "Backlog")).toHaveText("1");
-    await expect(statusBreakdownCount(page, "Dropped")).toHaveText("1");
+    await expect(statCardValue(page, "Playing")).toHaveText("1");
+    await expect(statCardValue(page, "Complete")).toHaveText("1");
+    await expect(statCardValue(page, "Backlog")).toHaveText("1");
+    await expect(statCardValue(page, "Dropped")).toHaveText("1");
+    await expect(statCardValue(page, "Completion rate")).toHaveText("50%");
+    await expect(main(page).getByText("Complete out of Complete and Dropped", { exact: true })).toBeVisible();
+    await expect(statCardValue(page, "Finished this year")).toHaveText("0");
+  });
+
+  test("shows a dash until a Game is Complete or Dropped, and splits one bar by Status, at 375px", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_split"));
+    await seedGames(page, 4);
+    await page.reload();
+    await openStats(page);
+    await expect(statCardValue(page, "Completion rate")).toHaveText("—");
+    const segments = main(page)
+      .getByRole("heading", { name: "By Status" })
+      .locator("xpath=following-sibling::div[1]/div");
+    await expect(segments).toHaveCount(1);
+
+    await page.getByRole("link", { name: "Back to Collection" }).click();
+    await editGame(page, "Game 01", { status: "complete" });
+    await page.setViewportSize({ width: 375, height: 740 });
+    await openStats(page);
+    await expect(statCardValue(page, "Completion rate")).toHaveText("100%");
+    await expect(statCardValue(page, "Finished this year")).toHaveText("1");
+    await expect(statCardValue(page, "Dropped")).toHaveText("0");
+    await expect(segments).toHaveCount(2);
+    await expect(segments.nth(0)).toHaveCSS("background-color", "rgb(79, 140, 255)");
+    await expect(segments.nth(1)).toHaveCSS("background-color", "rgb(63, 191, 127)");
+    const [playing, complete] = await segments.evaluateAll((all) => all.map((el) => el.getBoundingClientRect().width));
+    expect(playing / complete).toBeCloseTo(3, 1);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 
   test("shows average rating, top rated, and bottom rated games", async ({ page }) => {
@@ -259,7 +287,6 @@ test.describe("Stats", () => {
     expect(apiStats.bottomRated).toEqual({ title: "Stats Rated Beta", rating: 6 });
 
     await expect(statCardValue(page, "Total Games")).toHaveText("2");
-    await expect(statCardValue(page, "Rated")).toHaveText("2");
     await expect(statCardValue(page, "Average Rating")).toHaveText("7.0 / 10");
     await expect(main(page).getByText("Top Rated", { exact: true })).toBeVisible();
     await expect(main(page).getByText("Bottom Rated", { exact: true })).toBeVisible();
@@ -392,27 +419,6 @@ test.describe("Stats", () => {
       await expect(section(page).locator("svg")).toHaveCount(0);
       await expect(section(page).getByText("no Finished date")).toHaveCount(0);
     });
-  });
-
-  test("counts games with notes", async ({ page }) => {
-    const username = uniqueUsername("stats_notes");
-
-    await page.goto("/");
-    await registerAccount(page, username);
-
-    await addGameWithStatus(page, "Stats Notes One", "playing");
-    await addGameWithStatus(page, "Stats Notes Two", "backlog");
-
-    await editGame(page, "Stats Notes One", { notes: "Great combat system" });
-    await editGame(page, "Stats Notes Two", { notes: "   " });
-
-    const apiStats = await openStats(page);
-    expectStatsShape(apiStats);
-
-    expect(apiStats.totalGames).toBe(2);
-    expect(apiStats.withNotesCount).toBe(1);
-
-    await expect(statCardValue(page, "With Notes")).toHaveText("1");
   });
 
   test("opens from the header, and Back to Collection returns to the same view and scroll position", async ({ page }) => {
@@ -574,10 +580,10 @@ test.describe("Stats", () => {
     await page.getByRole("button", { name: "Change Status of Game 01" }).click();
     await page.getByRole("menuitemradio", { name: "Dropped" }).click();
     await openStats(page);
-    await expect(statusBreakdownCount(page, "Playing")).toHaveText("1");
+    await expect(statCardValue(page, "Playing")).toHaveText("1");
     answer();
-    await expect(statusBreakdownCount(page, "Dropped")).toHaveText("1");
-    await expect(statusBreakdownCount(page, "Playing")).toHaveText("0");
+    await expect(statCardValue(page, "Dropped")).toHaveText("1");
+    await expect(statCardValue(page, "Playing")).toHaveText("0");
   });
 
   for (const width of [375, 1280]) {
