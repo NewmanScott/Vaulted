@@ -270,13 +270,13 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 
 ### Covers and Cards
 - **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right, on its color from the Rating scale. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. The cover is a link to the Title page, in the list too.
-- **Remove:** a small button in the cover's top right corner, on 90% Canvas. It waits for hover or keyboard focus, and always shows on touch screens.
-- **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating, on its color. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as Remove on a grid card.
+- **Edit and Remove:** small icon buttons in the cover's top left and top right corners, on 90% Canvas. They wait for hover or keyboard focus, and always show on touch screens.
+- **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating, on its color. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as on a grid card.
 - **No cover:** a crossed-out picture icon in Muted on Surface, at the same size as a cover. Large ones also say "No cover".
 
 ### Title page
 - **Back to Collection:** a quiet link above the cover.
-- **Edit:** for a Game, a secondary button in the cover's top left corner, always shown. The player's own Status and Rating are not on the page, which says the same to everyone.
+- **For a Game:** no action, and none of the player's own Status or Rating, since the page says the same to everyone. Edit is on the Game's card.
 - **Add:** for any other title, between two hairlines, the four Statuses as choices and a primary Add to Collection button.
 - **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
 - **All players:** under a hairline, the Status bars and two tiles from Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
