@@ -17,7 +17,7 @@ The external source of game titles, cover art, release years, Publishers, Genres
 _Avoid_: IGDB (when meaning the role, not the provider), database
 
 **Title page**:
-The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Publisher, available platforms and Genres, with the user's own Status and Rating when it is a Game of theirs, or a way to add it when it isn't.
+The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Publisher, available platforms, Genres and Title totals. It says the same to every user, with a way to edit their Game of it, or to add one.
 _Avoid_: Game page (a title may not be a Game yet), details, profile
 
 **Status**:
@@ -63,6 +63,10 @@ _Avoid_: Suggestion (a Game already in the Backlog), pick, discovery
 **Stats**:
 A summary of one Collection: counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, and how many Games have Notes.
 _Avoid_: Analytics, dashboard
+
+**Title totals**:
+What all players have made of one title in the Catalog, on its Title page under "All players": how many have it at each Status, how many Ratings it has, and the average Rating once at least 3 players have rated it. Totals only, never who.
+_Avoid_: Stats (one Collection), community, Catalog rating (IGDB's own)
 
 **Year in review**:
 A summary of the Complete Games whose Finished date falls in one year: how many, how many per month, the highest-rated, and the average days from Started to Finished. A Finished date on a Game with any other Status is ignored. Opened from Stats.

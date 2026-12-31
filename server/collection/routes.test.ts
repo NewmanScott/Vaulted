@@ -100,6 +100,45 @@ describe("GET /api/games/title/:igdbId", () => {
   });
 });
 
+describe("GET /api/games/title/:igdbId/totals", () => {
+  const totals = async (id: string | number) => (await get(`/api/games/title/${id}/totals`)).json();
+  const none = { playing: 0, complete: 0, backlog: 0, dropped: 0 };
+
+  it("answers totals across players and nothing else, including a change just made", async () => {
+    const added = { igdbId: 1, notes: "Secret", startedOn: "2026-01-02" };
+    await post("/api/games/import", { games: [{ ...added, status: "backlog", rating: 8 }] });
+    await post(
+      "/api/games/import",
+      { games: [{ ...added, status: "playing", rating: 6 }] },
+      { Authorization: `Bearer ${otherToken}` }
+    );
+
+    // The whole answer: two Ratings are too few to send their average.
+    expect(await totals(1)).toEqual({
+      playerCount: 2,
+      byStatus: { ...none, backlog: 1, playing: 1 },
+      ratedCount: 2,
+      averageRating: null,
+    });
+
+    const { _id } = await (await get("/api/games/title/1")).json();
+    await fetch(`http://localhost:${(server.address() as AddressInfo).port}/api/games/${_id}`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+      body: JSON.stringify({ status: "complete", rating: null }),
+    });
+    expect(await totals(1)).toMatchObject({ byStatus: { ...none, complete: 1, playing: 1 }, ratedCount: 1 });
+  });
+
+  it.each([2, "abc"])("answers zeros for %s, which no player has", async (id) => {
+    expect(await totals(id)).toEqual({ playerCount: 0, byStatus: none, ratedCount: 0, averageRating: null });
+  });
+
+  it("needs a session", async () => {
+    expect((await get("/api/games/title/1/totals", {})).status).toBe(401);
+  });
+});
+
 describe("POST /api/games/import", () => {
   it("takes a full batch with the longest Notes", async () => {
     const games = titles.map(({ igdbId }) => ({ igdbId, status: "backlog", notes: "語".repeat(500) }));

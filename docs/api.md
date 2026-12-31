@@ -20,6 +20,7 @@ Every route except register, login and the health check requires a valid `Author
 | `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's Collection |
 | `GET` | `/api/games/statuses` | The Status of each title already in the Collection, out of up to 100 IGDB ids in `?igdbIds=1,2,3` |
 | `GET` | `/api/games/title/:igdbId` | The signed-in user's Game for that title, or `null` |
+| `GET` | `/api/games/title/:igdbId/totals` | Title totals across all players: how many have it at each Status, how many Ratings, and their average, which is `null` below 3 Ratings |
 | `GET` | `/api/games/all` | Every Game in the signed-in user's Collection, for an export |
 | `GET` | `/api/games` | List Games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add a Game to the Collection |

@@ -100,14 +100,25 @@ export default function App() {
 
   // The page that had focus is gone: a title's page starts at the top, and leaving it goes back to its cover.
   const shownTitleId = useRef(titleId);
+  /** The title just left. A load takes its cover away, and focus with it, so it gets focus again after. */
+  const coverToFocus = useRef<number | null>(null);
   useEffect(() => {
-    const left = shownTitleId.current;
-    if (left === titleId) return;
     // Back can change the page under an open dialog, which keeps focus until it closes.
     if (document.querySelector('[role="dialog"]')) return;
-    shownTitleId.current = titleId;
-    const cover =
-      titleId === null && left !== null ? document.querySelector<HTMLElement>(`main a[href="${titlePath(left)}"]`) : null;
+    const changed = shownTitleId.current !== titleId;
+    if (changed) {
+      coverToFocus.current = titleId === null ? shownTitleId.current : null;
+      shownTitleId.current = titleId;
+    }
+    const left = coverToFocus.current;
+    if ((!changed && left === null) || (titleId === null && loading)) return;
+
+    const cover = left === null ? null : document.querySelector<HTMLElement>(`main a[href="${titlePath(left)}"]`);
+    if (!changed && document.activeElement !== document.body) {
+      // The player has moved on.
+      if (document.activeElement !== cover) coverToFocus.current = null;
+      return;
+    }
     (cover ?? document.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
   });
 

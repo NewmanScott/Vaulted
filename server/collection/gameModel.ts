@@ -31,6 +31,8 @@ const gameSchema = new mongoose.Schema(
 );
 
 gameSchema.index({ userId: 1, igdbId: 1 }, { unique: true });
+// For the totals of one title, across every Collection.
+gameSchema.index({ igdbId: 1 });
 
 export const GameModel = mongoose.model("Game", gameSchema);
 

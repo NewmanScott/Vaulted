@@ -8,6 +8,7 @@ import {
   registerAccount,
   seedGames,
   statusTab,
+  TEST_PASSWORD,
   uniqueUsername,
   waitForPatch,
 } from "./helpers";
@@ -16,6 +17,7 @@ const TITLE = "Playwright Test Game";
 const main = (page: Page) => page.locator("main");
 const heading = (page: Page, title = TITLE) => main(page).getByRole("heading", { name: title, level: 2 });
 const own = (page: Page) => page.getByRole("region", { name: "Your Collection" });
+const editButton = (page: Page) => main(page).getByRole("button", { name: "Edit", exact: true });
 const fact = (page: Page, label: string) =>
   main(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
 const cover = (page: Page, title: string) => main(page).getByRole("link", { name: title, exact: true });
@@ -100,24 +102,27 @@ test("a cover opens in a new tab when asked to", async ({ page, context }) => {
   expect(path(page)).toBe("/");
 });
 
-test("a title in the Collection shows the player's Status and Rating, and can be edited by keyboard", async ({ page }) => {
+test("a title in the Collection can be edited from its cover by keyboard, and shows nothing of the player's own", async ({ page }) => {
   await addGameWithStatus(page, TITLE, "backlog");
   await statusTab(page, "Backlog").click();
   await cover(page, TITLE).focus();
   await page.keyboard.press("Enter");
-  await expect(own(page)).toContainText("Backlog");
-  await expect(own(page)).toContainText("Not rated");
+  await expect(heading(page)).toBeVisible();
+  await expect(own(page)).toHaveCount(0);
 
-  const edit = own(page).getByRole("button", { name: "Edit" });
+  const edit = editButton(page);
   await edit.focus();
   await page.keyboard.press("Enter");
   const dialog = page.getByRole("dialog", { name: TITLE });
   await dialog.getByRole("radio", { name: "Rating 9 of 10" }).click();
   await dialog.getByRole("button", { name: "Complete" }).click();
   await Promise.all([waitForPatch(page), dialog.getByRole("button", { name: "Save changes" }).click()]);
-  await expect(own(page)).toContainText("Complete");
-  await expect(own(page).getByText("9", { exact: true })).toBeVisible();
   await expect(edit).toBeFocused();
+  await expect(own(page)).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(dialog.getByRole("radio", { name: "Rating 9 of 10" })).toBeChecked();
+  await page.keyboard.press("Escape");
+  await expect(dialog).toHaveCount(0);
 
   // It left the Backlog, so the view it came from no longer shows it.
   await page.goBack();
@@ -138,8 +143,7 @@ test("a title found in Add Game opens its page, and can be added there", async (
   await own(page).getByRole("button", { name: "Backlog", exact: true }).click();
   await addButton(page).focus();
   await page.keyboard.press("Enter");
-  await expect(own(page).getByRole("button", { name: "Edit" })).toBeFocused();
-  await expect(own(page)).toContainText("Backlog");
+  await expect(editButton(page)).toBeFocused();
   await expect(page.getByText(`Added ${TITLE} to Backlog.`)).toBeVisible();
 
   await page.goBack();
@@ -154,7 +158,7 @@ test("a title added in Add Game while its page is open turns into the player's o
   await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Backlog Game");
   await page.getByRole("button", { name: "Add Backlog Game to collection" }).click();
   await finishAddingGames(page);
-  await expect(own(page).getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(editButton(page)).toBeVisible();
   expect(path(page)).toBe("/titles/1002");
 });
 
@@ -175,13 +179,13 @@ test("says when a title can't be added, or is already there from another tab", a
   });
   expect(added.ok()).toBeTruthy();
   await addButton(page).click();
-  await expect(own(page)).toContainText("Dropped");
+  await expect(editButton(page)).toBeVisible();
 });
 
 test("a removed Game can't be edited from its page during Undo, and can be added again after", async ({ page }) => {
   await addGameWithStatus(page, TITLE, "playing");
   await cover(page, TITLE).click();
-  await expect(own(page)).toContainText("Playing");
+  await expect(editButton(page)).toBeVisible();
   await page.goBack();
   await page.getByRole("button", { name: `Remove ${TITLE}` }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
@@ -213,7 +217,7 @@ test("says when the Catalog can't be reached, and still lets the player edit the
   await page.goto("/titles/1001");
   await expect(main(page).getByRole("alert")).toContainText(message);
   await expect(fact(page, "Genres")).toHaveText("Role-playing (RPG), Adventure");
-  await expect(own(page).getByRole("button", { name: "Edit" })).toBeVisible();
+  await expect(editButton(page)).toBeVisible();
 
   down = false;
   await page.getByRole("button", { name: "Try again" }).click();
@@ -236,7 +240,7 @@ test("asks for a login, then shows the title", async ({ page }) => {
   expect(path(page)).toBe("/titles/1001");
 });
 
-test("fits a 375px screen, with the player's own part right under the cover and title", async ({ page }) => {
+test("fits a 375px screen, with Add right under the cover and title, and Edit on the cover", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
   await page.goto("/titles/1001");
   await expect(addButton(page)).toBeInViewport({ ratio: 1 });
@@ -246,9 +250,12 @@ test("fits a 375px screen, with the player's own part right under the cover and 
   expect(await top(own(page))).toBeLessThan(await top(fact(page, "Publisher")));
 
   await addButton(page).click();
-  const edit = own(page).getByRole("button", { name: "Edit" });
+  const edit = editButton(page);
   await expect(edit).toBeInViewport({ ratio: 1 });
-  expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  const box = (await edit.boundingBox())!;
+  expect(box.height).toBeGreaterThanOrEqual(44);
+  const image = (await edit.locator("..").boundingBox())!;
+  expect([box.x - image.x, box.y - image.y]).toEqual([8, 8]);
 });
 
 test("Back to Collection keeps the view after going from title to title and refreshing", async ({ page }) => {
@@ -299,10 +306,101 @@ test("an Add answered after going back leaves the view alone", async ({ page }) 
 test("focus goes to the cover once a dialog left open by Back closes", async ({ page }) => {
   await addGameWithStatus(page, TITLE, "playing");
   await cover(page, TITLE).click();
-  await own(page).getByRole("button", { name: "Edit" }).click();
+  await editButton(page).click();
   await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
   await page.goBack();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await expect(cover(page, TITLE)).toBeFocused();
+});
+
+for (const closes of ["during", "before"]) {
+  test(`focus goes to the cover when the dialog closes ${closes} a load of the Collection`, async ({ page }) => {
+    await addGameWithStatus(page, TITLE, "playing");
+    await cover(page, TITLE).click();
+    await expect(heading(page)).toBeVisible();
+    // The view isn't known after a refresh, so going back to it loads it, held here until it is let go.
+    await page.reload();
+    await editButton(page).click();
+    await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games?*status=playing*", async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await page.goBack();
+    const loading = page.getByText("Loading your games…");
+    if (closes === "during") await expect(loading).toBeAttached();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(loading).toBeAttached();
+    answer();
+    await expect(cover(page, TITLE)).toBeFocused();
+  });
+}
+
+test("shows what all players made of a title, following the player's own changes", async ({ page }) => {
+  // A title of this test's own: the other tests add the fixtures' titles at the same time.
+  const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
+  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], publishers: [] };
+  await page.route(`**/api/igdb/titles/${igdbId}`, (route) => route.fulfill({ json: details }));
+  const all = page.getByRole("region", { name: "All players" });
+  const total = (label: string) =>
+    all.getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
+
+  await page.goto(`/titles/${igdbId}`);
+  await expect(all).toContainText("No player has this title yet.");
+  await expect(all.getByRole("term")).toHaveCount(0);
+
+  for (const rating of [9, 8]) {
+    const account = await page.request.post("/api/auth/register", {
+      data: { username: uniqueUsername("other"), password: TEST_PASSWORD },
+    });
+    const headers = { Authorization: `Bearer ${(await account.json()).token}` };
+    const added = await page.request.post("/api/games", { headers, data: { ...details, status: "complete" } });
+    const rated = await page.request.patch(`/api/games/${(await added.json())._id}`, { headers, data: { rating } });
+    expect(rated.ok()).toBeTruthy();
+  }
+
+  await addButton(page).click();
+  await expect(total("Playing")).toHaveText("1");
+  await expect(total("Complete")).toHaveText("2");
+  await expect(total("Backlog")).toHaveText("0");
+  await expect(total("Ratings")).toHaveText("2");
+  await expect(total("Average Rating")).toHaveText("Not enough Ratings yet");
+
+  await editButton(page).click();
+  await page.getByRole("dialog").getByRole("radio", { name: "Rating 5 of 10" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(total("Ratings")).toHaveText("3");
+  await expect(total("Average Rating")).toHaveText("7.3 / 10");
+
+  // The change is saved, but the Collection can't be loaded again after it.
+  await page.route("**/api/games?*", (route) => route.fulfill({ status: 500, json: { error: "The shelf fell over." } }));
+  await editButton(page).click();
+  await page.getByRole("dialog").getByRole("radio", { name: "Not rated" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
+  await expect(total("Ratings")).toHaveText("2");
+  await expect(total("Average Rating")).toHaveText("Not enough Ratings yet");
+
+  await page.setViewportSize({ width: 375, height: 740 });
+  expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+});
+
+test("says when the totals can't be loaded, and gets them on another try", async ({ page }) => {
+  let down = true;
+  await page.route("**/api/games/title/*/totals", (route) =>
+    down ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()
+  );
+  await page.goto("/titles/1001");
+  const all = page.getByRole("region", { name: "All players" });
+  await expect(all.getByRole("alert")).toHaveText("The shelf fell over.");
+  await expect(addButton(page)).toBeVisible();
+
+  down = false;
+  await all.getByRole("button", { name: "Try again" }).click();
+  await expect(all).toBeVisible();
+  await expect(all.getByRole("alert")).toHaveCount(0);
 });

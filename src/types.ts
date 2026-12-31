@@ -105,6 +105,16 @@ export interface CollectionStats {
   byGenre: BreakdownRow[];
 }
 
+/** What every player has made of one Catalog title. Totals only: it must never say, or let anyone work out, who. */
+export interface TitleTotals {
+  /** How many players have the title in their Collection. */
+  playerCount: number;
+  byStatus: Record<GameStatus, number>;
+  ratedCount: number;
+  /** Null until enough players have rated the title that it gives no single Rating away. */
+  averageRating: number | null;
+}
+
 /** One year of the Complete Games finished in it. */
 export interface YearSummary {
   /** The four digits a Finished date begins with. */

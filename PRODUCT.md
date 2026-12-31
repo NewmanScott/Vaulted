@@ -24,14 +24,15 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 
 - Players use it on desktop and on phones, often in short visits right after starting or finishing a game.
 - Games come from the Catalog (currently IGDB): title, cover art, release year, Publisher, Genres and available platforms. Players search it when adding a Game.
-- Each user's data is private to their account (JWT sessions, per-user Collections).
+- Each user's data is private to their account (JWT sessions, per-user Collections). The one thing shared across players is Title totals: counts and an average, never who.
 
 ## Capabilities and Constraints
 
 - **Auth:** register, log in, restore session, log out.
 - **Profile:** name, email and date of birth per user, and changing the password, which signs out every other session. A player can delete their account and its whole Collection for good, by entering their password.
 - **Collection:** add Games from Catalog search, edit Status, Rating, Platform, Started and Finished dates and Notes, remove Games. A Game can appear only once per Collection.
-- **Title page:** each Catalog title has a page at its own URL, opened from a cover in the Collection or a result in Add Game. It shows the cover, release year, Publisher, available platforms and Genres, leaving out what the Catalog doesn't have. For a Game in the Collection it also shows the player's Status and Rating with an Edit button; any other title can be added there. It needs a login. If the Catalog can't be reached, a Game's page shows what the Collection keeps of it.
+- **Title page:** each Catalog title has a page at its own URL, opened from a cover in the Collection or a result in Add Game. It shows the cover, release year, Publisher, available platforms and Genres, leaving out what the Catalog doesn't have. It shows every player the same information, never their own Status or Rating; only the action differs: Edit, on the cover, for a Game in the Collection, or adding any other title. It needs a login. If the Catalog can't be reached, a Game's page shows what the Collection keeps of it.
+- **Title totals:** on a Title page, how many players have the title at each Status, the number of Ratings and their average out of 10. The average stays hidden, and is not sent, until 3 players have rated the title, since fewer would reveal a player's own Rating.
 - **Organization:** filter by Status (Playing, Complete, Backlog, Dropped), Platform and Genre, sort by date added, Rating or title, search the Collection, paginate, switch between grid and list views. Search, filters, sort and page live in the URL, so refresh, Back and Forward keep the player's place. The browser remembers the layout and page size, even after logging out.
 - **Stats:** counts by Status, counts and Rating averages by Platform and by Genre, Rating average, highest- and lowest-rated Game, how many Games have Notes.
 - **Year in review:** opened from Stats; the Complete Games finished in one year, by month, with the highest-rated and the average days from Started to Finished.
@@ -39,7 +40,7 @@ Open decision: what sets Vaulted apart from Backloggd, HowLongToBeat, Grouvee an
 - **Recommendation:** opened from the header; three Catalog titles outside the Collection that fit the player's Ratings and Genres, each with the reason it was picked. The player can add them to the Backlog or ask for others. Until they rate a Game highly, the titles are only highly rated ones, and the dialog says so.
 - **Export:** from the user menu, and offered before deleting an account; every Game in the Collection as a CSV or JSON file, whatever filters are active.
 - **Import:** from the user menu; Games from a CSV file, an export or any file with a Title column. Rows are matched to the Catalog and reviewed before anything is saved. Games already in the Collection are skipped and never changed.
-- **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Title page, Status, Rating, Platform, Genre, Publisher, Started, Finished, Notes, Suggestion, Recommendation, Stats, Year in review. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" (except in the name Year in review) in UI copy.
+- **Terminology** (see `GLOSSARY.md`): Collection, Game, Catalog, Title page, Status, Rating, Platform, Genre, Publisher, Started, Finished, Notes, Suggestion, Recommendation, Stats, Title totals, Year in review. Rating is a whole number from 0 to 10, or Not rated. Notes are up to 500 characters. A Game added without a Status is Playing. The Status filter tabs read All Games, Playing, Complete, Backlog, Dropped. Avoid "library", "vault", "item", "score", "stars", "review" (except in the name Year in review) in UI copy.
 - **Stack:** React 19, TypeScript, Tailwind CSS v4, Motion, Lucide icons, on an Express + MongoDB backend.
 
 ## Brand Commitments

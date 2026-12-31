@@ -1,18 +1,20 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import type { Game, TitleDetails } from "../types";
+import type { Game, TitleDetails, TitleTotals } from "../types";
 import { vaulted, VaultedClientError } from "./vaultedClient";
 
 const messageOf = (err: unknown) => (err instanceof VaultedClientError ? err.message : "This title couldn't be loaded. Try again.");
 
 /**
- * What the page of one title shows: the title from the Catalog, and the Game the player has for it.
+ * What the page of one title shows: the title from the Catalog, the Game the player has for it, and every player's totals.
  * Loads while `igdbId` isn't null. `collectionGames` is a new list each time the Collection has loaded,
- * so the Game is asked for again then: a change made anywhere may have been to this one.
+ * so the Game and the totals are asked for again then: a change made anywhere may have been to this one.
  */
 export function useTitlePage(igdbId: number | null, collectionGames: readonly Game[]) {
   const [title, setTitle] = useState<{ details: TitleDetails | null; unknown: boolean; error: string | null } | null>(null);
   const [owned, setOwned] = useState<{ game: Game | null; error: string | null } | null>(null);
+  const [totals, setTotals] = useState<{ numbers: TitleTotals | null; error: string | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [changes, setChanges] = useState(0);
   // An Add or a removal can be answered long after the render it began in.
   const latestId = useRef(igdbId);
   latestId.current = igdbId;
@@ -21,6 +23,7 @@ export function useTitlePage(igdbId: number | null, collectionGames: readonly Ga
   useLayoutEffect(() => {
     setTitle(null);
     setOwned(null);
+    setTotals(null);
   }, [igdbId, attempt]);
 
   useEffect(() => {
@@ -50,13 +53,29 @@ export function useTitlePage(igdbId: number | null, collectionGames: readonly Ga
     };
   }, [igdbId, attempt, collectionGames]);
 
+  // Also on each saved change, since the Collection may fail to load after it.
+  useEffect(() => {
+    if (igdbId === null) return;
+    let stale = false;
+    vaulted.games.titleTotals(igdbId).then(
+      (numbers) => !stale && setTotals({ numbers, error: null }),
+      (err) => !stale && setTotals({ numbers: null, error: messageOf(err) })
+    );
+    return () => {
+      stale = true;
+    };
+  }, [igdbId, attempt, collectionGames, changes]);
+
   return {
     title,
     owned,
+    totals,
     retry: () => setAttempt((n) => n + 1),
     /** Shows the player's Game as just saved, or null once it is deleted, if this is its title's page. */
     gameChanged: (changedId: number, game: Game | null) => {
-      if (changedId === latestId.current) setOwned({ game, error: null });
+      if (changedId !== latestId.current) return;
+      setOwned({ game, error: null });
+      setChanges((n) => n + 1);
     },
   };
 }

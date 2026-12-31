@@ -1,6 +1,6 @@
 import { VaultedClientError } from "../lib/vaultedClient";
 import { useId, useState, useEffect, type ReactNode } from "react";
-import type { BreakdownRow, CollectionStats } from "../types";
+import type { BreakdownRow, CollectionStats, GameStatus } from "../types";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { secondaryButtonClass } from "./controlStyles";
@@ -16,7 +16,7 @@ interface StatsModalProps {
 
 const statLabelClass = "text-xs font-medium text-muted";
 
-function formatAverage(value: number | null | undefined): string {
+export function formatAverage(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${value.toFixed(1)} / 10`;
 }
@@ -52,6 +52,17 @@ export function CountRow({ label, count, max, barClassName = "bg-control" }: Cou
         <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
       </dd>
     </div>
+  );
+}
+
+/** A count for each Status, in its own color, out of `total`. */
+export function StatusBars({ byStatus, total }: { byStatus: Record<GameStatus, number>; total: number }) {
+  return (
+    <dl className="space-y-3">
+      {STATUS_OPTIONS.map(({ value, label }) => (
+        <CountRow key={value} label={label} count={byStatus[value]} max={total} barClassName={STATUS_COLORS[value]} />
+      ))}
+    </dl>
   );
 }
 
@@ -151,17 +162,7 @@ export function StatsModal({ isOpen, onClose, onLoad, onYearInReviewClick }: Sta
             </dl>
             <div>
               <p className="mb-3 text-xs font-medium text-muted">By Status</p>
-              <dl className="space-y-3">
-                {STATUS_OPTIONS.map(({ value, label }) => (
-                  <CountRow
-                    key={value}
-                    label={label}
-                    count={stats.byStatus[value]}
-                    max={stats.totalGames}
-                    barClassName={STATUS_COLORS[value]}
-                  />
-                ))}
-              </dl>
+              <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
             </div>
             <Breakdown name="Platform" rows={stats.byPlatform} />
             <Breakdown

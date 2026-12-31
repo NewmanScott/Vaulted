@@ -21,6 +21,7 @@ import type {
   Suggestion,
   SuggestionMode,
   TitleDetails,
+  TitleTotals,
   UserProfile,
   YearInReview,
 } from "../types";
@@ -234,6 +235,15 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         });
         // A server without this route answers with the page itself, which isn't JSON.
         if (data === undefined) throw new VaultedClientError(null, TITLES_MISSING);
+        return data;
+      },
+      /** What every player has made of a Catalog title. */
+      titleTotals: async (igdbId: number): Promise<TitleTotals> => {
+        const data = await request<TitleTotals | undefined>("GET", `/api/games/title/${igdbId}/totals`, {
+          fallback: "The totals for all players couldn't be loaded. Try again.",
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, TITLES_MISSING);
         return data;
       },
       /** Adds up to MAX_CATALOG_LOOKUP Games at once, answering for each in order. */
