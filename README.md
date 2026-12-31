@@ -1,5 +1,7 @@
 # Vaulted
 
+[![CI](https://github.com/NewmanScott/Vaulted/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/NewmanScott/Vaulted/actions/workflows/ci.yml)
+
 A personal game tracker: keep your own record of the games you're playing, have finished, plan to play, or gave up on.
 
 **Try it: [vaulted-52bu.onrender.com](https://vaulted-52bu.onrender.com/)**
@@ -122,3 +124,7 @@ CI runs all of it, and the production build, on every pull request and push to `
 - [Deployment](docs/deployment.md): Render, login limits, and the [backfill command](docs/deployment.md#fill-in-genres-and-available-platforms-for-older-games)
 - [Glossary](GLOSSARY.md): what Collection, Game, Status and the rest mean here
 - [Design system](DESIGN.md)
+
+## License
+
+[MIT](LICENSE). Game titles and covers come from IGDB and belong to their owners.
