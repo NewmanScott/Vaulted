@@ -101,14 +101,6 @@ test.describe("Dialogs on a short phone screen", () => {
     await page.getByRole("menuitem", { name: "Import CSV" }).click();
     await expectSharedDialog(page, "Import Games", dialogButton(page, "Cancel"));
 
-    await openStats(page);
-    const yearInReview = page.locator("main").getByRole("button", { name: "Year in review" });
-    await yearInReview.click();
-    await expect(page.getByText("Loading your years")).toBeHidden();
-    await expectSharedDialog(page, "Year in review", dialogButton(page, "Close"));
-    await expect(yearInReview).toBeFocused();
-    await page.getByRole("link", { name: "Back to Collection" }).click();
-
     const recommend = page.getByRole("button", { name: "Recommend a Game" });
     await recommend.click();
     await expectSharedDialog(page, "Recommend a Game", dialogButton(page, "Show others"));
@@ -135,32 +127,6 @@ test.describe("Long dialogs on a short phone screen", () => {
     await page.getByRole("button", { name: `Edit ${TITLE} 0` }).click();
     await dialogButton(page, "Save changes").click();
     await expect(page.getByRole("dialog").getByRole("alert")).toBeInViewport({ ratio: 1 });
-  });
-
-  test("Year in review scrolls by keyboard", async ({ page }) => {
-    await page.goto("/");
-    await registerAccount(page, uniqueUsername("year_keys"));
-    await addGames(page, [{ status: "complete" }]);
-    await page.evaluate(async () => {
-      const headers = { Authorization: `Bearer ${localStorage.getItem("vaulted_token")}`, "Content-Type": "application/json" };
-      const { games } = await (await fetch("/api/games", { headers })).json();
-      const response = await fetch(`/api/games/${games[0]._id}`, {
-        method: "PATCH",
-        headers,
-        body: JSON.stringify({ finishedOn: "2025-12-31" }),
-      });
-      if (!response.ok) throw new Error(await response.text());
-    });
-    await openStats(page);
-    await page.locator("main").getByRole("button", { name: "Year in review" }).click();
-    const december = page.getByRole("dialog").getByText("December", { exact: true });
-    // Also waits for the year to load: a missing row counts as out of the viewport.
-    await expect(december).toBeVisible();
-    await expect(december).not.toBeInViewport();
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("Tab");
-    await page.keyboard.press("End");
-    await expect(december).toBeInViewport();
   });
 });
 

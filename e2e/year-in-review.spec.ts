@@ -1,9 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, editGame, openStats, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, editGame, openStats, registerAccount, seedGames, showList, statCardValue, uniqueUsername, waitForPatch } from "./helpers";
 
-const dialog = (page: Page) => page.getByRole("dialog", { name: "Year in review" });
+const section = (page: Page) => page.locator("main").getByRole("region", { name: "Your year" });
 const figure = (page: Page, label: string) =>
-  dialog(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
+  section(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
+/** A month's count. Its label also holds the short name that shows. */
+const month = (page: Page, name: string) =>
+  section(page).getByRole("term").filter({ hasText: new RegExp(`^${name}`) }).locator("xpath=following-sibling::dd[1]");
 
 async function setDates(page: Page, title: string, startedOn: string, finishedOn: string) {
   await showList(page);
@@ -17,13 +20,6 @@ async function setDates(page: Page, title: string, startedOn: string, finishedOn
   ]);
   expect(response.ok()).toBeTruthy();
   await expect(edit).toBeHidden();
-}
-
-async function openYearInReview(page: Page) {
-  await openStats(page);
-  await page.locator("main").getByRole("button", { name: "Year in review" }).click();
-  await expect(dialog(page)).toBeVisible();
-  await expect(dialog(page).getByText("Loading your years")).toBeHidden();
 }
 
 test.describe("Year in review", () => {
@@ -44,46 +40,69 @@ test.describe("Year in review", () => {
     await setDates(page, "Stats Complete Game", "", "2023-06-15");
     await setDates(page, "Stats Dropped Game", "2024-01-01", "2024-02-01");
 
-    await openYearInReview(page);
-    const year = dialog(page).getByRole("combobox", { name: "Year" });
+    await openStats(page);
+    const year = section(page).getByRole("combobox", { name: "Year" });
     await expect(year).toHaveValue("2025");
     await expect(year.getByRole("option")).toHaveText(["2025", "2023"]);
     await expect(figure(page, "Finished")).toHaveText("2");
     await expect(figure(page, "Average time to finish")).toHaveText("2 days");
-    await expect(figure(page, "January")).toHaveText("1");
-    await expect(figure(page, "June")).toHaveText("0");
-    await expect(figure(page, "December")).toHaveText("1");
-    await expect(dialog(page).getByRole("listitem")).toHaveText(["Stats Rated Alpha8 / 10"]);
-    await expect(dialog(page).getByText("1 Complete Game has no Finished date, so it isn't counted.")).toBeVisible();
+    await expect(month(page, "January")).toHaveText("1");
+    await expect(month(page, "June")).toHaveText("0");
+    await expect(month(page, "December")).toHaveText("1");
+    await expect(section(page).getByRole("listitem")).toHaveText(["Stats Rated Alpha8 / 10"]);
+    await expect(section(page).getByText("1 Complete Game has no Finished date, so it isn't counted.")).toBeVisible();
 
     await page.setViewportSize({ width: 375, height: 740 });
-    const overflow = await dialog(page).evaluate((panel) =>
-      [panel, ...panel.querySelectorAll("*")].filter((el) => {
-        const { left, right } = el.getBoundingClientRect();
-        return left < 0 || right > 375;
-      }).length
+    const columns = await section(page).getByRole("definition").filter({ hasText: /^\d+$/ }).evaluateAll((all) =>
+      all.slice(-12).map((el) => {
+        const { left, right, top } = el.getBoundingClientRect();
+        return { left, right, top, clipped: el.scrollWidth > el.clientWidth };
+      })
     );
-    expect(overflow).toBe(0);
+    expect(columns).toHaveLength(12);
+    expect(new Set(columns.map(({ top }) => top)).size).toBe(1);
+    for (const [i, column] of columns.entries()) {
+      expect(column.left).toBeGreaterThanOrEqual(i === 0 ? 0 : columns[i - 1].right);
+      expect(column.right).toBeLessThanOrEqual(375);
+      expect(column.clipped).toBe(false);
+    }
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
 
     await year.selectOption("2023");
     await expect(figure(page, "Finished")).toHaveText("1");
-    await expect(figure(page, "June")).toHaveText("1");
-    await expect(figure(page, "December")).toHaveText("0");
+    await expect(month(page, "June")).toHaveText("1");
+    await expect(month(page, "December")).toHaveText("0");
     await expect(figure(page, "Average time to finish")).toHaveCount(0);
-    await expect(dialog(page).getByRole("listitem")).toHaveCount(0);
-
-    await page.keyboard.press("Escape");
-    await expect(dialog(page)).toBeHidden();
-    await expect(page.locator("main").getByRole("button", { name: "Year in review" })).toBeFocused();
+    await expect(section(page).getByRole("listitem")).toHaveCount(0);
   });
 
   test("explains what to do when no Game counts", async ({ page }) => {
     await page.goto("/");
     await registerAccount(page, uniqueUsername("year_empty"));
     await addGameWithStatus(page, "Stats Playing Game", "playing");
-    await openYearInReview(page);
-    await expect(dialog(page).getByText("No finished Games to show yet")).toBeVisible();
-    await expect(dialog(page).getByRole("combobox")).toHaveCount(0);
-    await expect(dialog(page).getByText("no Finished date")).toHaveCount(0);
+    await openStats(page);
+    await expect(section(page).getByText("No finished Games to show yet")).toBeVisible();
+    await expect(section(page).getByText("add a Finished date to a Complete Game")).toBeVisible();
+    await expect(section(page).getByRole("combobox")).toHaveCount(0);
+    await expect(section(page).getByText("no Finished date")).toHaveCount(0);
+  });
+
+  test("shows the rest of the page when it can't be loaded, and offers another try", async ({ page }) => {
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("year_fail"));
+    await seedGames(page, 1);
+    let down = true;
+    await page.route("**/api/games/year-in-review", (route) =>
+      down ? route.fulfill({ status: 500, json: { error: "The calendar fell over." } }) : route.fallback()
+    );
+    await openStats(page);
+    await expect(section(page).getByRole("alert")).toContainText("The calendar fell over.");
+    await expect(statCardValue(page, "Total Games")).toHaveText("1");
+
+    down = false;
+    await section(page).getByRole("button", { name: "Try again" }).click();
+    await expect(section(page).getByText("No finished Games to show yet")).toBeVisible();
+    await expect(section(page).getByRole("alert")).toHaveCount(0);
+    await expect(section(page)).toBeFocused();
   });
 });
