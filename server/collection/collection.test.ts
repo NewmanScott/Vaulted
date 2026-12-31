@@ -172,8 +172,8 @@ describe("stats (characterisation)", () => {
       topRated: { title: "Alpha", rating: 8 },
       bottomRated: { title: "Bravo", rating: 5 },
       withNotesCount: 1,
-      byPlatform: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
-      byGenre: [{ id: null, name: "Not set", count: 4, averageRating: 6.5 }],
+      byPlatform: [{ id: null, name: "Not set", count: 4, ratedCount: 2, averageRating: 6.5 }],
+      byGenre: [{ id: null, name: "Not set", count: 4, ratedCount: 2, averageRating: 6.5 }],
       byMonth: expect.any(Array),
       undatedCount: 1,
     });
@@ -197,8 +197,8 @@ describe("stats (characterisation)", () => {
       topRated: { title: "Yankee", rating: 8 },
       bottomRated: { title: "Xray", rating: 7 },
       withNotesCount: 0,
-      byPlatform: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
-      byGenre: [{ id: null, name: "Not set", count: 3, averageRating: 7.7 }],
+      byPlatform: [{ id: null, name: "Not set", count: 3, ratedCount: 3, averageRating: 7.7 }],
+      byGenre: [{ id: null, name: "Not set", count: 3, ratedCount: 3, averageRating: 7.7 }],
       byMonth: expect.any(Array),
       undatedCount: 1,
     });
@@ -365,8 +365,8 @@ describe("Stats by Platform and Genre", () => {
     await add(userId, { genres: [ADVENTURE, ADVENTURE], rating: 4 });
 
     expect((await collectionFor(userId).stats()).byGenre).toEqual([
-      { ...ADVENTURE, count: 2, averageRating: 6.5 },
-      { ...PUZZLE, count: 1, averageRating: 9 },
+      { ...ADVENTURE, count: 2, ratedCount: 2, averageRating: 6.5 },
+      { ...PUZZLE, count: 1, ratedCount: 1, averageRating: 9 },
     ]);
   });
 
@@ -379,13 +379,13 @@ describe("Stats by Platform and Genre", () => {
     const { byPlatform, byGenre } = await collectionFor(userId).stats();
 
     expect(byPlatform).toEqual([
-      { ...PC, count: 4, averageRating: 3.7 },
-      { ...PS5, count: 1, averageRating: null },
-      { ...SWITCH, count: 1, averageRating: 0 },
+      { ...PC, count: 4, ratedCount: 3, averageRating: 3.7 },
+      { ...PS5, count: 1, ratedCount: 0, averageRating: null },
+      { ...SWITCH, count: 1, ratedCount: 1, averageRating: 0 },
     ]);
     expect(byGenre).toEqual([
-      { ...PUZZLE, count: 4, averageRating: 3.7 },
-      { id: null, name: "Not set", count: 2, averageRating: 0 },
+      { ...PUZZLE, count: 4, ratedCount: 3, averageRating: 3.7 },
+      { id: null, name: "Not set", count: 2, ratedCount: 1, averageRating: 0 },
     ]);
   });
 
@@ -396,8 +396,8 @@ describe("Stats by Platform and Genre", () => {
 
     const { byPlatform, byGenre } = await collectionFor(userId).stats();
 
-    expect(byPlatform).toEqual([{ ...PC, count: 2, averageRating: null }]);
-    expect(byGenre).toEqual([{ ...PUZZLE, count: 2, averageRating: null }]);
+    expect(byPlatform).toEqual([{ ...PC, count: 2, ratedCount: 0, averageRating: null }]);
+    expect(byGenre).toEqual([{ ...PUZZLE, count: 2, ratedCount: 0, averageRating: null }]);
   });
 
   it("counts Games saved before Genres and Platform existed as Not set", async () => {
@@ -407,7 +407,7 @@ describe("Stats by Platform and Genre", () => {
 
     const { byPlatform, byGenre } = await collectionFor(userId).stats();
 
-    const notSet = [{ id: null, name: "Not set", count: 2, averageRating: null }];
+    const notSet = [{ id: null, name: "Not set", count: 2, ratedCount: 0, averageRating: null }];
     expect(byPlatform).toEqual(notSet);
     expect(byGenre).toEqual(notSet);
   });

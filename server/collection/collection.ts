@@ -279,10 +279,11 @@ async function breakdownBy(userId: mongoose.Types.ObjectId, tags: object | strin
         _id: { $ifNull: ["$tag.id", null] },
         name: { $last: "$tag.name" },
         count: { $sum: 1 },
+        ratedCount: { $sum: { $cond: [HAS_RATING, 1, 0] } },
         averageRating: { $avg: { $cond: [HAS_RATING, "$rating", null] } },
       },
     },
-    { $project: { _id: 0, id: "$_id", name: { $ifNull: ["$name", "Not set"] }, count: 1, averageRating: 1 } },
+    { $project: { _id: 0, id: "$_id", name: { $ifNull: ["$name", "Not set"] }, count: 1, ratedCount: 1, averageRating: 1 } },
   ]);
   return rows
     .map((row) => ({ ...row, averageRating: row.averageRating === null ? null : toOneDecimal(row.averageRating) }))

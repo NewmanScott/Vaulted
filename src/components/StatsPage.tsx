@@ -35,26 +35,22 @@ export function StatTile({ label, children }: { label: string; children: ReactNo
   );
 }
 
-interface CountRowProps {
-  label: string;
+interface CountBarProps {
   count: number;
   max: number;
   /** The bar's fill. */
   barClassName: string;
 }
 
-/** A count with a bar showing its share of `max`. Goes in a <dl>. */
-function CountRow({ label, count, max, barClassName }: CountRowProps) {
+/** A count with a bar showing its share of `max`. */
+function CountBar({ count, max, barClassName }: CountBarProps) {
   const pct = max > 0 ? (count / max) * 100 : 0;
   return (
-    <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
-      <dt className="text-xs text-muted">{label}</dt>
-      <dd className="flex items-center gap-3">
-        <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-          <div className={cn("h-full rounded-full", barClassName)} style={{ width: `${pct}%` }} />
-        </div>
-        <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
-      </dd>
+    <div className="flex items-center gap-3">
+      <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
+        <div className={cn("h-full rounded-full", barClassName)} style={{ width: `${pct}%` }} />
+      </div>
+      <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
     </div>
   );
 }
@@ -64,7 +60,12 @@ export function StatusBars({ byStatus, total }: { byStatus: Record<GameStatus, n
   return (
     <dl className="space-y-3">
       {STATUS_OPTIONS.map(({ value, label }) => (
-        <CountRow key={value} label={label} count={byStatus[value]} max={total} barClassName={STATUS_COLORS[value]} />
+        <div key={value} className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
+          <dt className="text-xs text-muted">{label}</dt>
+          <dd>
+            <CountBar count={byStatus[value]} max={total} barClassName={STATUS_COLORS[value]} />
+          </dd>
+        </div>
       ))}
     </dl>
   );
@@ -72,8 +73,29 @@ export function StatusBars({ byStatus, total }: { byStatus: Record<GameStatus, n
 
 const TOP_ROWS = 5;
 
+/** With fewer, one Rating could put a Platform or Genre first by average. */
+const MIN_RATINGS_TO_LEAD = 3;
+
+const BREAKDOWN_ORDERS = [
+  { value: "count", label: "Most Games" },
+  { value: "rating", label: "Highest average Rating" },
+];
+
+const hasFewRatings = (row: BreakdownRow) => row.ratedCount < MIN_RATINGS_TO_LEAD;
+
+/** Highest average first, then those with few Ratings, then Not set. Ties and those with few keep their order. */
+function byHighestAverage(rows: BreakdownRow[]): BreakdownRow[] {
+  return [...rows].sort(
+    (a, b) =>
+      Number(a.id === null) - Number(b.id === null) ||
+      Number(hasFewRatings(a)) - Number(hasFewRatings(b)) ||
+      (hasFewRatings(a) ? 0 : b.averageRating! - a.averageRating!)
+  );
+}
+
 interface BreakdownProps {
   name: "Platform" | "Genre";
+  /** Most Games first, with Not set last. */
   rows: BreakdownRow[];
   /** What the player needs to know to read the counts. */
   note?: string;
@@ -82,38 +104,73 @@ interface BreakdownProps {
 /** Games and Rating average for each Platform or Genre: the top few, then the rest on request. */
 function Breakdown({ name, rows, note }: BreakdownProps) {
   const [showAll, setShowAll] = useState(false);
-  const noteId = useId();
+  const [order, setOrder] = useState("count");
+  const id = useId();
   if (rows.length === 0) return null;
 
-  const named = rows.filter((row) => row.id !== null);
-  const shown = showAll ? rows : rows.filter((row) => row.id === null || named.indexOf(row) < TOP_ROWS);
+  const ordered = order === "rating" ? byHighestAverage(rows) : rows;
+  const named = ordered.filter((row) => row.id !== null);
+  const shown = showAll ? ordered : ordered.filter((row) => row.id === null || named.indexOf(row) < TOP_ROWS);
+  const max = Math.max(...rows.map((row) => row.count));
+  const notes = [
+    note,
+    order === "rating" &&
+      named.some(hasFewRatings) &&
+      `${name}s with fewer than ${MIN_RATINGS_TO_LEAD} rated Games come last.`,
+  ].filter(Boolean);
 
   return (
-    <div>
-      <table className="w-full text-xs" aria-describedby={note && noteId}>
-        <caption className="mb-2 text-left text-xs font-medium text-muted">By {name}</caption>
+    <div className="min-w-0">
+      <div className="mb-2 flex min-h-11 items-center justify-between gap-4">
+        <h4 id={`${id}-name`} className="text-xs font-medium text-muted">
+          By {name}
+        </h4>
+        {named.length > 1 && (
+          <NavSelect
+            ariaLabel={`Order ${name}s by`}
+            value={order}
+            onChange={setOrder}
+            options={BREAKDOWN_ORDERS}
+            className="w-56"
+          />
+        )}
+      </div>
+      <table
+        className="w-full table-fixed text-xs"
+        aria-labelledby={`${id}-name`}
+        aria-describedby={notes.length > 0 ? `${id}-notes` : undefined}
+      >
         <thead>
-          <tr className="text-xs text-muted">
-            <th scope="col" className="py-1 text-left font-medium">{name}</th>
+          <tr className="align-bottom text-muted">
+            <th scope="col" className="w-[35%] py-1 text-left font-medium">{name}</th>
             <th scope="col" className="py-1 pl-3 text-right font-medium">Games</th>
-            <th scope="col" className="py-1 pl-3 text-right font-medium">Average Rating</th>
+            <th scope="col" className="w-20 py-1 pl-3 text-right font-medium sm:w-32">Average Rating</th>
           </tr>
         </thead>
         <tbody className="divide-y divide-line">
           {shown.map((row) => (
             <tr key={row.id}>
-              <th scope="row" className="py-2 text-left font-normal text-muted">{row.name}</th>
-              <td className="py-2 pl-3 text-right font-semibold text-ink">{row.count}</td>
-              <td className="whitespace-nowrap py-2 pl-3 text-right text-muted">
-                {row.averageRating !== null && formatAverage(row.averageRating)}
+              <th scope="row" className="break-words py-2 text-left font-normal text-muted">{row.name}</th>
+              <td className="py-2 pl-3">
+                <CountBar count={row.count} max={max} barClassName="bg-control" />
+              </td>
+              <td className="whitespace-nowrap py-2 text-right">
+                {row.averageRating !== null && (
+                  <span
+                    className="inline-block rounded-sm px-1.5 py-0.5 font-semibold text-ink"
+                    style={{ backgroundColor: getRatingColor(row.averageRating) }}
+                  >
+                    {formatAverage(row.averageRating)}
+                  </span>
+                )}
               </td>
             </tr>
           ))}
         </tbody>
       </table>
-      {note && (
-        <p id={noteId} className="mt-2 text-xs text-muted">
-          {note}
+      {notes.length > 0 && (
+        <p id={`${id}-notes`} className="mt-2 text-xs text-muted">
+          {notes.join(" ")}
         </p>
       )}
       {named.length > TOP_ROWS && (
@@ -637,14 +694,19 @@ export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
             <StatusBars byStatus={stats.byStatus} total={stats.totalGames} />
           </div>
           <YourRatings stats={stats} />
-          <div className="grid gap-8 border-t border-line pt-8 lg:grid-cols-2 lg:gap-x-10">
-            <Breakdown name="Platform" rows={stats.byPlatform} />
-            <Breakdown
-              name="Genre"
-              rows={stats.byGenre}
-              note="A Game with several Genres counts once in each, so these can add up to more than your total."
-            />
-          </div>
+          <section aria-labelledby="your-taste" className="space-y-6 border-t border-line pt-8">
+            <h3 id="your-taste" className="text-base font-semibold text-ink">
+              Your taste
+            </h3>
+            <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
+              <Breakdown name="Platform" rows={stats.byPlatform} />
+              <Breakdown
+                name="Genre"
+                rows={stats.byGenre}
+                note="A Game with several Genres counts once in each, so these can add up to more than your total."
+              />
+            </div>
+          </section>
           <YourYear view={view} />
           <YourBacklog stats={stats} />
         </article>
