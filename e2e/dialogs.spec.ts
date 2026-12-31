@@ -156,6 +156,8 @@ test.describe("Long dialogs on a short phone screen", () => {
     await openStatsModal(page);
     await dialogButton(page, "Year in review").click();
     const december = page.getByRole("dialog").getByText("December", { exact: true });
+    // Also waits for the year to load: a missing row counts as out of the viewport.
+    await expect(december).toBeVisible();
     await expect(december).not.toBeInViewport();
     await page.keyboard.press("Tab");
     await page.keyboard.press("Tab");
