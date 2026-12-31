@@ -1,5 +1,6 @@
 import { Search, Download, Upload, LogOut, User, BarChart2, Compass, Plus, ChevronDown } from "lucide-react";
 import type { ExportFormat } from "../lib/collectionExport";
+import { followInApp, navigate, STATS_PATH } from "../lib/pageUrl";
 import { cn } from "../lib/utils";
 import { usePopover } from "../lib/usePopover";
 import { fieldInputClass, menuItemClass, menuPanelClass, pageWidthClass, primaryButtonClass, quietButtonClass } from "./controlStyles";
@@ -15,7 +16,6 @@ interface HeaderProps {
   onAddClick: () => void;
   onProfileClick: () => void;
   onRecommendClick: () => void;
-  onStatsClick: () => void;
   onExport: (format: ExportFormat) => void;
   onImportClick: () => void;
   onLogout: () => void;
@@ -180,7 +180,6 @@ export function Header({
   onAddClick,
   onProfileClick,
   onRecommendClick,
-  onStatsClick,
   onExport,
   onImportClick,
   onLogout,
@@ -221,15 +220,15 @@ export function Header({
                 <Compass className="size-4" aria-hidden />
                 <span className="hidden xl:inline">Recommend</span>
               </button>
-              <button
-                type="button"
-                onClick={onStatsClick}
+              <a
+                href={STATS_PATH}
+                onClick={(e) => followInApp(e, () => navigate(STATS_PATH))}
                 aria-label="Stats"
                 className={NAV_BUTTON}
               >
                 <BarChart2 className="size-4" aria-hidden />
                 <span className="hidden sm:inline md:hidden lg:inline">Stats</span>
-              </button>
+              </a>
               <UserMenu username={user.username} onProfileClick={onProfileClick} onExport={onExport} onImportClick={onImportClick} onLogout={onLogout} />
               <button
                 type="button"

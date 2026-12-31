@@ -200,12 +200,12 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 **Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page and the figures in stat tiles.
+- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page, the heading of the Stats page and the figures in stat tiles.
 - **Dialog Title** (600, 16px, line-height 1.4): Dialog titles and empty-page headings.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
 - **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
-- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog, in Muted.
+- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog or on the Stats page, in Muted.
 
 ### Named Rules
 **The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.
@@ -221,6 +221,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the Add choices when the title isn't in the Collection, then Publisher, available platforms and Genres, then the totals for all players.
+- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them, from 1024px, the Status bars sit beside the highest- and lowest-rated Game, and the Platform table beside the Genre table; on smaller screens everything is in one column.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -252,7 +253,7 @@ The shared styles are in `src/components/controlStyles.ts`, and the dialog parts
 
 ### Buttons
 One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
-- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, the way out of an empty page, and Add to Collection on a Title page.
+- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, the way out of an empty page (Stats included), and Add to Collection on a Title page.
 - **Secondary:** Surface fill, Line border, Control text. Hover fills with Line and turns the text Ink.
 - **Destructive:** Danger fill, Canvas text. Only in the dialog or prompt that confirms the loss.
 - **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, and for Close. Remove in the list is quiet with Danger text.
@@ -293,6 +294,9 @@ A Surface panel with 12px corners, a Line border, 6px of padding and the Float s
 A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90% of the screen's height. Every dialog is a title bar, a body and, when it has actions, a footer, divided by hairlines. Login's tabs and Add Game's search sit in a fixed bar under the title. Only the body scrolls, so the title and actions stay on screen. The main action is last; on a phone the footer's buttons share the width, except in Remove and Delete account, which stack them with Cancel on top. Leaving unsaved work in Edit or Import puts the question in the footer, with the button that stays first. Focus stays inside, Escape closes (except while an account is being deleted, so its outcome is always seen), and focus returns to where it was.
 
 ### Stats
+- **Header link:** looks like the quiet buttons beside it, but is a link, so it can open in a new tab.
+- **Top of the page:** Back to Collection as on a Title page, then a 20px heading with a secondary Year in review button on the right, which opens a dialog.
+- **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).
 - **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
 - **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; all others, including import progress, use Control.
 - **Table:** 13px text with hairlines between rows and numbers on the right.
@@ -301,7 +305,7 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 - **Toast:** a Surface bar at the bottom center with the Float shadow, an optional action such as Undo, and Dismiss. An error has Danger text and a 30% Danger border.
 - **Error banner:** an 8px-corner bar with 10% Danger fill, a 30% Danger border, Danger text and one quiet button.
 - **Empty page:** a 32px icon, a 16px heading and a Muted hint, centered on the page with no panel. It has a primary button when there is something to do.
-- **Loading:** pulsing Surface shapes where the Games will be; a spinner with a line of text in dialogs.
+- **Loading:** pulsing Surface shapes where the Games, a title or Stats will be; a spinner with a line of text in dialogs.
 
 ### Focus and Motion
 - **Focus:** a 2px Accent ring, 2px outside the control, against the edge of a field, or just inside where the container clips.

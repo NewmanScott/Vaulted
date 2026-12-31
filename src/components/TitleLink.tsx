@@ -1,5 +1,5 @@
 import type { ComponentProps } from "react";
-import { followInApp, navigate, titlePath } from "../lib/titleUrl";
+import { followInApp, navigate, titlePath } from "../lib/pageUrl";
 
 interface TitleLinkProps extends Omit<ComponentProps<"a">, "href" | "onClick"> {
   igdbId: number;

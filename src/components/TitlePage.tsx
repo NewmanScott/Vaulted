@@ -1,14 +1,12 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronLeft } from "lucide-react";
-import { followInApp, leftCollectionUrl, returnToCollection } from "../lib/titleUrl";
+import { useEffect, useRef, useState } from "react";
 import type { useTitlePage } from "../lib/useTitlePage";
-import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Game, GameStatus, TitleDetails, TitleTotals } from "../types";
-import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
+import { fieldLabelClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
 import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
-import { formatAverage, StatTile, StatusBars } from "./StatsModal";
+import { BackToCollection, PageMessage } from "./PageParts";
+import { formatAverage, StatTile, StatusBars } from "./StatsPage";
 import { StatusSelector } from "./StatusSelector";
 
 interface TitlePageProps {
@@ -24,16 +22,6 @@ interface TitlePageProps {
 /** What a Game keeps of its title, for when the Catalog can't say. */
 function detailsFrom({ igdbId, title, coverUrl, releaseYear, genres, availablePlatforms }: Game): TitleDetails {
   return { igdbId, title, coverUrl, releaseYear, genres, platforms: availablePlatforms, publishers: [] };
-}
-
-function Message({ title, hint, role, children }: { title: string; hint: string; role?: "alert"; children?: ReactNode }) {
-  return (
-    <div role={role} className="flex flex-col items-center px-6 py-20 text-center sm:py-28">
-      <h2 className="text-base font-semibold text-ink">{title}</h2>
-      <p className="mt-1.5 max-w-xs text-balance text-sm text-muted">{hint}</p>
-      {children}
-    </div>
-  );
 }
 
 function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageProps["onAdd"] }) {
@@ -133,20 +121,13 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
 
   return (
     <>
-      <a
-        href={leftCollectionUrl()}
-        onClick={(e) => followInApp(e, returnToCollection)}
-        className={cn(quietButtonClass, "-ml-3 mb-4")}
-      >
-        <ChevronLeft className="size-4" aria-hidden />
-        Back to Collection
-      </a>
+      <BackToCollection />
       <p role="status" className="sr-only">
         {loading ? "Loading title…" : name}
       </p>
 
       {!isLoggedIn ? (
-        <Message title="Log in to see this title" hint="Its page opens as soon as you log in." />
+        <PageMessage title="Log in to see this title" hint="Its page opens as soon as you log in." />
       ) : loading ? (
         <div className="flex animate-pulse flex-col gap-6 sm:flex-row sm:gap-8 lg:gap-10" aria-hidden>
           <div className="aspect-[3/4] w-44 shrink-0 rounded-lg bg-surface sm:w-60 lg:w-72" />
@@ -157,11 +138,11 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
         </div>
       ) : !details ? (
         title?.unknown ? (
-          <Message role="alert" title="Title not found" hint="The Catalog has no title at this address." />
+          <PageMessage role="alert" title="Title not found" hint="The Catalog has no title at this address." />
         ) : (
-          <Message role="alert" title="This title couldn't be loaded" hint={title?.error ?? ""}>
+          <PageMessage role="alert" title="This title couldn't be loaded" hint={title?.error ?? ""}>
             <div className="mt-6">{retryButton}</div>
-          </Message>
+          </PageMessage>
         )
       ) : (
         <article className="flex flex-col gap-6 pb-12 sm:flex-row sm:gap-8 lg:gap-10">

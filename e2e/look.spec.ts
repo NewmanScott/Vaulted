@@ -1,5 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
-import { contrast, openStatsModal, openUserMenu, registerAccount, uniqueUsername } from "./helpers";
+import { contrast, openUserMenu, registerAccount, uniqueUsername } from "./helpers";
 
 async function addGame(page: Page) {
   const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
@@ -85,16 +85,4 @@ test("tabbing out of the account menu closes it, so it can't cover what has focu
   await page.keyboard.press("Tab");
   await expect(page.getByRole("banner").getByRole("button", { name: "Add Game", exact: true })).toBeFocused();
   await expect(page.getByRole("menu")).toBeHidden();
-});
-
-test("Stats scrolls by keyboard when it has no control to focus", async ({ page }) => {
-  await page.setViewportSize({ width: 375, height: 480 });
-  await page.goto("/");
-  await registerAccount(page, uniqueUsername("stats_keys"));
-  await openStatsModal(page);
-
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("Tab");
-  await page.keyboard.press("End");
-  await expect(page.getByRole("dialog").getByText("Dropped", { exact: true })).toBeInViewport();
 });

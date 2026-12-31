@@ -2,7 +2,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useReducer, useRef } 
 import { vaulted, VaultedClientError } from "./vaultedClient";
 import { collectionViewReducer, initialCollectionView, queryOf } from "./collectionView";
 import { queryFromUrl, queryToUrl } from "./collectionUrl";
-import { openTitleId } from "./titleUrl";
+import { openPage } from "./pageUrl";
 import { savedPageSize, savePageSize } from "./savedChoices";
 import type { CatalogTag, CollectionQuery, SortOption, SortOrder, StatusFilter } from "../types";
 
@@ -12,13 +12,13 @@ const LOAD_FAILED = "Your games couldn't be loaded. Try again.";
 /**
  * The collection view: the query the user has chosen and the page of Games it loads.
  * The query starts from the URL and stays in step with it, Back and Forward included.
- * On a title's page the URL isn't this view's: the view is kept, ready to go back to.
+ * On any other page the URL isn't this view's: the view is kept, ready to go back to.
  * The page size isn't in the URL: it starts from the one saved in the browser.
  * Loads while `signedIn`; when it stops being, the Games go but the query stays until `loggedOut`.
  */
 export function useCollectionView(signedIn: boolean) {
   const [view, dispatch] = useReducer(collectionViewReducer, initialCollectionView, (initial) =>
-    collectionViewReducer({ ...initial, limit: savedPageSize() }, { type: "restored", query: queryFromUrl(openTitleId() === null ? window.location.search : "") })
+    collectionViewReducer({ ...initial, limit: savedPageSize() }, { type: "restored", query: queryFromUrl(openPage() === "collection" ? window.location.search : "") })
   );
   const { search, sort, order, status, page, limit, historyEntry } = view;
   const platform = view.platform?.id ?? null;
@@ -94,7 +94,7 @@ export function useCollectionView(signedIn: boolean) {
   useEffect(() => {
     const isNewEntry = historyEntry !== writtenEntry.current;
     writtenEntry.current = historyEntry;
-    if (openTitleId() !== null || url === window.location.search) return;
+    if (openPage() !== "collection" || url === window.location.search) return;
     const address = window.location.pathname + url + window.location.hash;
     try {
       if (isNewEntry) window.history.pushState(null, "", address);
@@ -107,7 +107,7 @@ export function useCollectionView(signedIn: boolean) {
 
   useEffect(() => {
     const onPopState = () => {
-      if (openTitleId() !== null) return;
+      if (openPage() !== "collection") return;
       dispatch({ type: "restored", query: queryFromUrl(window.location.search) });
       // Names a Platform or Genre no longer among the choices, or drops it.
       if (signedIn) void loadChoices();

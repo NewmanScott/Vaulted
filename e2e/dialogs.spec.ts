@@ -1,5 +1,5 @@
 import { test, expect, type Locator, type Page } from "@playwright/test";
-import { openStatsModal, openUserMenu, registerAccount, uniqueUsername } from "./helpers";
+import { openStats, openUserMenu, registerAccount, uniqueUsername } from "./helpers";
 
 const TITLE = "The Extraordinarily Long Adventure of Llanfairpwllgwyngyllgogerychwyrndrobwll";
 const ACCENT = "rgb(79, 140, 255)";
@@ -101,15 +101,13 @@ test.describe("Dialogs on a short phone screen", () => {
     await page.getByRole("menuitem", { name: "Import CSV" }).click();
     await expectSharedDialog(page, "Import Games", dialogButton(page, "Cancel"));
 
-    const stats = page.getByRole("banner").getByRole("button", { name: "Stats", exact: true });
-    await openStatsModal(page);
-    await expectSharedDialog(page, "Stats", dialogButton(page, "Year in review"));
-    await expect(stats).toBeFocused();
-
-    await openStatsModal(page);
-    await dialogButton(page, "Year in review").click();
+    await openStats(page);
+    const yearInReview = page.locator("main").getByRole("button", { name: "Year in review" });
+    await yearInReview.click();
     await expect(page.getByText("Loading your years")).toBeHidden();
     await expectSharedDialog(page, "Year in review", dialogButton(page, "Close"));
+    await expect(yearInReview).toBeFocused();
+    await page.getByRole("link", { name: "Back to Collection" }).click();
 
     const recommend = page.getByRole("button", { name: "Recommend a Game" });
     await recommend.click();
@@ -153,8 +151,8 @@ test.describe("Long dialogs on a short phone screen", () => {
       });
       if (!response.ok) throw new Error(await response.text());
     });
-    await openStatsModal(page);
-    await dialogButton(page, "Year in review").click();
+    await openStats(page);
+    await page.locator("main").getByRole("button", { name: "Year in review" }).click();
     const december = page.getByRole("dialog").getByText("December", { exact: true });
     // Also waits for the year to load: a missing row counts as out of the viewport.
     await expect(december).toBeVisible();
@@ -200,7 +198,7 @@ test("Status bars in Stats use the Status colors", async ({ page }) => {
   await page.goto("/");
   await registerAccount(page, uniqueUsername("bars"));
   await addGames(page, ["playing", "complete", "backlog", "dropped"].map((status) => ({ status })));
-  await openStatsModal(page);
+  await openStats(page);
 
   for (const [label, color] of [
     ["Playing", ACCENT],
@@ -208,7 +206,7 @@ test("Status bars in Stats use the Status colors", async ({ page }) => {
     ["Backlog", "rgb(139, 147, 163)"],
     ["Dropped", "rgb(224, 101, 95)"],
   ]) {
-    const row = page.getByRole("dialog").locator("dl > div").filter({ has: page.getByText(label, { exact: true }) });
+    const row = page.locator("main").locator("dl > div").filter({ has: page.getByText(label, { exact: true }) });
     await expect(row.locator("[style*=width]"), label).toHaveCSS("background-color", color);
   }
 });

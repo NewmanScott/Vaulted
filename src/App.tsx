@@ -5,7 +5,7 @@ import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { downloadGames, type ExportFormat } from "./lib/collectionExport";
 import { useCollectionView } from "./lib/useCollectionView";
-import { openTitleId, titlePath, useOpenTitleId } from "./lib/titleUrl";
+import { openPage, titlePath, useOpenPage } from "./lib/pageUrl";
 import { useTitlePage } from "./lib/useTitlePage";
 import { useQuickChanges } from "./lib/useQuickChanges";
 import { getToken, setToken, clearToken } from "./lib/auth";
@@ -16,7 +16,6 @@ import {
   GameChanges,
   GameStatus,
   IGDBGame,
-  Recommendation,
   SuggestionMode,
   TitleDetails,
   User,
@@ -28,7 +27,6 @@ import { ImportModal } from "./components/ImportModal";
 import { EditGameModal } from "./components/EditGameModal";
 import { AuthModal } from "./components/AuthModal";
 import { ProfileModal } from "./components/ProfileModal";
-import { StatsModal } from "./components/StatsModal";
 import { YearInReviewModal } from "./components/YearInReviewModal";
 import { SuggestGameModal } from "./components/SuggestGameModal";
 import { RecommendGameModal } from "./components/RecommendGameModal";
@@ -38,6 +36,7 @@ import { SubNavigation } from "./components/SubNavigation";
 import { CollectionFilters } from "./components/CollectionFilters";
 import { GameGrid } from "./components/GameGrid";
 import { TitlePage } from "./components/TitlePage";
+import { StatsPage } from "./components/StatsPage";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 import { pageWidthClass, quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
 import { cn } from "./lib/utils";
@@ -54,7 +53,6 @@ export default function App() {
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isStatsModalOpen, setIsStatsModalOpen] = useState(false);
   const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [isRecommendOpen, setIsRecommendOpen] = useState(false);
@@ -72,8 +70,10 @@ export default function App() {
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
   const { page, search, sort, order, limit, status: statusFilter, platform, genre, choices, loading, error } = view;
   const isFiltered = platform !== null || genre !== null;
+  const shownPage = useOpenPage();
+  const onCollection = shownPage === "collection";
   /** The title whose page is open in place of the Collection. */
-  const titleId = useOpenTitleId();
+  const titleId = typeof shownPage === "number" ? shownPage : null;
   const titlePage = useTitlePage(user ? titleId : null, view.games);
   const quickChanges = useQuickChanges({
     showToast: toasts.show,
@@ -98,20 +98,20 @@ export default function App() {
     if (onlyHiddenGames) collection.pageEmptied();
   }, [onlyHiddenGames, view.games, collection.pageEmptied]);
 
-  // The page that had focus is gone: a title's page starts at the top, and leaving it goes back to its cover.
-  const shownTitleId = useRef(titleId);
+  // The page that had focus is gone: the next one gets it, and leaving a title's page for the Collection goes back to its cover.
+  const lastPage = useRef(shownPage);
   /** The title just left. A load takes its cover away, and focus with it, so it gets focus again after. */
   const coverToFocus = useRef<number | null>(null);
   useEffect(() => {
     // Back can change the page under an open dialog, which keeps focus until it closes.
     if (document.querySelector('[role="dialog"]')) return;
-    const changed = shownTitleId.current !== titleId;
+    const changed = lastPage.current !== shownPage;
     if (changed) {
-      coverToFocus.current = titleId === null ? shownTitleId.current : null;
-      shownTitleId.current = titleId;
+      coverToFocus.current = onCollection && typeof lastPage.current === "number" ? lastPage.current : null;
+      lastPage.current = shownPage;
     }
     const left = coverToFocus.current;
-    if ((!changed && left === null) || (titleId === null && loading)) return;
+    if (left === null ? !changed : loading) return;
 
     const cover = left === null ? null : document.querySelector<HTMLElement>(`main a[href="${titlePath(left)}"]`);
     if (!changed && document.activeElement !== document.body) {
@@ -211,7 +211,6 @@ export default function App() {
     toasts.show({ message: "Your account and its Collection are deleted." });
   };
 
-  const loadStats = useCallback(() => vaulted.games.stats(), []);
   const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
 
   const latestHiddenIds = useRef(hiddenIds);
@@ -249,7 +248,6 @@ export default function App() {
     setIsAddModalOpen(false);
     addedThisVisit.current = [];
     setIsProfileModalOpen(false);
-    setIsStatsModalOpen(false);
     setIsYearInReviewOpen(false);
     setIsSuggestOpen(false);
     setIsRecommendOpen(false);
@@ -275,13 +273,13 @@ export default function App() {
   };
 
   /** Shows what was added in one visit to a dialog, once it closes: one toast, and a view that includes it all. */
-  const showAddedGames = ({ keepView = openTitleId() !== null } = {}) => {
+  const showAddedGames = ({ keepView = openPage() !== "collection" } = {}) => {
     const added = addedThisVisit.current;
     addedThisVisit.current = [];
     if (added.length === 0) return;
 
     const what = added.length === 1 ? added[0].title : `${added.length} Games`;
-    // From a title's page there is no view to show them in, and going back must find it as the player left it.
+    // Away from the Collection there is no view to show them in, and going back must find it as the player left it.
     if (keepView) {
       toasts.show({ message: added.length === 1 ? `Added ${what} to ${statusLabel(added[0].status)}.` : `Added ${what}.` });
       void collection.refresh();
@@ -309,15 +307,15 @@ export default function App() {
     }
   };
 
-  /** Goes up each time Recommend a Game closes, so an Add can tell whether the visit it began in is over. */
-  const recommendVisit = useRef(0);
-  const addRecommendation = async (title: Recommendation) => {
-    const visit = recommendVisit.current;
+  /** Goes up each time Add Game or Recommend a Game closes, so an Add can tell whether the visit it began in is over. */
+  const dialogVisit = useRef(0);
+  const addFromDialog = async (title: IGDBGame) => {
+    const visit = dialogVisit.current;
     try {
-      await handleAddGame({ ...title, status: "backlog" });
+      await handleAddGame(title);
     } catch (err) {
       // The dialog closed before the answer came, so it can't show it. After logging out nobody is there to tell.
-      if (visit !== recommendVisit.current && getToken()) {
+      if (visit !== dialogVisit.current && getToken()) {
         toasts.show({
           tone: "error",
           wait: true,
@@ -326,7 +324,7 @@ export default function App() {
       }
       throw err;
     }
-    if (visit === recommendVisit.current) return;
+    if (visit === dialogVisit.current) return;
     if (getToken()) showAddedGames();
     else addedThisVisit.current = [];
   };
@@ -338,7 +336,7 @@ export default function App() {
       // Already there (added in another tab, say): loading the Collection again brings the player's Game to the page.
       if (err instanceof VaultedClientError && err.status === 409) void collection.refresh();
       // The page was left before the answer came, so it can't show it. After logging out nobody is there to tell.
-      if (openTitleId() !== title.igdbId && getToken()) {
+      if (openPage() !== title.igdbId && getToken()) {
         toasts.show({
           tone: "error",
           wait: true,
@@ -366,7 +364,7 @@ export default function App() {
     });
     toasts.show({ message: `Saved ${saved.title}.` });
     const leaves =
-      openTitleId() === null &&
+      openPage() === "collection" &&
       ((statusFilter !== "all" && saved.status !== statusFilter) || (platform !== null && saved.platformId !== platform.id));
     if (leaves) moveFocusOffCard(id);
     await collection.refresh();
@@ -455,7 +453,7 @@ export default function App() {
       } else if (e.key === "a" || e.key === "A") {
         e.preventDefault();
         setIsAddModalOpen(true);
-      } else if (/^[1-9]$/.test(e.key) && openTitleId() === null) {
+      } else if (/^[1-9]$/.test(e.key) && openPage() === "collection") {
         const filter = STATUS_FILTERS[Number(e.key) - 1];
         if (!filter) return;
         e.preventDefault();
@@ -481,13 +479,12 @@ export default function App() {
       <Header
         search={search}
         onSearch={collection.search}
-        showSearch={titleId === null}
+        showSearch={onCollection}
         user={user}
         onLoginClick={() => setIsAuthModalOpen(true)}
         onAddClick={() => setIsAddModalOpen(true)}
         onProfileClick={() => setIsProfileModalOpen(true)}
         onRecommendClick={() => setIsRecommendOpen(true)}
-        onStatsClick={() => setIsStatsModalOpen(true)}
         onExport={(format) => void handleExport(format)}
         onImportClick={() => {
           // A removed Game still in its Undo window would count as already in the Collection.
@@ -497,7 +494,7 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      {titleId === null && (
+      {onCollection && (
         <SubNavigation
           viewMode={viewMode}
           onViewModeChange={(mode) => {
@@ -541,6 +538,14 @@ export default function App() {
                 document.querySelector<HTMLElement>("main")?.focus();
               }}
               onAdd={addFromTitlePage}
+            />
+          ) : shownPage === "stats" ? (
+            <StatsPage
+              key={user?.id}
+              isLoggedIn={user !== null}
+              view={view}
+              onAddClick={() => setIsAddModalOpen(true)}
+              onYearInReviewClick={() => setIsYearInReviewOpen(true)}
             />
           ) : (
             <>
@@ -587,7 +592,7 @@ export default function App() {
         </div>
       </main>
 
-      {user && titleId === null && !loadFailed && (
+      {user && onCollection && !loadFailed && (
         <Footer page={page} total={total} totalPages={totalPages} onGoToPage={collection.goToPage} limit={limit} />
       )}
 
@@ -607,18 +612,6 @@ export default function App() {
           onChangePassword={changePassword}
           onExport={handleExport}
           onDeleteAccount={deleteAccount}
-        />
-      )}
-
-      {user && (
-        <StatsModal
-          isOpen={isStatsModalOpen}
-          onClose={() => setIsStatsModalOpen(false)}
-          onLoad={loadStats}
-          onYearInReviewClick={() => {
-            setIsStatsModalOpen(false);
-            setIsYearInReviewOpen(true);
-          }}
         />
       )}
 
@@ -651,11 +644,11 @@ export default function App() {
           isOpen={isRecommendOpen}
           onClose={() => {
             setIsRecommendOpen(false);
-            recommendVisit.current++;
+            dialogVisit.current++;
             showAddedGames();
           }}
           onRecommend={vaulted.games.recommend}
-          onAdd={addRecommendation}
+          onAdd={(title) => addFromDialog({ ...title, status: "backlog" })}
         />
       )}
 
@@ -664,9 +657,10 @@ export default function App() {
           isOpen={isAddModalOpen}
           onClose={() => {
             setIsAddModalOpen(false);
+            dialogVisit.current++;
             showAddedGames();
           }}
-          onAdd={handleAddGame}
+          onAdd={addFromDialog}
           defaultStatus="playing"
         />
       )}
