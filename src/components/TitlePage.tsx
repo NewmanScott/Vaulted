@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
 import { NOT_RATED_LABEL } from "../lib/format";
+import { statusLabel } from "../lib/gameStatus";
 import { isRated } from "../lib/rating";
-import { followInApp, returnToCollection } from "../lib/titleUrl";
+import { followInApp, leftCollectionUrl, returnToCollection } from "../lib/titleUrl";
 import type { useTitlePage } from "../lib/useTitlePage";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
@@ -10,13 +11,11 @@ import type { Game, GameStatus, TitleDetails } from "../types";
 import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
 import { Cover, RatingNumber } from "./GameCard";
 import { FormError } from "./Modal";
-import { StatusDot, statusLabel } from "./StatusMenu";
+import { StatusDot } from "./StatusMenu";
 import { StatusSelector } from "./StatusSelector";
 
 interface TitlePageProps {
   page: ReturnType<typeof useTitlePage>;
-  /** The Collection as the player left it. */
-  collectionUrl: string;
   isLoggedIn: boolean;
   /** Whether the player's Game was removed and is in its Undo window. */
   isRemoved: boolean;
@@ -74,7 +73,7 @@ function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageP
 }
 
 /** The page of one Catalog title, with the player's own Status and Rating when it is in their Collection. */
-export function TitlePage({ page, collectionUrl, isLoggedIn, isRemoved, onRetry, onEdit, onAdd }: TitlePageProps) {
+export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd }: TitlePageProps) {
   const { title, owned } = page;
   const game = owned?.game ?? null;
   const loading = isLoggedIn && (!title || !owned);
@@ -118,8 +117,8 @@ export function TitlePage({ page, collectionUrl, isLoggedIn, isRemoved, onRetry,
   return (
     <>
       <a
-        href={`/${collectionUrl}`}
-        onClick={(e) => followInApp(e, () => returnToCollection(`/${collectionUrl}`))}
+        href={leftCollectionUrl()}
+        onClick={(e) => followInApp(e, returnToCollection)}
         className={cn(quietButtonClass, "-ml-3 mb-4")}
       >
         <ChevronLeft className="size-4" aria-hidden />
@@ -156,7 +155,7 @@ export function TitlePage({ page, collectionUrl, isLoggedIn, isRemoved, onRetry,
           <div className="min-w-0 flex-1 space-y-6">
             <div>
               <h2 className="text-xl font-semibold text-ink wrap-anywhere">{details.title}</h2>
-              {details.releaseYear && <p className="mt-1 text-sm text-muted">{details.releaseYear}</p>}
+              {details.releaseYear && <p className="mt-1 text-xs text-muted">{details.releaseYear}</p>}
             </div>
 
             <section aria-label="Your Collection" className="border-y border-line py-4">
@@ -169,7 +168,7 @@ export function TitlePage({ page, collectionUrl, isLoggedIn, isRemoved, onRetry,
                 <p className="text-sm text-muted">Removed from your Collection.</p>
               ) : game ? (
                 <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-                  <dl className="flex gap-8 text-sm text-ink">
+                  <dl className="flex gap-8 text-xs text-ink">
                     <div>
                       <dt className={fieldLabelClass}>Status</dt>
                       <dd className="flex items-center gap-1.5">

@@ -5,7 +5,7 @@ import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { getHighResCoverUrl } from "../lib/coverUrl";
 import { GameStatus, IGDBGame } from "../types";
 import { formatReleaseYear } from "../lib/format";
-import { STATUS_OPTIONS } from "../lib/gameStatus";
+import { statusLabel } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { StatusSelector } from "./StatusSelector";
 import { TitleLink } from "./TitleLink";
@@ -20,8 +20,6 @@ interface AddGameModalProps {
   onAdd: (game: IGDBGame) => Promise<void>;
   defaultStatus: GameStatus;
 }
-
-const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 /**
  * The Add Game palette. It stays open after each Add, so a user can add several Games in one

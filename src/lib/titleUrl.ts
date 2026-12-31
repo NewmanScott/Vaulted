@@ -19,17 +19,25 @@ function onPopState(changed: () => void) {
 
 export const useOpenTitleId = () => useSyncExternalStore(onPopState, openTitleId);
 
+/** The Collection as the player left it. Each title's history entry holds it, so it outlives a refresh. */
+export const leftCollectionUrl = (): string => window.history.state?.collectionUrl ?? "/";
+
 /** Goes to another page of the app. Everything that follows the URL hears of it as it does of Back and Forward. */
 export function navigate(url: string) {
-  window.history.pushState({ fromCollection: openTitleId() === null }, "", url);
+  const current = window.location.pathname + window.location.search;
+  if (url === current) return window.scrollTo(0, 0);
+  const fromCollection = openTitleId() === null;
+  const collectionUrl = fromCollection ? current : leftCollectionUrl();
+  window.history.pushState({ fromCollection, collectionUrl }, "", url);
+  // Not before, or the entry just left would keep this as its scroll position.
   window.scrollTo(0, 0);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
 /** Leaves a title's page: Back when it was opened from the Collection, which also keeps the scroll position. */
-export function returnToCollection(url: string) {
+export function returnToCollection() {
   if (window.history.state?.fromCollection) window.history.back();
-  else navigate(url);
+  else navigate(leftCollectionUrl());
 }
 
 /** Runs `go` in place of following the link, unless the click asks for a new tab, a window or a download. */

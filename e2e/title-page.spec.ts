@@ -250,3 +250,59 @@ test("fits a 375px screen, with the player's own part right under the cover and 
   await expect(edit).toBeInViewport({ ratio: 1 });
   expect((await edit.boundingBox())!.height).toBeGreaterThanOrEqual(44);
 });
+
+test("Back to Collection keeps the view after going from title to title and refreshing", async ({ page }) => {
+  await addGameWithStatus(page, TITLE, "backlog");
+  await page.goto("/?status=backlog");
+  await cover(page, TITLE).click();
+  await expect(heading(page)).toBeVisible();
+
+  const openFromSearch = async (title: string) => {
+    await openAddGameModal(page);
+    await page.getByRole("searchbox", { name: "Search for a game to add" }).fill(title);
+    await page.getByRole("dialog").getByRole("link", { name: title, exact: true }).click();
+    await expect(heading(page, title)).toBeVisible();
+  };
+  await openFromSearch("Vault Bottom Pick");
+  const entries = await page.evaluate(() => history.length);
+  // The page already open isn't a new place to go back from.
+  await openFromSearch("Vault Bottom Pick");
+  expect(await page.evaluate(() => history.length)).toBe(entries);
+
+  await page.reload();
+  await page.getByRole("link", { name: "Back to Collection" }).click();
+  await expect(cover(page, TITLE)).toBeVisible();
+  expect(path(page)).toBe("/?status=backlog");
+});
+
+test("an Add answered after going back leaves the view alone", async ({ page }) => {
+  await page.goto("/?status=dropped");
+  await openAddGameModal(page);
+  await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Playwright");
+  await page.getByRole("dialog").getByRole("link", { name: TITLE }).click();
+
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/games", async (route) => {
+    if (route.request().method() === "POST") await held;
+    await route.continue();
+  });
+  await addButton(page).click();
+  await page.goBack();
+  await expect(statusTab(page, "Dropped")).toBeVisible();
+  answer();
+  await expect(page.getByText(`Added ${TITLE} to Playing.`)).toBeVisible();
+  await expect(statusTab(page, "Dropped")).toHaveAttribute("aria-pressed", "true");
+  expect(path(page)).toBe("/?status=dropped");
+});
+
+test("focus goes to the cover once a dialog left open by Back closes", async ({ page }) => {
+  await addGameWithStatus(page, TITLE, "playing");
+  await cover(page, TITLE).click();
+  await own(page).getByRole("button", { name: "Edit" }).click();
+  await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+  await page.goBack();
+  await page.keyboard.press("Escape");
+  await expect(page.getByRole("dialog")).toHaveCount(0);
+  await expect(cover(page, TITLE)).toBeFocused();
+});

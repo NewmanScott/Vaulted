@@ -7,6 +7,8 @@ export const STATUS_OPTIONS: { value: GameStatus; label: string }[] = [
   { value: "dropped", label: "Dropped" },
 ];
 
+export const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
+
 /** The fill that marks each Status, on its dot and its bar. */
 export const STATUS_COLORS: Record<GameStatus, string> = {
   playing: "bg-playing",

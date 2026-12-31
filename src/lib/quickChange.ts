@@ -1,6 +1,6 @@
 import type { Game, GameChanges, GameDates, GameStatus } from "../types";
 import { datesAfterStatusChange } from "./gameDates";
-import { STATUS_OPTIONS } from "./gameStatus";
+import { statusLabel } from "./gameStatus";
 import { isRated } from "./rating";
 
 /** The part of a Game a card can change without opening Edit Game: Status and Rating, and the dates Status sets. */
@@ -24,8 +24,6 @@ export function valuesAfter(
     ...datesAfterStatusChange(game, status, today),
   };
 }
-
-const statusLabel = (status: GameStatus) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 /** The toast that confirms a change made from a card, e.g. "Marked Hades Complete and rated it 8." */
 export function describeQuickChange(

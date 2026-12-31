@@ -5,8 +5,6 @@ import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { downloadGames, type ExportFormat } from "./lib/collectionExport";
 import { useCollectionView } from "./lib/useCollectionView";
-import { queryToUrl } from "./lib/collectionUrl";
-import { queryOf } from "./lib/collectionView";
 import { openTitleId, titlePath, useOpenTitleId } from "./lib/titleUrl";
 import { useTitlePage } from "./lib/useTitlePage";
 import { useQuickChanges } from "./lib/useQuickChanges";
@@ -44,12 +42,10 @@ import { RemoveGameModal } from "./components/RemoveGameModal";
 import { pageWidthClass, quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
 import { cn } from "./lib/utils";
 import { Toaster, useToast } from "./components/Toast";
-import { STATUS_FILTERS, STATUS_OPTIONS } from "./lib/gameStatus";
+import { STATUS_FILTERS, statusLabel } from "./lib/gameStatus";
 
 /** How long a removed Game can be brought back before it is deleted. */
 const UNDO_WINDOW_MS = 6000;
-
-const statusLabel = (status: string) => STATUS_OPTIONS.find((option) => option.value === status)?.label ?? status;
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -107,13 +103,13 @@ export default function App() {
   useEffect(() => {
     const left = shownTitleId.current;
     if (left === titleId) return;
-    shownTitleId.current = titleId;
-    // Back can change the page under an open dialog, which keeps focus.
+    // Back can change the page under an open dialog, which keeps focus until it closes.
     if (document.querySelector('[role="dialog"]')) return;
+    shownTitleId.current = titleId;
     const cover =
       titleId === null && left !== null ? document.querySelector<HTMLElement>(`main a[href="${titlePath(left)}"]`) : null;
     (cover ?? document.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
-  }, [titleId]);
+  });
 
   const loadSession = useCallback(async () => {
     const token = getToken();
@@ -268,14 +264,14 @@ export default function App() {
   };
 
   /** Shows what was added in one visit to a dialog, once it closes: one toast, and a view that includes it all. */
-  const showAddedGames = () => {
+  const showAddedGames = ({ keepView = openTitleId() !== null } = {}) => {
     const added = addedThisVisit.current;
     addedThisVisit.current = [];
     if (added.length === 0) return;
 
     const what = added.length === 1 ? added[0].title : `${added.length} Games`;
-    // The Collection isn't on screen to show them in, and must be as the player left it on going back.
-    if (openTitleId() !== null) {
+    // From a title's page there is no view to show them in, and going back must find it as the player left it.
+    if (keepView) {
       toasts.show({ message: added.length === 1 ? `Added ${what} to ${statusLabel(added[0].status)}.` : `Added ${what}.` });
       void collection.refresh();
       return;
@@ -340,7 +336,7 @@ export default function App() {
       }
       throw err;
     }
-    if (getToken()) showAddedGames();
+    if (getToken()) showAddedGames({ keepView: true });
     else addedThisVisit.current = [];
   };
 
@@ -527,7 +523,6 @@ export default function App() {
             <TitlePage
               key={titleId}
               page={titlePage}
-              collectionUrl={queryToUrl(queryOf(view))}
               isLoggedIn={user !== null}
               isRemoved={titlePage.owned?.game != null && hiddenIds.has(titlePage.owned.game._id)}
               onRetry={() => {
