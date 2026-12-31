@@ -10,6 +10,7 @@ import { BackToCollection, PageMessage } from "./PageParts";
 
 interface StatsPageProps {
   isLoggedIn: boolean;
+  /** Not shown: Stats load again each time it changes. */
   view: Pick<CollectionViewState, "games" | "error">;
   onAddClick: () => void;
   onYearInReviewClick: () => void;

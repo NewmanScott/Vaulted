@@ -200,12 +200,12 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 **Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page and the figures in stat tiles.
+- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page, the heading of the Stats page and the figures in stat tiles.
 - **Dialog Title** (600, 16px, line-height 1.4): Dialog titles and empty-page headings.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
 - **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
-- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog, in Muted.
+- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog or on the Stats page, in Muted.
 
 ### Named Rules
 **The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.

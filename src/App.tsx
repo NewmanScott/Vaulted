@@ -16,7 +16,6 @@ import {
   GameChanges,
   GameStatus,
   IGDBGame,
-  Recommendation,
   SuggestionMode,
   TitleDetails,
   User,
@@ -308,15 +307,15 @@ export default function App() {
     }
   };
 
-  /** Goes up each time Recommend a Game closes, so an Add can tell whether the visit it began in is over. */
-  const recommendVisit = useRef(0);
-  const addRecommendation = async (title: Recommendation) => {
-    const visit = recommendVisit.current;
+  /** Goes up each time Add Game or Recommend a Game closes, so an Add can tell whether the visit it began in is over. */
+  const dialogVisit = useRef(0);
+  const addFromDialog = async (title: IGDBGame) => {
+    const visit = dialogVisit.current;
     try {
-      await handleAddGame({ ...title, status: "backlog" });
+      await handleAddGame(title);
     } catch (err) {
       // The dialog closed before the answer came, so it can't show it. After logging out nobody is there to tell.
-      if (visit !== recommendVisit.current && getToken()) {
+      if (visit !== dialogVisit.current && getToken()) {
         toasts.show({
           tone: "error",
           wait: true,
@@ -325,7 +324,7 @@ export default function App() {
       }
       throw err;
     }
-    if (visit === recommendVisit.current) return;
+    if (visit === dialogVisit.current) return;
     if (getToken()) showAddedGames();
     else addedThisVisit.current = [];
   };
@@ -645,11 +644,11 @@ export default function App() {
           isOpen={isRecommendOpen}
           onClose={() => {
             setIsRecommendOpen(false);
-            recommendVisit.current++;
+            dialogVisit.current++;
             showAddedGames();
           }}
           onRecommend={vaulted.games.recommend}
-          onAdd={addRecommendation}
+          onAdd={(title) => addFromDialog({ ...title, status: "backlog" })}
         />
       )}
 
@@ -658,9 +657,10 @@ export default function App() {
           isOpen={isAddModalOpen}
           onClose={() => {
             setIsAddModalOpen(false);
+            dialogVisit.current++;
             showAddedGames();
           }}
-          onAdd={handleAddGame}
+          onAdd={addFromDialog}
           defaultStatus="playing"
         />
       )}
