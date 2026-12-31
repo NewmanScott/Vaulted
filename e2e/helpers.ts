@@ -193,12 +193,18 @@ export function waitForPatch(page: Page) {
   return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");
 }
 
+/** Shows the Collection as a list, whose rows have an Edit button. On a phone the switch is in the View menu instead. */
+export async function showList(page: Page) {
+  await page.getByRole("group", { name: "Layout" }).getByRole("button", { name: "List" }).click();
+}
+
 export async function editGame(
   page: Page,
   title: string,
   updates: { rating?: number | null; status?: GameStatus; notes?: string }
 ) {
   await page.getByLabel("Filter by status").getByRole("button", { name: "All Games" }).click();
+  await showList(page);
   await page.getByRole("button", { name: `Edit ${title}` }).click();
 
   const editModal = page.getByRole("dialog").filter({

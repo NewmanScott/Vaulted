@@ -1,6 +1,6 @@
 # API reference
 
-Every route except register, login and the health check requires a valid `Authorization: Bearer <token>` header. `:id` is a Game's own id, not its IGDB id.
+Every route except register, login and the health check requires a valid `Authorization: Bearer <token>` header. `:id` is a Game's own id, not its IGDB id; `:igdbId` is a title's IGDB id.
 
 | Method | Endpoint | Description |
 |--------|----------|-------------|
@@ -12,12 +12,14 @@ Every route except register, login and the health check requires a valid `Author
 | `PATCH` | `/api/auth/profile` | Update the profile (name, email, date of birth) |
 | `POST` | `/api/igdb/search` | Search IGDB by title |
 | `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
+| `GET` | `/api/igdb/titles/:igdbId` | One title with its Publishers; 404 if IGDB doesn't have it, 502 if IGDB can't be reached |
 | `GET` | `/api/games/stats` | Stats for the signed-in user |
 | `GET` | `/api/games/year-in-review` | Complete Games summed up by the year they were Finished, for the signed-in user |
 | `GET` | `/api/games/suggestion` | Suggestion: one Backlog Game to play next, at random or by longest wait |
 | `POST` | `/api/games/recommendations` | Recommendations: three Catalog titles to add, based on the signed-in user's Ratings and Genres |
 | `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's Collection |
 | `GET` | `/api/games/statuses` | The Status of each title already in the Collection, out of up to 100 IGDB ids in `?igdbIds=1,2,3` |
+| `GET` | `/api/games/title/:igdbId` | The signed-in user's Game for that title, or `null` |
 | `GET` | `/api/games/all` | Every Game in the signed-in user's Collection, for an export |
 | `GET` | `/api/games` | List Games (search, sort, filter, paginate) |
 | `POST` | `/api/games` | Add a Game to the Collection |

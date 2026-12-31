@@ -13,8 +13,12 @@ An entry in a Collection: a title from the Catalog with its Genres and available
 _Avoid_: Item, entry, record
 
 **Catalog**:
-The external source of game titles, cover art, release years, Genres and available platforms that users search when adding a Game. Currently IGDB.
+The external source of game titles, cover art, release years, Publishers, Genres and available platforms that users search when adding a Game. Currently IGDB.
 _Avoid_: IGDB (when meaning the role, not the provider), database
+
+**Title page**:
+The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Publisher, available platforms and Genres, with the user's own Status and Rating when it is a Game of theirs, or a way to add it when it isn't.
+_Avoid_: Game page (a title may not be a Game yet), details, profile
 
 **Status**:
 Where a Game stands for its user: Playing, Complete, Backlog or Dropped. Every Game has exactly one; a Game added without a choice is Playing.
@@ -39,6 +43,10 @@ _Avoid_: Console, system, "Platforms" (say available platforms for the Catalog's
 **Genre**:
 A kind of game the Catalog files a title under, such as Adventure. A Game keeps the Genres its title had when it was added, or when they were filled in later for a Game added before Vaulted kept them; the user can't change them.
 _Avoid_: Category, type
+
+**Publisher**:
+A company the Catalog lists as having published a title; a title can have several. It shows on the Title page only: a Game doesn't keep it.
+_Avoid_: Developer (who made it), studio, company
 
 **Notes**:
 Free text the user keeps on a Game, up to 500 characters.

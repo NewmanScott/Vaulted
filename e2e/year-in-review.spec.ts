@@ -1,11 +1,12 @@
 import { test, expect, type Page } from "@playwright/test";
-import { addGameWithStatus, editGame, openStatsModal, registerAccount, uniqueUsername, waitForPatch } from "./helpers";
+import { addGameWithStatus, editGame, openStatsModal, registerAccount, showList, uniqueUsername, waitForPatch } from "./helpers";
 
 const dialog = (page: Page) => page.getByRole("dialog", { name: "Year in review" });
 const figure = (page: Page, label: string) =>
   dialog(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
 
 async function setDates(page: Page, title: string, startedOn: string, finishedOn: string) {
+  await showList(page);
   await page.getByRole("button", { name: `Edit ${title}` }).click();
   const edit = page.getByRole("dialog", { name: title });
   await edit.getByLabel("Started", { exact: true }).fill(startedOn);

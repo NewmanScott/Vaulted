@@ -429,6 +429,13 @@ export function collectionFor(userId: string) {
       return docs.map((doc) => ({ igdbId: doc.igdbId as number, status: doc.status as GameStatus }));
     },
 
+    /** The Game for this Catalog id, or null when it isn't in the Collection. */
+    async gameOfTitle(igdbId: number) {
+      if (!isCatalogId(igdbId)) return null;
+      const doc = await GameModel.findOne({ userId, igdbId }).lean();
+      return doc && toGame(doc as Record<string, unknown>);
+    },
+
     async update(id: string, changes: GameChanges) {
       assertCouldBeGameId(id);
       const { rating, notes, status, platformId, startedOn, finishedOn, today } = changes;

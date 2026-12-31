@@ -47,6 +47,59 @@ function post(path: string, body: unknown, headers: Record<string, string> = { A
   });
 }
 
+function get(path: string, headers: Record<string, string> = { Authorization: `Bearer ${token}` }, to = server) {
+  return fetch(`http://localhost:${(to.address() as AddressInfo).port}${path}`, { headers });
+}
+
+describe("GET /api/igdb/titles/:igdbId", () => {
+  it("answers the title with its publishers", async () => {
+    const response = await get("/api/igdb/titles/1001");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({ igdbId: 1001, title: "Playwright Test Game", publishers: ["Test Publisher"] });
+  });
+
+  it.each(["999999", "0", "abc", "1.5", "1);"])("answers 404 for %s, which is no title", async (id) => {
+    const response = await get(`/api/igdb/titles/${encodeURIComponent(id)}`);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "The Catalog has no such title." });
+  });
+
+  it("says so when the Catalog can't be reached", async () => {
+    const down = createFakeCatalog();
+    down.details = () => Promise.reject(new Error("connect ETIMEDOUT"));
+    const app = createApp({ catalog: down });
+    const downServer = await new Promise<Server>((resolve) => {
+      const listening = app.listen(0, () => resolve(listening));
+    });
+    try {
+      const response = await get("/api/igdb/titles/1001", undefined, downServer);
+      expect(response.status).toBe(502);
+      expect(await response.json()).toEqual({ error: "The Catalog isn't answering right now. Try again in a moment." });
+    } finally {
+      downServer.close();
+    }
+  });
+
+  it("needs a session", async () => {
+    expect((await get("/api/igdb/titles/1001", {})).status).toBe(401);
+  });
+});
+
+describe("GET /api/games/title/:igdbId", () => {
+  it("answers the player's own Game for a title, or null", async () => {
+    await post("/api/games/import", { games: [{ igdbId: 1, status: "backlog", rating: 8 }] });
+
+    expect(await (await get("/api/games/title/1")).json()).toMatchObject({ igdbId: 1, status: "backlog", rating: 8 });
+    expect(await (await get("/api/games/title/2")).json()).toBeNull();
+    expect(await (await get("/api/games/title/abc")).json()).toBeNull();
+    expect(await (await get("/api/games/title/1", { Authorization: `Bearer ${otherToken}` })).json()).toBeNull();
+  });
+
+  it("needs a session", async () => {
+    expect((await get("/api/games/title/1", {})).status).toBe(401);
+  });
+});
+
 describe("POST /api/games/import", () => {
   it("takes a full batch with the longest Notes", async () => {
     const games = titles.map(({ igdbId }) => ({ igdbId, status: "backlog", notes: "語".repeat(500) }));

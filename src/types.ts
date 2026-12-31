@@ -52,6 +52,12 @@ export interface IGDBGame {
   status?: GameStatus;
 }
 
+/** Everything a title's own page shows of it. */
+export interface TitleDetails extends IGDBGame {
+  /** Empty when the Catalog lists none. */
+  publishers: string[];
+}
+
 export interface User {
   id: string;
   username: string;

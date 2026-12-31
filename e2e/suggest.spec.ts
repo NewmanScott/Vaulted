@@ -113,7 +113,7 @@ test.describe("Suggest a Game", () => {
     await expect(dialog(page)).toBeHidden();
     await expect(page.getByRole("button", { name: "Suggest a Game" })).toBeFocused();
     await expect(toast(page, "Marked First Playing.")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Edit First" })).toBeHidden();
+    await expect(page.locator("main").getByRole("link", { name: "First", exact: true })).toBeHidden();
     const started = await storedGame(page, "First");
     expect(started.status).toBe("playing");
     expect(started.startedOn).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -122,7 +122,7 @@ test.describe("Suggest a Game", () => {
       waitForPatch(page),
       toast(page, "Marked First Playing.").getByRole("button", { name: "Undo" }).click(),
     ]);
-    await expect(page.getByRole("button", { name: "Edit First" })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: "First", exact: true })).toBeVisible();
     expect(await storedGame(page, "First")).toEqual(before);
   });
 
@@ -177,7 +177,7 @@ test.describe("Suggest a Game", () => {
     await button(page, "Start playing").click();
     await expect(dialog(page)).toBeHidden();
     await expect(toast(page, "The server is down.").last()).toBeVisible();
-    await expect(page.getByRole("button", { name: `Edit ${title}` })).toBeVisible();
+    await expect(page.locator("main").getByRole("link", { name: title, exact: true })).toBeVisible();
     expect(await storedGame(page, title)).toEqual({ status: "backlog", startedOn: null, finishedOn: null });
   });
 

@@ -20,6 +20,7 @@ import type {
   Recommendations,
   Suggestion,
   SuggestionMode,
+  TitleDetails,
   UserProfile,
   YearInReview,
 } from "../types";
@@ -66,6 +67,7 @@ const EXPORT_MISSING = "Export isn't reachable. Restart the server and try again
 const IMPORT_MISSING = "Import isn't reachable. Restart the server and try again.";
 const SUGGESTIONS_MISSING = "Suggestions aren't reachable. Restart the server and try again.";
 const RECOMMENDATIONS_MISSING = "Recommendations aren't reachable. Restart the server and try again.";
+const TITLES_MISSING = "Title pages aren't reachable. Restart the server and try again.";
 
 async function readJson(response: Response): Promise<unknown> {
   try {
@@ -225,6 +227,15 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         }
         return found;
       },
+      /** The Game the player has for a Catalog title, or null. */
+      ofTitle: async (igdbId: number): Promise<Game | null> => {
+        const data = await request<Game | null | undefined>("GET", `/api/games/title/${igdbId}`, {
+          fallback: "Your Collection couldn't be checked. Try again.",
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (data === undefined) throw new VaultedClientError(null, TITLES_MISSING);
+        return data;
+      },
       /** Adds up to MAX_CATALOG_LOOKUP Games at once, answering for each in order. */
       import: (games: readonly ImportedGame[]) =>
         request<ImportResult[]>("POST", "/api/games/import", {
@@ -279,6 +290,15 @@ export function createVaultedClient({ fetch, getToken, today, onSessionExpired }
         request<IGDBGame[]>("POST", "/api/igdb/search", {
           fallback: "Search isn't working right now. Check your connection and try again.",
         }, { body: { query } }),
+      /** One title with its publishers. Fails with a 404 when the Catalog doesn't have it. */
+      title: async (igdbId: number): Promise<TitleDetails> => {
+        const data = await request<TitleDetails | undefined>("GET", `/api/igdb/titles/${igdbId}`, {
+          fallback: "This title couldn't be loaded. Try again.",
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, TITLES_MISSING);
+        return data;
+      },
       /** Finds titles by Catalog id, leaving out any the Catalog doesn't have. */
       lookup: async (igdbIds: readonly number[]): Promise<IGDBGame[]> => {
         const found: IGDBGame[] = [];

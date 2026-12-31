@@ -8,6 +8,8 @@ import { VaultMark } from "./VaultMark";
 interface HeaderProps {
   search: string;
   onSearch: (search: string) => void;
+  /** Off where the Collection isn't on screen to search. */
+  showSearch: boolean;
   user: { username: string } | null;
   onLoginClick: () => void;
   onAddClick: () => void;
@@ -172,6 +174,7 @@ function SearchField({ search, onSearch, enabled, placeholder }: { search: strin
 export function Header({
   search,
   onSearch,
+  showSearch,
   user,
   onLoginClick,
   onAddClick,
@@ -190,16 +193,20 @@ export function Header({
           <h1 className="truncate text-xl font-semibold">Vaulted</h1>
         </div>
 
-        <span className="hidden h-6 w-px shrink-0 bg-line md:block" aria-hidden />
+        {showSearch && (
+          <>
+            <span className="hidden h-6 w-px shrink-0 bg-line md:block" aria-hidden />
 
-        <div className="hidden min-w-0 max-w-[520px] flex-1 md:block">
-          <SearchField
-            search={search}
-            onSearch={onSearch}
-            enabled={user !== null}
-            placeholder={user ? "Search your collection…" : "Log in to search your collection"}
-          />
-        </div>
+            <div className="hidden min-w-0 max-w-[520px] flex-1 md:block">
+              <SearchField
+                search={search}
+                onSearch={onSearch}
+                enabled={user !== null}
+                placeholder={user ? "Search your collection…" : "Log in to search your collection"}
+              />
+            </div>
+          </>
+        )}
 
         <div className="ml-auto flex shrink-0 items-center gap-1 sm:gap-2">
           {user ? (
@@ -248,16 +255,18 @@ export function Header({
         </div>
       </div>
 
-      <div className="border-t border-line px-4 pb-3 pt-3 md:hidden sm:px-6">
-        <div className="mx-auto w-full max-w-md">
-          <SearchField
-            search={search}
-            onSearch={onSearch}
-            enabled={user !== null}
-            placeholder={user ? "Search your collection…" : "Log in to search"}
-          />
+      {showSearch && (
+        <div className="border-t border-line px-4 pb-3 pt-3 md:hidden sm:px-6">
+          <div className="mx-auto w-full max-w-md">
+            <SearchField
+              search={search}
+              onSearch={onSearch}
+              enabled={user !== null}
+              placeholder={user ? "Search your collection…" : "Log in to search"}
+            />
+          </div>
         </div>
-      </div>
+      )}
     </header>
   );
 }

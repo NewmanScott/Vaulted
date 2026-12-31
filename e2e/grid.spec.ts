@@ -23,7 +23,7 @@ async function addGame(page: Page, igdbId: number, title: string, { coverUrl = n
 
 const card = (page: Page, title: string) =>
   page.locator("[data-game-id]").filter({ has: page.getByRole("heading", { name: title, level: 3, exact: true }) });
-const cover = (page: Page, title: string) => page.getByRole("button", { name: `Edit ${title}`, exact: true }).first();
+const cover = (page: Page, title: string) => page.locator("main").getByRole("link", { name: title, exact: true });
 const box = async (locator: Locator) => (await locator.boundingBox())!;
 
 /** A long title, a Game with cover art and one without: one row on a desktop. */
@@ -151,13 +151,13 @@ for (const layout of ["grid", "list"]) {
   });
 }
 
-test("Edit and Remove work by keyboard on a grid card", async ({ page }) => {
+test("A cover and Remove work by keyboard on a grid card", async ({ page }) => {
   await addThreeGames(page);
 
   await cover(page, "Bare").focus();
   await page.keyboard.press("Enter");
   await expect(page.getByRole("heading", { name: "Bare", level: 2 })).toBeVisible();
-  await page.keyboard.press("Escape");
+  await page.goBack();
   await expect(cover(page, "Bare")).toBeFocused();
 
   // Past the Status and the Rating.
@@ -225,11 +225,11 @@ test.describe("on a touch screen", () => {
   const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
   test.use(phone);
 
-  test("Edit and Remove work by touch", async ({ page }) => {
+  test("a cover and Remove work by touch", async ({ page }) => {
     await addThreeGames(page);
     await cover(page, "Bare").tap();
     await expect(page.getByRole("heading", { name: "Bare", level: 2 })).toBeVisible();
-    await page.keyboard.press("Escape");
+    await page.goBack();
 
     const remove = page.getByRole("button", { name: "Remove Bare" });
     await expect(remove).toHaveCSS("opacity", "1");

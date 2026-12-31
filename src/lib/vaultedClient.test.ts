@@ -108,6 +108,35 @@ describe("requests", () => {
   });
 });
 
+describe("a title's page", () => {
+  it("asks for the title and the player's Game by Catalog id, and null means it isn't in the Collection", async () => {
+    const { client, calls } = clientAnswering(({ url }) =>
+      json(200, url.includes("igdb") ? { igdbId: 7, title: "Outer Wilds", publishers: ["Annapurna Interactive"] } : null)
+    );
+
+    await expect(client.catalog.title(7)).resolves.toMatchObject({ publishers: ["Annapurna Interactive"] });
+    await expect(client.games.ofTitle(7)).resolves.toBeNull();
+    expect(calls.map(({ url }) => url)).toEqual(["/api/igdb/titles/7", "/api/games/title/7"]);
+  });
+
+  it("tells an unknown title from a Catalog that can't be reached", async () => {
+    const unknown = clientAnswering(() => json(404, { error: "The Catalog has no such title." }));
+    expect(await failureOf(unknown.client.catalog.title(7))).toMatchObject({ status: 404 });
+
+    const down = clientAnswering(() => json(502, { error: "The Catalog isn't answering right now." }));
+    expect(await failureOf(down.client.catalog.title(7))).toMatchObject({
+      status: 502,
+      message: "The Catalog isn't answering right now.",
+    });
+  });
+
+  it("doesn't take a server without these routes, which answers with the page itself, for an answer", async () => {
+    const { client } = clientAnswering(() => new Response("<!doctype html>"));
+    expect((await failureOf(client.catalog.title(7))).message).toContain("Restart the server");
+    expect((await failureOf(client.games.ofTitle(7))).message).toContain("Restart the server");
+  });
+});
+
 describe("error messages", () => {
   const newGame = {
     igdbId: 7,

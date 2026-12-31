@@ -5,6 +5,10 @@ import { MotionConfig } from "motion/react";
 import { LOGOUT_EVENT, vaulted, VaultedClientError } from "./lib/vaultedClient";
 import { downloadGames, type ExportFormat } from "./lib/collectionExport";
 import { useCollectionView } from "./lib/useCollectionView";
+import { queryToUrl } from "./lib/collectionUrl";
+import { queryOf } from "./lib/collectionView";
+import { openTitleId, titlePath, useOpenTitleId } from "./lib/titleUrl";
+import { useTitlePage } from "./lib/useTitlePage";
 import { useQuickChanges } from "./lib/useQuickChanges";
 import { getToken, setToken, clearToken } from "./lib/auth";
 import { savedLayout, saveLayout } from "./lib/savedChoices";
@@ -16,6 +20,7 @@ import {
   IGDBGame,
   Recommendation,
   SuggestionMode,
+  TitleDetails,
   User,
   UserProfile,
   ViewMode,
@@ -34,6 +39,7 @@ import { Footer } from "./components/Footer";
 import { SubNavigation } from "./components/SubNavigation";
 import { CollectionFilters } from "./components/CollectionFilters";
 import { GameGrid } from "./components/GameGrid";
+import { TitlePage } from "./components/TitlePage";
 import { RemoveGameModal } from "./components/RemoveGameModal";
 import { pageWidthClass, quietButtonClass, secondaryButtonClass } from "./components/controlStyles";
 import { cn } from "./lib/utils";
@@ -70,6 +76,9 @@ export default function App() {
   const { view, actions: collection } = useCollectionView(!authLoading && user !== null);
   const { page, search, sort, order, limit, status: statusFilter, platform, genre, choices, loading, error } = view;
   const isFiltered = platform !== null || genre !== null;
+  /** The title whose page is open in place of the Collection. */
+  const titleId = useOpenTitleId();
+  const titlePage = useTitlePage(user ? titleId : null, view.games);
   const quickChanges = useQuickChanges({
     showToast: toasts.show,
     refresh: collection.refresh,
@@ -92,6 +101,19 @@ export default function App() {
   useEffect(() => {
     if (onlyHiddenGames) collection.pageEmptied();
   }, [onlyHiddenGames, view.games, collection.pageEmptied]);
+
+  // The page that had focus is gone: a title's page starts at the top, and leaving it goes back to its cover.
+  const shownTitleId = useRef(titleId);
+  useEffect(() => {
+    const left = shownTitleId.current;
+    if (left === titleId) return;
+    shownTitleId.current = titleId;
+    // Back can change the page under an open dialog, which keeps focus.
+    if (document.querySelector('[role="dialog"]')) return;
+    const cover =
+      titleId === null && left !== null ? document.querySelector<HTMLElement>(`main a[href="${titlePath(left)}"]`) : null;
+    (cover ?? document.querySelector<HTMLElement>("main"))?.focus({ preventScroll: true });
+  }, [titleId]);
 
   const loadSession = useCallback(async () => {
     const token = getToken();
@@ -232,7 +254,7 @@ export default function App() {
 
   const handleAddGame = async (gameData: IGDBGame) => {
     const status = gameData.status ?? "playing";
-    await vaulted.games.add({
+    const added = await vaulted.games.add({
       igdbId: gameData.igdbId,
       title: gameData.title,
       coverUrl: gameData.coverUrl,
@@ -241,6 +263,7 @@ export default function App() {
       platforms: gameData.platforms,
       status,
     });
+    titlePage.gameChanged(added.igdbId, added);
     addedThisVisit.current.push({ title: gameData.title, status });
   };
 
@@ -251,6 +274,12 @@ export default function App() {
     if (added.length === 0) return;
 
     const what = added.length === 1 ? added[0].title : `${added.length} Games`;
+    // The Collection isn't on screen to show them in, and must be as the player left it on going back.
+    if (openTitleId() !== null) {
+      toasts.show({ message: added.length === 1 ? `Added ${what} to ${statusLabel(added[0].status)}.` : `Added ${what}.` });
+      void collection.refresh();
+      return;
+    }
     const statuses = new Set(added.map((game) => game.status));
     // Showing what was added turns these off, which should not go unsaid.
     const cleared = isFiltered ? " Platform and Genre filters cleared." : "";
@@ -295,8 +324,34 @@ export default function App() {
     else addedThisVisit.current = [];
   };
 
+  const addFromTitlePage = async (title: TitleDetails, status: GameStatus) => {
+    try {
+      await handleAddGame({ ...title, status });
+    } catch (err) {
+      // Already there (added in another tab, say): loading the Collection again brings the player's Game to the page.
+      if (err instanceof VaultedClientError && err.status === 409) void collection.refresh();
+      // The page was left before the answer came, so it can't show it. After logging out nobody is there to tell.
+      if (openTitleId() !== title.igdbId && getToken()) {
+        toasts.show({
+          tone: "error",
+          wait: true,
+          message: err instanceof VaultedClientError ? err.message : `${title.title} wasn't added. Try again.`,
+        });
+      }
+      throw err;
+    }
+    if (getToken()) showAddedGames();
+    else addedThisVisit.current = [];
+  };
+
+  const openEdit = (game: Game) => {
+    setSelectedGame(game);
+    setIsEditModalOpen(true);
+  };
+
   const handleUpdateGame = async (id: string, updates: GameChanges) => {
     const saved = await vaulted.games.update(id, updates);
+    titlePage.gameChanged(saved.igdbId, saved);
     // Closed at once, since closing puts focus back on the card, which may be about to leave.
     flushSync(() => {
       setIsEditModalOpen(false);
@@ -304,7 +359,8 @@ export default function App() {
     });
     toasts.show({ message: `Saved ${saved.title}.` });
     const leaves =
-      (statusFilter !== "all" && saved.status !== statusFilter) || (platform !== null && saved.platformId !== platform.id);
+      openTitleId() === null &&
+      ((statusFilter !== "all" && saved.status !== statusFilter) || (platform !== null && saved.platformId !== platform.id));
     if (leaves) moveFocusOffCard(id);
     await collection.refresh();
   };
@@ -321,6 +377,7 @@ export default function App() {
     if (!getToken()) return;
     try {
       await vaulted.games.remove(game);
+      titlePage.gameChanged(game.igdbId, null);
     } catch (err) {
       toasts.show({
         tone: "error",
@@ -350,7 +407,7 @@ export default function App() {
     const card = document.querySelector<HTMLElement>(`[data-game-id="${CSS.escape(id)}"]`);
     const neighbour = (card?.nextElementSibling ?? card?.previousElementSibling) as HTMLElement | null;
     requestAnimationFrame(() => {
-      const target = neighbour?.isConnected ? neighbour.querySelector<HTMLElement>("button") : null;
+      const target = neighbour?.isConnected ? neighbour.querySelector<HTMLElement>("a, button") : null;
       (target ?? document.querySelector<HTMLElement>("main"))?.focus();
     });
   };
@@ -391,7 +448,7 @@ export default function App() {
       } else if (e.key === "a" || e.key === "A") {
         e.preventDefault();
         setIsAddModalOpen(true);
-      } else if (/^[1-9]$/.test(e.key)) {
+      } else if (/^[1-9]$/.test(e.key) && openTitleId() === null) {
         const filter = STATUS_FILTERS[Number(e.key) - 1];
         if (!filter) return;
         e.preventDefault();
@@ -417,6 +474,7 @@ export default function App() {
       <Header
         search={search}
         onSearch={collection.search}
+        showSearch={titleId === null}
         user={user}
         onLoginClick={() => setIsAuthModalOpen(true)}
         onAddClick={() => setIsAddModalOpen(true)}
@@ -432,82 +490,99 @@ export default function App() {
         onLogout={handleLogout}
       />
 
-      <SubNavigation
-        viewMode={viewMode}
-        onViewModeChange={(mode) => {
-          saveLayout(mode);
-          setViewMode(mode);
-        }}
-        sort={sort}
-        order={order}
-        onSortBy={collection.sortBy}
-        limit={limit}
-        onPageSizeChange={collection.setPageSize}
-        statusFilter={statusFilter}
-        onFilterByStatus={collection.filterByStatus}
-        isFiltered={user !== null && isFiltered}
-        filters={
-          user && (
-            <CollectionFilters
-              choices={choices}
-              platform={platform}
-              genre={genre}
-              onFilterByPlatform={collection.filterByPlatform}
-              onFilterByGenre={collection.filterByGenre}
-              onClear={clearFilters}
-            />
-          )
-        }
-      />
+      {titleId === null && (
+        <SubNavigation
+          viewMode={viewMode}
+          onViewModeChange={(mode) => {
+            saveLayout(mode);
+            setViewMode(mode);
+          }}
+          sort={sort}
+          order={order}
+          onSortBy={collection.sortBy}
+          limit={limit}
+          onPageSizeChange={collection.setPageSize}
+          statusFilter={statusFilter}
+          onFilterByStatus={collection.filterByStatus}
+          isFiltered={user !== null && isFiltered}
+          filters={
+            user && (
+              <CollectionFilters
+                choices={choices}
+                platform={platform}
+                genre={genre}
+                onFilterByPlatform={collection.filterByPlatform}
+                onFilterByGenre={collection.filterByGenre}
+                onClear={clearFilters}
+              />
+            )
+          }
+        />
+      )}
       </div>
 
       <main tabIndex={-1} className="flex-1 overflow-auto py-4 outline-none sm:py-6 lg:py-10">
         <div className={pageWidthClass}>
-          {error && (
-            <div
-              role="alert"
-              className="mb-8 flex items-center justify-between gap-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger"
-            >
-              <span>{error}</span>
-              <button
-                type="button"
-                onClick={loadFailed ? () => void collection.refresh() : collection.dismissError}
-                className={cn(quietButtonClass, "shrink-0")}
-              >
-                {loadFailed ? "Try again" : "Dismiss"}
-              </button>
-            </div>
-          )}
-          {user && statusFilter === "backlog" && (
-            <button type="button" onClick={() => setIsSuggestOpen(true)} className={cn(secondaryButtonClass, "mb-4 sm:mb-6")}>
-              <Shuffle className="size-4" aria-hidden />
-              Suggest a Game
-            </button>
-          )}
-          {!loadFailed && (
-            <GameGrid
-              loading={loading}
-              games={games}
-              viewMode={viewMode}
+          {titleId !== null ? (
+            <TitlePage
+              key={titleId}
+              page={titlePage}
+              collectionUrl={queryToUrl(queryOf(view))}
               isLoggedIn={user !== null}
-              search={search}
-              statusFilter={statusFilter}
-              isFiltered={isFiltered}
-              onClearFilters={clearFilters}
-              onEdit={(game) => {
-                setSelectedGame(game);
-                setIsEditModalOpen(true);
+              isRemoved={titlePage.owned?.game != null && hiddenIds.has(titlePage.owned.game._id)}
+              onRetry={() => {
+                titlePage.retry();
+                document.querySelector<HTMLElement>("main")?.focus();
               }}
-              onRemove={setGamePendingRemoval}
-              onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
-              onReleaseHold={(game) => void quickChanges.release(game)}
-              onAddClick={() => setIsAddModalOpen(true)}
+              onEdit={openEdit}
+              onAdd={addFromTitlePage}
             />
+          ) : (
+            <>
+              {error && (
+                <div
+                  role="alert"
+                  className="mb-8 flex items-center justify-between gap-4 rounded-lg border border-danger/30 bg-danger/10 px-4 py-2 text-sm text-danger"
+                >
+                  <span>{error}</span>
+                  <button
+                    type="button"
+                    onClick={loadFailed ? () => void collection.refresh() : collection.dismissError}
+                    className={cn(quietButtonClass, "shrink-0")}
+                  >
+                    {loadFailed ? "Try again" : "Dismiss"}
+                  </button>
+                </div>
+              )}
+              {user && statusFilter === "backlog" && (
+                <button type="button" onClick={() => setIsSuggestOpen(true)} className={cn(secondaryButtonClass, "mb-4 sm:mb-6")}>
+                  <Shuffle className="size-4" aria-hidden />
+                  Suggest a Game
+                </button>
+              )}
+              {!loadFailed && (
+                <GameGrid
+                  loading={loading}
+                  games={games}
+                  viewMode={viewMode}
+                  isLoggedIn={user !== null}
+                  search={search}
+                  statusFilter={statusFilter}
+                  isFiltered={isFiltered}
+                  onClearFilters={clearFilters}
+                  onEdit={openEdit}
+                  onRemove={setGamePendingRemoval}
+                  onQuickChange={(game, changes, options) => void quickChanges.change(game, changes, options)}
+                  onReleaseHold={(game) => void quickChanges.release(game)}
+                  onAddClick={() => setIsAddModalOpen(true)}
+                />
+              )}
+            </>
           )}
         </div>
       </main>
 
-      {user && !loadFailed && (
+      {user && titleId === null && !loadFailed && (
         <Footer page={page} total={total} totalPages={totalPages} onGoToPage={collection.goToPage} limit={limit} />
       )}
 

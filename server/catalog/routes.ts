@@ -34,5 +34,18 @@ export function catalogRoutes(catalog: Catalog): Router {
     }
   });
 
+  router.get("/titles/:igdbId", requireAuth, async (req, res) => {
+    try {
+      const igdbId = Number(req.params.igdbId);
+      const title = isCatalogId(igdbId) ? await catalog.details(igdbId) : null;
+      if (!title) return res.status(404).json({ error: "The Catalog has no such title." });
+
+      res.json(title);
+    } catch (error: unknown) {
+      console.error("Catalog title error:", error);
+      res.status(502).json({ error: "The Catalog isn't answering right now. Try again in a moment." });
+    }
+  });
+
   return router;
 }

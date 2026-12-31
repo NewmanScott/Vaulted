@@ -200,7 +200,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 **Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Headline** (600, 20px, line-height 1.4): The wordmark and the figures in stat tiles.
+- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page and the figures in stat tiles.
 - **Dialog Title** (600, 16px, line-height 1.4): Dialog titles and empty-page headings.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
@@ -220,6 +220,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
+- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the player's own part, then Publisher, available platforms and Genres.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -251,7 +252,7 @@ The shared styles are in `src/components/controlStyles.ts`, and the dialog parts
 
 ### Buttons
 One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
-- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, and the way out of an empty page.
+- **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, the way out of an empty page, and Add to Collection on a Title page.
 - **Secondary:** Surface fill, Line border, Control text. Hover fills with Line and turns the text Ink.
 - **Destructive:** Danger fill, Canvas text. Only in the dialog or prompt that confirms the loss.
 - **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, and for Close. Remove in the list is quiet with Danger text.
@@ -268,10 +269,16 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Error:** 13px medium Danger text with `role="alert"`, scrolled into view when it appears.
 
 ### Covers and Cards
-- **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right, on its color from the Rating scale. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. Pressing the cover opens Edit.
+- **Grid card:** a 3:4 cover, then the title on up to two lines, then one line with Status on the left and Rating on the right, on its color from the Rating scale. That line sits at the bottom, so it lines up along a row. There is no box around the card. Hover brightens the cover by 10%. The cover is a link to the Title page, in the list too.
 - **Remove:** a small button in the cover's top right corner, on 90% Canvas. It waits for hover or keyboard focus, and always shows on touch screens.
 - **List row:** a 48 by 64px cover, the title, then release year, Status and a star with the Rating, on its color. Notes take one line. Edit and Remove are quiet buttons at the end, shown the same way as Remove on a grid card.
 - **No cover:** a crossed-out picture icon in Muted on Surface, at the same size as a cover. Large ones also say "No cover".
+
+### Title page
+- **Back to Collection:** a quiet link above the cover.
+- **The player's own part:** between two hairlines. A Game shows its Status, its Rating on its color and a secondary Edit button; any other title shows the four Statuses as choices and a primary Add to Collection button.
+- **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
+- **Nothing to show:** an unknown title, or a Catalog that can't be reached, gets a 16px heading and a Muted hint like an empty page, with Try again when that could help.
 
 ### Status and Rating
 - **Status menu:** the dot and name on a card open a menu of the four Statuses, with a check on the current one.

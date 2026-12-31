@@ -15,6 +15,8 @@ async function addGames(page: Page, games: object[]) {
     });
     expect(response.ok(), await response.text()).toBeTruthy();
   }
+  // Its rows have an Edit button.
+  await page.evaluate(() => localStorage.setItem("vaulted_layout", "list"));
   await page.reload();
 }
 

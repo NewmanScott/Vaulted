@@ -37,7 +37,7 @@ test("a tap on a phone's list row reaches the control under it", async ({ page }
   await page.getByRole("button", { name: "List" }).click();
   await page.keyboard.press("Escape");
 
-  for (const name of [/^Status:/, /^Rating:/, "Edit", /^Remove/]) {
+  for (const name of [/^Status:/, /^Rating:/, /^Edit/, /^Remove/]) {
     const control = page.locator("main").getByRole("button", { name, exact: true }).last();
     // Its own text, from top to bottom, not covered by a neighbour's larger hit area.
     const covered = await control.evaluate((button) => {

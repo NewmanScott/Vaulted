@@ -98,6 +98,15 @@ export function collectionRoutes(catalog: Catalog): Router {
     }
   });
 
+  // The Game the player has for a Catalog title, or null.
+  router.get("/title/:igdbId", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
+    try {
+      res.json(await collectionFor(req.userId!).gameOfTitle(Number(req.params.igdbId)));
+    } catch (error) {
+      sendError(res, error, "GET /api/games/title");
+    }
+  });
+
   router.get("/", requireAuth, requireDatabase, async (req: AuthRequest, res) => {
     try {
       res.json(await collectionFor(req.userId!).list(req.query));
