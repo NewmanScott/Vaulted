@@ -1,11 +1,13 @@
-import { useId, useState, useEffect, type ReactNode } from "react";
+import { useId, useRef, useState, useEffect, type ReactNode } from "react";
 import { Plus } from "lucide-react";
-import type { BreakdownRow, CollectionStats, GameStatus } from "../types";
+import type { BreakdownRow, CollectionStats, GameStatus, YearInReview } from "../types";
 import type { CollectionViewState } from "../lib/collectionView";
+import { formatRating } from "../lib/format";
 import { STATUS_COLORS, STATUS_OPTIONS } from "../lib/gameStatus";
 import { cn } from "../lib/utils";
 import { vaulted, VaultedClientError } from "../lib/vaultedClient";
 import { primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { NavSelect } from "./NavSelect";
 import { BackToCollection, PageMessage } from "./PageParts";
 
 interface StatsPageProps {
@@ -13,7 +15,6 @@ interface StatsPageProps {
   /** Not shown: Stats load again each time it changes. */
   view: Pick<CollectionViewState, "games" | "error">;
   onAddClick: () => void;
-  onYearInReviewClick: () => void;
 }
 
 const statLabelClass = "text-xs font-medium text-muted";
@@ -37,12 +38,12 @@ interface CountRowProps {
   label: string;
   count: number;
   max: number;
-  /** The bar's fill, for a count that has a color of its own. */
-  barClassName?: string;
+  /** The bar's fill. */
+  barClassName: string;
 }
 
 /** A count with a bar showing its share of `max`. Goes in a <dl>. */
-export function CountRow({ label, count, max, barClassName = "bg-control" }: CountRowProps) {
+function CountRow({ label, count, max, barClassName }: CountRowProps) {
   const pct = max > 0 ? (count / max) * 100 : 0;
   return (
     <div className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
@@ -123,8 +124,180 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
   );
 }
 
+const MONTHS = [
+  "January",
+  "February",
+  "March",
+  "April",
+  "May",
+  "June",
+  "July",
+  "August",
+  "September",
+  "October",
+  "November",
+  "December",
+];
+
+/** A column for each month, with its count on top. */
+function MonthColumns({ counts }: { counts: number[] }) {
+  const max = Math.max(...counts);
+  return (
+    <dl className="grid grid-cols-12">
+      {MONTHS.map((month, i) => (
+        <div key={month} className="flex min-w-0 flex-col-reverse text-center text-xs">
+          <dt className="mt-1.5 text-muted">
+            <span className="sr-only">{month}</span>
+            <span className="sm:hidden" aria-hidden>
+              {month[0]}
+            </span>
+            <span className="max-sm:hidden" aria-hidden>
+              {month.slice(0, 3)}
+            </span>
+          </dt>
+          <dd className="flex h-32 flex-col items-center justify-end border-b border-line">
+            <span className={counts[i] > 0 ? "font-semibold text-ink" : "text-muted"}>{counts[i]}</span>
+            <div
+              className="mt-1 w-4 rounded-t-sm bg-control sm:w-6"
+              style={{ height: `${(counts[i] / max) * 6}rem` }}
+              aria-hidden
+            />
+          </dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** The player's Year in review. It loads by itself, so the rest of the page shows without it. */
+function YourYear({ view }: Pick<StatsPageProps, "view">) {
+  const [review, setReview] = useState<YearInReview | null>(null);
+  const [year, setYear] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
+  const sectionRef = useRef<HTMLElement>(null);
+
+  // Again after every change to a Game, as the page's own Stats do.
+  useEffect(() => {
+    let stale = false;
+    vaulted.games.yearInReview().then(
+      (loaded) => {
+        if (stale) return;
+        setReview(loaded);
+        setError(null);
+      },
+      (err) =>
+        !stale &&
+        setError(err instanceof VaultedClientError ? err.message : "Your Year in review couldn't be loaded. Try again.")
+    );
+    return () => {
+      stale = true;
+    };
+  }, [attempt, view.games, view.error]);
+
+  const retry = () => {
+    setReview(null);
+    setError(null);
+    setAttempt((n) => n + 1);
+    // The button goes away, and focus with it.
+    sectionRef.current?.focus();
+  };
+
+  // Newest first, so the most recent year shows until the player picks one.
+  const summary = review?.years.find((candidate) => candidate.year === year) ?? review?.years[0];
+  const undated = review?.undatedCount ?? 0;
+
+  return (
+    <section
+      ref={sectionRef}
+      tabIndex={-1}
+      aria-labelledby="your-year"
+      className="space-y-6 border-t border-line pt-8 outline-none"
+    >
+      <div className="flex min-h-11 items-center justify-between gap-4">
+        <h3 id="your-year" className="text-base font-semibold text-ink">
+          Your year
+        </h3>
+        {!error && review && summary && (
+          <NavSelect
+            ariaLabel="Year"
+            value={summary.year}
+            onChange={setYear}
+            options={review.years.map(({ year }) => ({ value: year, label: year }))}
+            className="w-28"
+          />
+        )}
+      </div>
+      <p role="status" className="sr-only">
+        {!review && !error && "Loading your year…"}
+      </p>
+      {error ? (
+        <div role="alert">
+          <p className="text-sm font-semibold text-ink">Your year couldn't be loaded</p>
+          <p className="mt-1 text-sm text-muted">{error}</p>
+          <button type="button" onClick={retry} className={cn(secondaryButtonClass, "mt-4")}>
+            Try again
+          </button>
+        </div>
+      ) : !review ? (
+        <div className="h-40 animate-pulse rounded-lg bg-surface" aria-hidden />
+      ) : (
+        <>
+          {summary ? (
+            <>
+              <dl className="grid grid-cols-2 gap-3">
+                <StatTile label="Finished">{summary.total}</StatTile>
+                {summary.averageDays !== null && (
+                  <StatTile label="Average time to finish">
+                    {summary.averageDays} {summary.averageDays === 1 ? "day" : "days"}
+                  </StatTile>
+                )}
+              </dl>
+              <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
+                <div>
+                  <h4 className="mb-3 text-xs font-medium text-muted">Finished by month</h4>
+                  <MonthColumns counts={summary.byMonth} />
+                </div>
+                {summary.topRated.length > 0 && (
+                  <div className="min-w-0">
+                    <h4 className="mb-3 text-xs font-medium text-muted">Top Rated</h4>
+                    <ol className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
+                      {summary.topRated.map(({ title, rating }, i) => (
+                        <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
+                          <span className="truncate text-sm font-semibold text-ink" title={title}>
+                            {title}
+                          </span>
+                          <span className="shrink-0 text-xs text-muted">{formatRating(rating)}</span>
+                        </li>
+                      ))}
+                    </ol>
+                  </div>
+                )}
+              </div>
+            </>
+          ) : (
+            <div>
+              <p className="text-sm font-semibold text-ink">No finished Games to show yet</p>
+              <p className="mt-1 text-sm text-muted">
+                Change a Game to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game.
+              </p>
+            </div>
+          )}
+          {undated > 0 && (
+            <p className="text-xs text-muted">
+              {undated === 1
+                ? "1 Complete Game has no Finished date, so it isn't counted."
+                : `${undated} Complete Games have no Finished date, so they aren't counted.`}
+            </p>
+          )}
+        </>
+      )}
+    </section>
+  );
+}
+
 /** The page that sums up the player's Collection. */
-export function StatsPage({ isLoggedIn, view, onAddClick, onYearInReviewClick }: StatsPageProps) {
+export function StatsPage({ isLoggedIn, view, onAddClick }: StatsPageProps) {
   const [stats, setStats] = useState<CollectionStats | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
@@ -208,14 +381,9 @@ export function StatsPage({ isLoggedIn, view, onAddClick, onYearInReviewClick }:
         </PageMessage>
       ) : (
         <article aria-labelledby="stats" className="space-y-8 pb-12">
-          <div className="flex items-center justify-between gap-4">
-            <h2 id="stats" className="text-xl font-semibold text-ink">
-              Stats
-            </h2>
-            <button type="button" onClick={onYearInReviewClick} className={secondaryButtonClass}>
-              Year in review
-            </button>
-          </div>
+          <h2 id="stats" className="text-xl font-semibold text-ink">
+            Stats
+          </h2>
           <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
             <StatTile label="Total Games">{stats.totalGames}</StatTile>
             <StatTile label="Average Rating">{formatAverage(stats.averageRating)}</StatTile>
@@ -259,6 +427,7 @@ export function StatsPage({ isLoggedIn, view, onAddClick, onYearInReviewClick }:
               />
             </div>
           </div>
+          <YourYear view={view} />
         </article>
       )}
     </>

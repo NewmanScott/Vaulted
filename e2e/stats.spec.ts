@@ -137,7 +137,7 @@ test.describe("Stats", () => {
     await expectRows(page, "Genre", [...top, notSet]);
 
     const showAll = main(page).getByRole("button", { name: "Show all 7 Genres" });
-    await main(page).getByRole("button", { name: "Year in review" }).focus();
+    await main(page).getByRole("link", { name: "Back to Collection" }).focus();
     await page.keyboard.press("Tab");
     await expect(showAll).toBeFocused();
     await page.keyboard.press("Enter");

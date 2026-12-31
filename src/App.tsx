@@ -27,7 +27,6 @@ import { ImportModal } from "./components/ImportModal";
 import { EditGameModal } from "./components/EditGameModal";
 import { AuthModal } from "./components/AuthModal";
 import { ProfileModal } from "./components/ProfileModal";
-import { YearInReviewModal } from "./components/YearInReviewModal";
 import { SuggestGameModal } from "./components/SuggestGameModal";
 import { RecommendGameModal } from "./components/RecommendGameModal";
 import { Header } from "./components/Header";
@@ -53,7 +52,6 @@ export default function App() {
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [isProfileModalOpen, setIsProfileModalOpen] = useState(false);
-  const [isYearInReviewOpen, setIsYearInReviewOpen] = useState(false);
   const [isSuggestOpen, setIsSuggestOpen] = useState(false);
   const [isRecommendOpen, setIsRecommendOpen] = useState(false);
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
@@ -211,8 +209,6 @@ export default function App() {
     toasts.show({ message: "Your account and its Collection are deleted." });
   };
 
-  const loadYearInReview = useCallback(() => vaulted.games.yearInReview(), []);
-
   const latestHiddenIds = useRef(hiddenIds);
   latestHiddenIds.current = hiddenIds;
   const handleExport = async (format: ExportFormat) => {
@@ -248,7 +244,6 @@ export default function App() {
     setIsAddModalOpen(false);
     addedThisVisit.current = [];
     setIsProfileModalOpen(false);
-    setIsYearInReviewOpen(false);
     setIsSuggestOpen(false);
     setIsRecommendOpen(false);
     setIsImportOpen(false);
@@ -545,7 +540,6 @@ export default function App() {
               isLoggedIn={user !== null}
               view={view}
               onAddClick={() => setIsAddModalOpen(true)}
-              onYearInReviewClick={() => setIsYearInReviewOpen(true)}
             />
           ) : (
             <>
@@ -612,14 +606,6 @@ export default function App() {
           onChangePassword={changePassword}
           onExport={handleExport}
           onDeleteAccount={deleteAccount}
-        />
-      )}
-
-      {user && (
-        <YearInReviewModal
-          isOpen={isYearInReviewOpen}
-          onClose={() => setIsYearInReviewOpen(false)}
-          onLoad={loadYearInReview}
         />
       )}
 

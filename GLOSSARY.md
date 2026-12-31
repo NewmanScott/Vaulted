@@ -69,5 +69,5 @@ What all players have made of one title in the Catalog, on its Title page under 
 _Avoid_: Stats (one Collection), community, Catalog rating (IGDB's own)
 
 **Year in review**:
-A summary of the Complete Games whose Finished date falls in one year: how many, how many per month, the highest-rated, and the average days from Started to Finished. A Finished date on a Game with any other Status is ignored. Opened from the Stats page.
+A summary of the Complete Games whose Finished date falls in one year: how many, how many per month, the highest-rated, and the average days from Started to Finished. A Finished date on a Game with any other Status is ignored. Shown on the Stats page as "Your year".
 _Avoid_: Wrapped, recap, annual report
