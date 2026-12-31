@@ -175,7 +175,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Line** (#262a33): Hairlines between things, the fill of a hovered control, and the empty part of a bar.
 - **Edge** (#6c7484): The border of a field, and the outline of a column by Rating. At 3.9:1 on Canvas and 3.4:1 on Surface, it keeps an empty field visible.
 - **Ink** (#eef0f4): Primary text, 15.9:1 on Canvas.
-- **Control** (#c3c8d2): Text on unselected controls and navigation, and the filled part of a bar that has no Status and the columns by month.
+- **Control** (#c3c8d2): Text on unselected controls and navigation, and the filled part of a bar that has no Status and the columns by month. Ink and Muted draw the lines by month.
 - **Muted** (#9aa1ae): Secondary text, field labels, placeholders and icons, 7:1 on Canvas. Nothing dimmer may carry text.
 
 ### Status
@@ -298,7 +298,7 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 - **Top of the page:** Back to Collection as on a Title page, then a 20px heading.
 - **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line below.
 - **Your year:** a 16px heading with the year dropdown on the right, two tiles, the months and the Top Rated. When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
-- **Your Backlog:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both Your year and Your Backlog, a Muted line counts the Complete Games with no Finished date.
+- **Your Backlog:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below, from a line of 14px Control text with an arrow, at least 44px tall. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both Your year and Your Backlog, a Muted line counts the Complete Games with no Finished date.
 - **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).
 - **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
 - **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; import progress uses Control.

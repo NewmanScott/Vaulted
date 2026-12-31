@@ -310,7 +310,7 @@ test.describe("Stats", () => {
       await openStats(page);
 
       await expect(section(page)).toContainText("Added 3, finished 1 in the last 12 months");
-      await expect(section(page)).toContainText("1 Complete Game has no Finished date, so it isn't counted.");
+      await expect(section(page)).toContainText("1 Complete Game has no Finished date, so it isn't counted as finished.");
       const table = section(page).getByRole("table", { name: "Games added and finished by month" });
       await expect(table).toBeHidden();
       await section(page).getByText("Show the numbers as a table").click();

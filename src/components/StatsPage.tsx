@@ -140,6 +140,9 @@ const MONTHS = [
   "December",
 ];
 
+/** The name of a month written YYYY-MM. */
+const monthName = (month: string) => MONTHS[Number(month.slice(5)) - 1];
+
 /** A month under a graph: one letter on a phone, three from 640px. */
 function MonthTick({ month }: { month: string }) {
   return (
@@ -285,8 +288,8 @@ function UndatedNote({ count }: { count: number }) {
   return (
     <p className="text-xs text-muted">
       {count === 1
-        ? "1 Complete Game has no Finished date, so it isn't counted."
-        : `${count} Complete Games have no Finished date, so they aren't counted.`}
+        ? "1 Complete Game has no Finished date, so it isn't counted as finished."
+        : `${count} Complete Games have no Finished date, so they aren't counted as finished.`}
     </p>
   );
 }
@@ -472,7 +475,7 @@ function MonthLines({ months }: { months: MonthCounts[] }) {
       <div className="col-start-2 mt-3 grid grid-cols-12 text-center">
         {months.map(({ month }) => (
           <span key={month}>
-            <MonthTick month={MONTHS[Number(month.slice(5)) - 1]} />
+            <MonthTick month={monthName(month)} />
           </span>
         ))}
       </div>
@@ -493,7 +496,7 @@ function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionSt
         <div>
           <p className="text-sm font-semibold text-ink">Nothing added or finished in the last 12 months</p>
           <p className="mt-1 text-sm text-muted">
-            Add a Game, or change one to Complete when you finish it, to see how the two compare.
+            Add a Game, change one to Complete when you finish it, or add a Finished date to a Complete Game in Edit Game.
           </p>
         </div>
       ) : (
@@ -503,7 +506,7 @@ function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionSt
           </p>
           <MonthLines months={byMonth} />
           <details className="text-xs">
-            <summary className="w-fit cursor-pointer py-3.5 font-medium text-control hover:text-ink">
+            <summary className="w-fit cursor-pointer py-3 text-sm font-medium text-control transition-colors hover:text-ink">
               Show the numbers as a table
             </summary>
             <table className="w-full">
@@ -519,7 +522,7 @@ function YourBacklog({ stats: { byMonth, undatedCount } }: { stats: CollectionSt
                 {byMonth.map((row) => (
                   <tr key={row.month}>
                     <th scope="row" className="py-2 text-left font-normal text-muted">
-                      {MONTHS[Number(row.month.slice(5)) - 1]} {row.month.slice(0, 4)}
+                      {monthName(row.month)} {row.month.slice(0, 4)}
                     </th>
                     <td className="py-2 pl-3 text-right font-semibold text-ink">{row.added}</td>
                     <td className="py-2 pl-3 text-right font-semibold text-ink">{row.finished}</td>
