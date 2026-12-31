@@ -24,6 +24,7 @@ import {
   type MonthCounts,
   type TimedGame,
   type TitleTotals,
+  type WaitingGame,
   type YearInReview,
   type YearSummary,
 } from "../../src/types.ts";
@@ -62,6 +63,14 @@ export interface SuggestionQuery {
   /** The id of the Game just shown, to suggest a different one. */
   after?: unknown;
   /** Comma-separated ids never to suggest: Games in their Undo window, which are still stored. */
+  exclude?: unknown;
+}
+
+/** Raw Stats query, as it arrives from the request. */
+export interface StatsQuery {
+  /** The player's, as an IANA name: it decides which month a Game was added in, and what year it is now. */
+  timeZone?: unknown;
+  /** Comma-separated ids to leave out of the Games waiting longest: those in their Undo window. All else counts them. */
   exclude?: unknown;
 }
 
@@ -369,6 +378,28 @@ async function countsByDecade(
   return { byDecade, noReleaseYearCount };
 }
 
+/** One user's Backlog without the Games in `exclude`, a comma-separated list of ids: the longest wait first. */
+function backlogByWait(userId: string, exclude: unknown) {
+  // Anything that isn't an id names no Game, and the query would throw on it.
+  const excluded = typeof exclude === "string" ? exclude.split(",").filter((id) => mongoose.isObjectIdOrHexString(id)) : [];
+  // _id breaks ties, so Games added in the same millisecond keep one order.
+  return GameModel.find({ userId, status: "backlog", _id: { $nin: excluded } }).sort({ addedAt: 1, _id: 1 });
+}
+
+/** The few Backlog Games added the longest ago. */
+async function gamesWaitingLongest(userId: string, exclude: unknown): Promise<WaitingGame[]> {
+  const docs = await backlogByWait(userId, exclude).limit(3).lean();
+  return docs.map((doc) => {
+    const { igdbId, title, coverUrl, addedAt } = toGame(doc as Record<string, unknown>);
+    return {
+      igdbId: igdbId as number,
+      title: title as string,
+      coverUrl,
+      addedAt: (addedAt as Date | null | undefined)?.toISOString() ?? null,
+    };
+  });
+}
+
 /** A handle on one user's Collection. Every operation is scoped to that user. */
 export function collectionFor(userId: string) {
   return {
@@ -423,13 +454,9 @@ export function collectionFor(userId: string) {
 
     /** One Game from the whole Backlog. The one just shown comes back only when there is no other. */
     async suggest({ mode, after, exclude }: SuggestionQuery) {
-      const backlog = { userId, status: "backlog" } as const;
-      const excluded = typeof exclude === "string" ? exclude.split(",") : [];
-
       for (;;) {
-        // _id breaks ties, so Games added in the same millisecond keep one order.
-        const docs = await GameModel.find(backlog).sort({ addedAt: 1, _id: 1 }).select("_id").lean();
-        const ids = docs.map((doc) => String(doc._id)).filter((id) => !excluded.includes(id));
+        const docs = await backlogByWait(userId, exclude).select("_id").lean();
+        const ids = docs.map((doc) => String(doc._id));
         if (ids.length === 0) return { game: null, hasAnother: false };
 
         const others = ids.length > 1 ? ids.filter((id) => id !== after) : ids;
@@ -438,7 +465,7 @@ export function collectionFor(userId: string) {
             ? ids[(ids.indexOf(String(after)) + 1) % ids.length]
             : others[Math.floor(Math.random() * others.length)];
 
-        const doc = await GameModel.findOne({ ...backlog, _id: id }).lean();
+        const doc = await GameModel.findOne({ userId, status: "backlog", _id: id }).lean();
         // Null when the Game left the Backlog since the ids were read: pick again.
         if (doc) return { game: toGame(doc as Record<string, unknown>), hasAnother: ids.length > 1 };
       }
@@ -622,12 +649,22 @@ export function collectionFor(userId: string) {
       await GameModel.deleteMany({ userId });
     },
 
-    /** `timeZone` is the player's, as an IANA name: it decides which month a Game was added in, and what year it is now. */
-    async stats(timeZone?: unknown, now: Date = new Date()): Promise<CollectionStats> {
+    async stats({ timeZone, exclude }: StatsQuery = {}, now: Date = new Date()): Promise<CollectionStats> {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, byPlatform, byGenre, months, decades] = await Promise.all([
+      const [
+        totalGames,
+        statusAgg,
+        ratingRows,
+        topRated,
+        bottomRated,
+        byPlatform,
+        byGenre,
+        months,
+        decades,
+        waitingLongest,
+      ] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
@@ -645,6 +682,7 @@ export function collectionFor(userId: string) {
         breakdownBy(match.userId, "$genres"),
         countsByDate(userId, timeZone, now),
         countsByDecade(match.userId),
+        gamesWaitingLongest(userId, exclude),
       ]);
 
       const byRating = Array<number>(RATING_MAX + 1).fill(0);
@@ -676,6 +714,7 @@ export function collectionFor(userId: string) {
         byGenre,
         ...months,
         ...decades,
+        waitingLongest,
       };
     },
 

@@ -539,6 +539,7 @@ export default function App() {
               key={user?.id}
               isLoggedIn={user !== null}
               view={view}
+              hiddenIds={hiddenIds}
               onAddClick={() => setIsAddModalOpen(true)}
             />
           ) : (

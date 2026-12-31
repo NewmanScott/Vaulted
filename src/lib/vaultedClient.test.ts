@@ -375,13 +375,17 @@ describe("Stats", () => {
     undatedCount: 1,
     byDecade: [{ decade: 2010, count: 1 }],
     noReleaseYearCount: 1,
+    waitingLongest: [
+      { igdbId: 7, title: "Outer Wilds", coverUrl: null, addedAt: "2026-01-01T00:00:00.000Z" },
+      { igdbId: 8, title: "Tunic", coverUrl: "https://example.com/tunic.jpg", addedAt: null },
+    ],
   };
 
-  it("returns the Stats of the Collection, by the months where the player is", async () => {
+  it("returns the Stats of the Collection, by the months where the player is, without removed Games waiting", async () => {
     const { client, calls } = clientAnswering(() => json(200, stats));
 
-    expect(await client.games.stats()).toEqual(stats);
-    expect(calls[0].url).toBe("/api/games/stats?timeZone=Europe%2FParis");
+    expect(await client.games.stats({ exclude: ["g3", "g4"] })).toEqual(stats);
+    expect(calls[0].url).toBe("/api/games/stats?timeZone=Europe%2FParis&exclude=g3%2Cg4");
   });
 
   it("says the stats service is missing when the answer isn't Stats", async () => {
@@ -389,7 +393,7 @@ describe("Stats", () => {
       () => new Response("<!doctype html><title>Vaulted</title>", { status: 200 })
     );
 
-    const error = await failureOf(client.games.stats());
+    const error = await failureOf(client.games.stats({ exclude: [] }));
 
     expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
   });
@@ -408,13 +412,15 @@ describe("Stats", () => {
     ["has no counts by decade", { ...stats, byDecade: undefined }],
     ["has a decade without a count", { ...stats, byDecade: [{ decade: 2010 }] }],
     ["has no count of Games with no release year", { ...stats, noReleaseYearCount: undefined }],
+    ["has no Games waiting longest", { ...stats, waitingLongest: undefined }],
+    ["has a Game waiting without a title", { ...stats, waitingLongest: [{ igdbId: 7, coverUrl: null, addedAt: null }] }],
     ["has a row without a count", { ...stats, byGenre: [{ id: 9, name: "Puzzle", ratedCount: 0, averageRating: null }] }],
     ["has a row without a count of Ratings", { ...stats, byGenre: [{ id: 9, name: "Puzzle", count: 1, averageRating: null }] }],
     ["has a row without an average", { ...stats, byPlatform: [{ id: 6, name: "PC", count: 1, ratedCount: 0 }] }],
   ])("says the stats service is missing when the answer %s", async (_, answer) => {
     const { client } = clientAnswering(() => json(200, answer));
 
-    const error = await failureOf(client.games.stats());
+    const error = await failureOf(client.games.stats({ exclude: [] }));
 
     expect(error.message).toBe("The stats service isn't reachable. Restart the server and try again.");
   });
@@ -422,7 +428,7 @@ describe("Stats", () => {
   it("falls back to the stats wording when loading fails without a message", async () => {
     const { client } = clientAnswering(() => new Response("", { status: 500 }));
 
-    const error = await failureOf(client.games.stats());
+    const error = await failureOf(client.games.stats({ exclude: [] }));
 
     expect(error.message).toBe("Your stats couldn't be loaded. Try again.");
   });

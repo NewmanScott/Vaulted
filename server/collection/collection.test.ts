@@ -34,7 +34,7 @@ async function addGameSavedBeforeStatus(
   userId: string,
   igdbId: number,
   title: string,
-  stored: { status?: unknown } = {}
+  stored: { status?: unknown; addedAt?: null } = {}
 ) {
   await GameModel.collection.insertOne({
     userId: new mongoose.Types.ObjectId(userId),
@@ -153,6 +153,7 @@ describe("stats (characterisation)", () => {
       undatedCount: 0,
       byDecade: [],
       noReleaseYearCount: 0,
+      waitingLongest: [],
     });
   });
 
@@ -182,6 +183,7 @@ describe("stats (characterisation)", () => {
       undatedCount: 1,
       byDecade: [],
       noReleaseYearCount: 4,
+      waitingLongest: [{ igdbId: expect.any(Number), title: expect.any(String), coverUrl: null, addedAt: expect.any(String) }],
     });
   });
 
@@ -210,6 +212,7 @@ describe("stats (characterisation)", () => {
       undatedCount: 1,
       byDecade: [],
       noReleaseYearCount: 3,
+      waitingLongest: [],
     });
   });
 
@@ -242,7 +245,7 @@ describe("Stats by month", () => {
     for (const [i, { addedAt, status = "backlog", finishedOn = null }] of games.entries()) {
       await GameModel.create({ userId, igdbId: i + 1, title: `Game ${i + 1}`, status, finishedOn, addedAt });
     }
-    return collectionFor(userId).stats(timeZone, new Date(now));
+    return collectionFor(userId).stats({ timeZone }, new Date(now));
   }
 
   it("covers the last 12 months across a year boundary, with 0 for empty months", async () => {
@@ -1289,18 +1292,61 @@ describe("yearInReview", () => {
   });
 });
 
-describe("suggesting what to play next", () => {
-  /** Adds Backlog Games in this order, all at the same moment unless given a day in January 2026. */
-  async function backlogOf(titles: string[], days: number[] = []) {
-    const userId = newUserId();
-    for (const [i, title] of titles.entries()) {
-      const game = await addGame(userId, i + 1, title, "backlog");
-      const addedAt = new Date(Date.UTC(2026, 0, days[i] ?? 1));
-      await GameModel.collection.updateOne({ _id: game._id as mongoose.Types.ObjectId }, { $set: { addedAt } });
-    }
-    return { userId, collection: collectionFor(userId) };
+/** Adds Backlog Games in this order, all at the same moment unless given a day in January 2026. */
+async function backlogOf(titles: string[], days: number[] = []) {
+  const userId = newUserId();
+  for (const [i, title] of titles.entries()) {
+    const game = await addGame(userId, i + 1, title, "backlog");
+    const addedAt = new Date(Date.UTC(2026, 0, days[i] ?? 1));
+    await GameModel.collection.updateOne({ _id: game._id as mongoose.Types.ObjectId }, { $set: { addedAt } });
   }
+  return { userId, collection: collectionFor(userId) };
+}
 
+describe("Stats of the Games waiting longest", () => {
+  const titlesIn = async (collection: ReturnType<typeof collectionFor>, exclude?: unknown) =>
+    (await collection.stats({ exclude })).waitingLongest.map(({ title }) => title);
+
+  it("shows the three added the longest ago, earliest first", async () => {
+    const { collection } = await backlogOf(["Newest", "Oldest", "Middle", "Later"], [20, 3, 11, 15]);
+    expect(await titlesIn(collection)).toEqual(["Oldest", "Middle", "Later"]);
+    expect((await collection.stats()).waitingLongest[0]).toEqual({
+      igdbId: 2,
+      title: "Oldest",
+      coverUrl: null,
+      addedAt: "2026-01-03T00:00:00.000Z",
+    });
+  });
+
+  it("keeps Suggest a Game's order when they were added at the same moment", async () => {
+    const { collection } = await backlogOf(["First", "Second", "Third", "Fourth"]);
+    expect(await titlesIn(collection)).toEqual(["First", "Second", "Third"]);
+  });
+
+  it("fills the place of an excluded Game with the next one, and ignores what isn't an id", async () => {
+    const { collection } = await backlogOf(["Removed", "Second", "Third", "Fourth"]);
+    const removed = (await collection.suggest({ mode: "longest" })).game!;
+    expect(await titlesIn(collection, `${removed._id},not-an-id`)).toEqual(["Second", "Third", "Fourth"]);
+    expect(await titlesIn(collection, { $ne: "" })).toEqual(["Removed", "Second", "Third"]);
+  });
+
+  it("shows fewer than three, and only the user's own Backlog Games", async () => {
+    await backlogOf(["Someone else's"]);
+    const { userId, collection } = await backlogOf([]);
+    await addGame(userId, 1, "Playing", "playing");
+    expect(await titlesIn(collection)).toEqual([]);
+    await addGame(userId, 2, "Planned", "backlog");
+    expect(await titlesIn(collection)).toEqual(["Planned"]);
+  });
+
+  it("has no date for a Game saved without one", async () => {
+    const userId = newUserId();
+    await addGameSavedBeforeStatus(userId, 1, "Undated", { status: "backlog", addedAt: null });
+    expect((await collectionFor(userId).stats()).waitingLongest).toMatchObject([{ title: "Undated", addedAt: null }]);
+  });
+});
+
+describe("suggesting what to play next", () => {
   /** Titles met by asking for another `times` times, starting from the first suggestion. */
   async function walk(collection: ReturnType<typeof collectionFor>, mode: string, times: number) {
     const titles: unknown[] = [];

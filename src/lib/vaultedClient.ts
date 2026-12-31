@@ -279,11 +279,12 @@ export function createVaultedClient({ fetch, getToken, today, timeZone, onSessio
           fallback: "Recommendations couldn't be loaded. Try again.",
           notFound: RECOMMENDATIONS_MISSING,
         }, { body: { shown: [...shown] } }),
-      stats: async (): Promise<CollectionStats> => {
+      /** `exclude` has the ids of removed Games the server may still hold, to leave out of those waiting longest. */
+      stats: async ({ exclude }: { exclude: Iterable<string> }): Promise<CollectionStats> => {
         const data = await request<unknown>("GET", "/api/games/stats", {
           fallback: "Your stats couldn't be loaded. Try again.",
           notFound: STATS_MISSING,
-        }, { query: { timeZone: timeZone() } });
+        }, { query: { timeZone: timeZone(), exclude: [...exclude].join(",") } });
         if (!isCollectionStats(data)) throw new VaultedClientError(null, STATS_MISSING);
         return data;
       },

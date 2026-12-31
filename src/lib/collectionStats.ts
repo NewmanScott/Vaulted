@@ -1,4 +1,4 @@
-import { BreakdownRow, CollectionStats, DecadeCount, GAME_STATUSES, MonthCounts, RATING_MAX } from "../types";
+import { BreakdownRow, CollectionStats, DecadeCount, GAME_STATUSES, MonthCounts, RATING_MAX, WaitingGame } from "../types";
 
 function isBreakdown(value: unknown): value is BreakdownRow[] {
   return (
@@ -34,6 +34,19 @@ function isDecades(value: unknown): value is DecadeCount[] {
   );
 }
 
+function isWaitingGames(value: unknown): value is WaitingGame[] {
+  return (
+    Array.isArray(value) &&
+    value.every(
+      (game: Partial<WaitingGame> | null) =>
+        typeof game?.igdbId === "number" &&
+        typeof game.title === "string" &&
+        (game.coverUrl === null || typeof game.coverUrl === "string") &&
+        (game.addedAt === null || typeof game.addedAt === "string")
+    )
+  );
+}
+
 export function isCollectionStats(value: unknown): value is CollectionStats {
   if (!value || typeof value !== "object") return false;
   const stats = value as Record<string, unknown>;
@@ -48,6 +61,7 @@ export function isCollectionStats(value: unknown): value is CollectionStats {
   if (!isBreakdown(stats.byPlatform) || !isBreakdown(stats.byGenre)) return false;
   if (!isLastTwelveMonths(stats.byMonth) || typeof stats.undatedCount !== "number") return false;
   if (!isDecades(stats.byDecade) || typeof stats.noReleaseYearCount !== "number") return false;
+  if (!isWaitingGames(stats.waitingLongest)) return false;
   if (!stats.byStatus || typeof stats.byStatus !== "object") return false;
 
   for (const status of GAME_STATUSES) {

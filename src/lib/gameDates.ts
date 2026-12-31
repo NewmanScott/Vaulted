@@ -27,6 +27,24 @@ export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }
 
+/** An amount of time, such as "1 day" or "8 months". */
+export const formatDuration = (count: number, unit: "day" | "month" | "year") => `${count} ${unit}${count === 1 ? "" : "s"}`;
+
+/** How long ago a Game was added, in whole years, months or days on the player's own calendar. */
+export function formatWait(addedAt: string | null, now: Date = new Date()): string {
+  if (addedAt === null) return "Date added unknown";
+  const from = localToday(new Date(addedAt));
+  const to = localToday(now);
+  const days = daysBetween(from, to);
+  // Below 0 when this device's clock is behind.
+  if (days <= 0) return "Added today";
+  const [fromYear, fromMonth, fromDay] = from.split("-").map(Number);
+  const [toYear, toMonth, toDay] = to.split("-").map(Number);
+  const months = (toYear - fromYear) * 12 + toMonth - fromMonth - (toDay < fromDay ? 1 : 0);
+  if (months >= 12) return formatDuration(Math.floor(months / 12), "year");
+  return months > 0 ? formatDuration(months, "month") : formatDuration(days, "day");
+}
+
 /**
  * A Game's dates once its Status becomes `next`. Becoming Playing fills in an empty Started, becoming
  * Complete sets Finished, and leaving Complete clears it. The same Status changes nothing.
