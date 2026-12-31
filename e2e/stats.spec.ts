@@ -239,6 +239,42 @@ test.describe("Stats", () => {
     await expect(bottomCard.getByText("4 / 10")).toBeVisible();
   });
 
+  test("shows how Ratings are spread, with a Rating of 0 and Games that are not rated", async ({ page }) => {
+    await page.setViewportSize({ width: 375, height: 740 });
+    await page.goto("/");
+    await registerAccount(page, uniqueUsername("stats_spread"));
+    await seed(page, [{ rating: 0 }, { rating: 7 }, { rating: 7 }, { rating: 10 }, {}]);
+    await openStats(page);
+
+    const section = main(page).getByRole("region", { name: "Your Ratings" });
+    const columns = section.getByRole("term").filter({ hasText: /^Rating \d+$/ });
+    await expect(section).toContainText("Rate at least 5 Games to see how your Ratings are spread. You've rated 4 so far.");
+    await expect(section).toContainText("1 Game is not rated, so it isn't counted.");
+    await expect(columns).toHaveCount(0);
+    await expect(section.getByText("Bottom Rated", { exact: true })).toBeVisible();
+
+    const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+    const added = await page.request.post("/api/games", {
+      headers: { Authorization: `Bearer ${token}` },
+      data: { igdbId: 700_100, title: "Game 6", status: "backlog" },
+    });
+    const { _id } = await added.json();
+    await page.request.patch(`/api/games/${_id}`, { headers: { Authorization: `Bearer ${token}` }, data: { rating: 7 } });
+    await page.reload();
+
+    await expect(columns).toHaveText(Array.from({ length: 11 }, (_, rating) => `Rating ${rating}`));
+    await expect(columns.locator("xpath=following-sibling::dd[1]")).toHaveText(
+      ["1", "0", "0", "0", "0", "0", "0", "3", "0", "0", "1"]
+    );
+    await expect(section).toContainText("6.2 / 10 on average, from 5 rated Games");
+    await expect(section).toContainText("1 Game is not rated, so it isn't counted.");
+    const fill = (rating: number) =>
+      columns.nth(rating).locator("span").last().evaluate((el) => getComputedStyle(el).backgroundColor);
+    expect(await fill(0)).toBe("rgb(127, 29, 29)");
+    expect(await fill(10)).toBe("rgb(20, 83, 45)");
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
+  });
+
   test("counts games with notes", async ({ page }) => {
     const username = uniqueUsername("stats_notes");
 

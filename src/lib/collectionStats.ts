@@ -1,4 +1,4 @@
-import { BreakdownRow, CollectionStats, GAME_STATUSES } from "../types";
+import { BreakdownRow, CollectionStats, GAME_STATUSES, RATING_MAX } from "../types";
 
 function isBreakdown(value: unknown): value is BreakdownRow[] {
   return (
@@ -21,6 +21,8 @@ export function isCollectionStats(value: unknown): value is CollectionStats {
   if (typeof stats.unratedCount !== "number") return false;
   if (typeof stats.withNotesCount !== "number") return false;
   if (stats.averageRating !== null && typeof stats.averageRating !== "number") return false;
+  if (!Array.isArray(stats.byRating) || stats.byRating.length !== RATING_MAX + 1) return false;
+  if (!stats.byRating.every((count) => typeof count === "number")) return false;
   if (!isBreakdown(stats.byPlatform) || !isBreakdown(stats.byGenre)) return false;
   if (!stats.byStatus || typeof stats.byStatus !== "object") return false;
 

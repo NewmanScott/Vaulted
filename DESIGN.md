@@ -186,14 +186,14 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Warn** (#fbbf24): The Notes counter at the 500-character limit in Edit, and past it in Import. Nowhere else.
 
 ### Rating Scale
-- **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker and the Rating on each Game in the Collection, blended evenly from 0 to 10. Ink on it is at least 7.9:1. **Unrated** (#4b5563) fills the picker's Not rated cell.
+- **Rating Low to Rating High** (#7f1d1d to #14532d): The cells of the Rating picker, the Rating on each Game in the Collection and the columns by Rating in Stats, blended evenly from 0 to 10. Ink on it is at least 7.9:1. **Unrated** (#4b5563) fills the picker's Not rated cell.
 
 ### Named Rules
 **The One Blue Rule.** Accent marks a primary action, a selected state or focus. It never decorates.
 
 **The Named Status Rule.** A Status color marks Status only, and always sits beside the Status name. Color alone never says it.
 
-**The Behind-the-Number Rule.** A Rating color is always the fill behind its number, in Ink. It is too dark to be text on Canvas, and color alone never gives the Rating. A Game without one says "Not rated" in Muted, with no fill. On a card, hover brightens the fill by 25%. In dialogs other than the picker a Rating is a plain number.
+**The Behind-the-Number Rule.** A Rating color is always the fill behind its number, in Ink, or the fill of the column above that number. It is too dark to be text on Canvas, and color alone never gives the Rating. A Game without one says "Not rated" in Muted, with no fill. On a card, hover brightens the fill by 25%. In dialogs other than the picker a Rating is a plain number.
 
 ## Typography
 
@@ -201,7 +201,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 ### Hierarchy
 - **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page, the heading of the Stats page and the figures in stat tiles.
-- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the heading of Your year on the Stats page.
+- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the headings of Your Ratings and Your year on the Stats page.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
 - **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
@@ -221,7 +221,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name and release year, the Add choices when the title isn't in the Collection, then Publisher, available platforms and Genres, then the totals for all players.
-- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them, from 1024px, the Status bars sit beside the highest- and lowest-rated Game, and the Platform table beside the Genre table. Your year is last, under a hairline, with its months beside its Top Rated from 1024px; on smaller screens everything is in one column.
+- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them are the Status bars, then Your Ratings and the two tables, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platform table beside the Genre table. Your year is last, under a hairline, with its months beside its Top Rated from 1024px; on smaller screens everything is in one column.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -239,7 +239,7 @@ Dialogs also dim the page behind them with 70% black.
 
 ## Shapes
 
-Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. The columns by month have 4px corners at the top only. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
+Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
 Borders are 1px: Line for controls and panels, Edge for fields. Covers have none. The selected tab has a 2px Accent underline.
 
@@ -296,11 +296,12 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 ### Stats
 - **Header link:** looks like the quiet buttons beside it, but is a link, so it can open in a new tab.
 - **Top of the page:** Back to Collection as on a Title page, then a 20px heading.
+- **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line below.
 - **Your year:** a 16px heading with the year dropdown on the right, two tiles, the months and the Top Rated. When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
 - **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).
 - **Tile:** a Surface box with a Line ring, holding a label and a 20px figure.
 - **Bar:** a 4px rounded bar on Line. Bars by Status use the Status color; import progress uses Control.
-- **Column:** one for each month, in Control on a Line baseline, 16px wide on phones and 24px from 640px, with 4px corners at the top. The count is above it and the month below, as one letter on phones and three from 640px.
+- **Column:** 16px wide on phones and 24px from 640px, on a Line baseline, with 4px corners at the top and its count above it. A month is in Control, named below by one letter on phones and three from 640px. A Rating is in its color from the Rating scale with an Edge outline, since those colors are too dark to stand out on Canvas, and its number is below on the same color.
 - **Table:** 13px text with hairlines between rows and numbers on the right.
 
 ### Messages

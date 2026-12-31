@@ -548,15 +548,15 @@ export function collectionFor(userId: string) {
       const match = { userId: new mongoose.Types.ObjectId(userId) };
       const ratedMatch = { ...match, rating: { $ne: null, $gte: 0, $lte: 10 } };
 
-      const [totalGames, statusAgg, ratingAgg, topRated, bottomRated, withNotesCount, byPlatform, byGenre] = await Promise.all([
+      const [totalGames, statusAgg, ratingRows, topRated, bottomRated, withNotesCount, byPlatform, byGenre] = await Promise.all([
         GameModel.countDocuments(match),
         GameModel.aggregate([
           { $match: match },
           { $group: { _id: "$status", count: { $sum: 1 } } },
         ]),
-        GameModel.aggregate([
+        GameModel.aggregate<{ _id: number; count: number }>([
           { $match: ratedMatch },
-          { $group: { _id: null, averageRating: { $avg: "$rating" }, count: { $sum: 1 } } },
+          { $group: { _id: "$rating", count: { $sum: 1 } } },
         ]),
         GameModel.findOne(ratedMatch).sort({ rating: -1, title: 1 }).select("title rating").lean(),
         GameModel.findOne(ratedMatch).sort({ rating: 1, title: 1 }).select("title rating").lean(),
@@ -567,16 +567,23 @@ export function collectionFor(userId: string) {
         breakdownBy(match.userId, "$genres"),
       ]);
 
-      const ratedCount: number = ratingAgg[0]?.count ?? 0;
-      const averageRating =
-        ratedCount > 0 ? toOneDecimal(ratingAgg[0].averageRating as number) : null;
+      const byRating = Array<number>(RATING_MAX + 1).fill(0);
+      let ratedCount = 0;
+      let ratingSum = 0;
+      for (const { _id: rating, count } of ratingRows) {
+        // Rounded, since a Rating saved long ago can be a fraction.
+        byRating[Math.round(rating)] += count;
+        ratedCount += count;
+        ratingSum += rating * count;
+      }
 
       return {
         totalGames,
         byStatus: countsByStatus(statusAgg),
         ratedCount,
         unratedCount: totalGames - ratedCount,
-        averageRating,
+        averageRating: ratedCount > 0 ? toOneDecimal(ratingSum / ratedCount) : null,
+        byRating,
         topRated: topRated ? { title: topRated.title as string, rating: topRated.rating as number } : null,
         bottomRated: bottomRated
           ? { title: bottomRated.title as string, rating: bottomRated.rating as number }
