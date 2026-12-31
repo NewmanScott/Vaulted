@@ -540,7 +540,6 @@ export default function App() {
                 titlePage.retry();
                 document.querySelector<HTMLElement>("main")?.focus();
               }}
-              onEdit={openEdit}
               onAdd={addFromTitlePage}
             />
           ) : (

@@ -151,7 +151,7 @@ for (const layout of ["grid", "list"]) {
   });
 }
 
-test("A cover and Remove work by keyboard on a grid card", async ({ page }) => {
+test("A cover, Edit and Remove work by keyboard on a grid card", async ({ page }) => {
   await addThreeGames(page);
 
   await cover(page, "Bare").focus();
@@ -162,6 +162,20 @@ test("A cover and Remove work by keyboard on a grid card", async ({ page }) => {
 
   // Past the Status and the Rating.
   for (let i = 0; i < 3; i++) await page.keyboard.press("Tab");
+  const edit = page.getByRole("button", { name: "Edit Bare" });
+  await expect(edit).toBeFocused();
+  await expect(edit).toHaveCSS("opacity", "1");
+  const [button, image] = [await box(edit), await box(cover(page, "Bare"))];
+  expect(button.x - image.x).toBeCloseTo(8, 0);
+  expect(button.y - image.y).toBeCloseTo(8, 0);
+  await page.keyboard.press("Enter");
+  const dialog = page.getByRole("dialog", { name: "Bare" });
+  await dialog.getByRole("radio", { name: "Rating 9 of 10" }).click();
+  await Promise.all([waitForPatch(page), dialog.getByRole("button", { name: "Save changes" }).click()]);
+  await expect(card(page, "Bare").getByRole("button", { name: /^Rating:/ })).toHaveText("9");
+  await expect(edit).toBeFocused();
+
+  await page.keyboard.press("Tab");
   const remove = page.getByRole("button", { name: "Remove Bare" });
   await expect(remove).toBeFocused();
   await expect(remove).toHaveCSS("opacity", "1");
@@ -225,11 +239,16 @@ test.describe("on a touch screen", () => {
   const { defaultBrowserType: _, ...phone } = devices["Pixel 7"];
   test.use(phone);
 
-  test("a cover and Remove work by touch", async ({ page }) => {
+  test("a cover, Edit and Remove work by touch", async ({ page }) => {
     await addThreeGames(page);
     await cover(page, "Bare").tap();
     await expect(page.getByRole("heading", { name: "Bare", level: 2 })).toBeVisible();
     await page.goBack();
+
+    const edit = page.getByRole("button", { name: "Edit Bare" });
+    await expect(edit).toHaveCSS("opacity", "1");
+    await edit.tap();
+    await page.getByRole("dialog", { name: "Bare" }).getByRole("button", { name: "Close", exact: true }).tap();
 
     const remove = page.getByRole("button", { name: "Remove Bare" });
     await expect(remove).toHaveCSS("opacity", "1");

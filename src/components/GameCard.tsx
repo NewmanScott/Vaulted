@@ -1,5 +1,5 @@
 import { useEffect, useRef, type ReactNode } from "react";
-import { Star, X } from "lucide-react";
+import { Pencil, Star, X } from "lucide-react";
 import { NoCover } from "./NoCover";
 import { Game, GameChanges, GameStatus, ViewMode } from "../types";
 import { getRatingColor, isRated } from "../lib/rating";
@@ -15,7 +15,6 @@ import { RatingPicker, useRatingPopover } from "./RatingPicker";
 interface GameCardProps {
   game: Game;
   mode: ViewMode;
-  /** Opens Edit from the list. A grid card has no room for it: its cover opens the title's page, which does. */
   onEdit: () => void;
   onRemove: () => void;
   /** Saves a Status or Rating picked on the card itself. */
@@ -106,6 +105,10 @@ export function RatingNumber({ rating, className }: { rating: number; className?
 
 const coverLinkClass = "block shrink-0 overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110";
 
+/** A button in a corner of a grid card's cover. */
+const coverButtonClass =
+  "reveal-on-hover hit-44 absolute top-2 rounded-lg bg-canvas/90 p-2 text-ink transition-[opacity,color] focus-visible:-outline-offset-2";
+
 export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleaseHold }: GameCardProps) {
   const quick = useQuickControls(game, onQuickChange, onReleaseHold);
   const rating = isRated(game.rating) ? (
@@ -180,9 +183,17 @@ export function GameCard({ game, mode, onEdit, onRemove, onQuickChange, onReleas
       </div>
       <button
         type="button"
+        onClick={onEdit}
+        aria-label={`Edit ${game.title}`}
+        className={cn(coverButtonClass, "left-2 hover:text-accent")}
+      >
+        <Pencil className="size-4" aria-hidden />
+      </button>
+      <button
+        type="button"
         onClick={onRemove}
         aria-label={`Remove ${game.title}`}
-        className="reveal-on-hover hit-44 absolute right-2 top-2 rounded-lg bg-canvas/90 p-2 text-ink transition-[opacity,color] hover:text-danger focus-visible:-outline-offset-2"
+        className={cn(coverButtonClass, "right-2 hover:text-danger")}
       >
         <X className="size-4" aria-hidden />
       </button>

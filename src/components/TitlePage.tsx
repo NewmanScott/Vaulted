@@ -17,7 +17,6 @@ interface TitlePageProps {
   /** Whether the player's Game was removed and is in its Undo window. */
   isRemoved: boolean;
   onRetry: () => void;
-  onEdit: (game: Game) => void;
   /** Rejects with a user-facing message when the title can't be added. */
   onAdd: (title: TitleDetails, status: GameStatus) => Promise<void>;
 }
@@ -88,11 +87,11 @@ function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotal
   );
 }
 
-/** The page of one Catalog title. It says the same to every player; only what they can do differs: edit their Game, or add one. */
-export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd }: TitlePageProps) {
+/** The page of one Catalog title. It says the same to every player; only a title outside their Collection can be added. */
+export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: TitlePageProps) {
   const { title, owned, totals } = page;
   const game = owned?.game ?? null;
-  const canEdit = game !== null && !isRemoved;
+  const inCollection = game !== null && !isRemoved;
   const loading = isLoggedIn && (!title || !owned);
   const details = loading ? null : (title?.details ?? (game && detailsFrom(game)));
   const name = details?.title;
@@ -104,18 +103,19 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
     };
   }, [name]);
 
-  const editRef = useRef<HTMLButtonElement>(null);
-  /** Adding the title takes the Add button away, so focus moves to the Edit button that replaces it. */
+  /** Adding the title takes the Add button away, and focus with it, so focus moves to the page. */
   const adding = useRef(false);
   const addAndFocus: TitlePageProps["onAdd"] = async (added, status) => {
     adding.current = true;
     await onAdd(added, status);
   };
   useEffect(() => {
-    if (!adding.current || !editRef.current) return;
+    if (!adding.current || !inCollection) return;
     adding.current = false;
-    if (document.activeElement === document.body) editRef.current.focus();
-  }, [game]);
+    if (document.activeElement === document.body) {
+      document.querySelector<HTMLElement>("main")?.focus({ preventScroll: true });
+    }
+  }, [inCollection]);
 
   const facts = details
     ? [
@@ -165,18 +165,8 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
         )
       ) : (
         <article className="flex flex-col gap-6 pb-12 sm:flex-row sm:gap-8 lg:gap-10">
-          <div className="relative aspect-[3/4] w-44 shrink-0 self-start overflow-hidden rounded-lg bg-surface sm:w-60 lg:w-72">
+          <div className="aspect-[3/4] w-44 shrink-0 self-start overflow-hidden rounded-lg bg-surface sm:w-60 lg:w-72">
             <Cover coverUrl={details.coverUrl} width={288} height={384} large />
-            {canEdit && (
-              <button
-                ref={editRef}
-                type="button"
-                onClick={() => onEdit(game)}
-                className={cn(secondaryButtonClass, "absolute left-2 top-2")}
-              >
-                Edit
-              </button>
-            )}
           </div>
 
           <div className="min-w-0 flex-1 space-y-6">
@@ -185,7 +175,7 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
               {details.releaseYear && <p className="mt-1 text-xs text-muted">{details.releaseYear}</p>}
             </div>
 
-            {!canEdit && (
+            {!inCollection && (
               <section aria-label="Your Collection" className="border-y border-line py-4">
                 {owned?.error ? (
                   <div className="space-y-4">
