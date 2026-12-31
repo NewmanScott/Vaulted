@@ -327,12 +327,12 @@ describe("list", () => {
       await addGame(userId, i, `Game ${String(i).padStart(2, "0")}`, "playing");
     }
 
-    const page2 = await collectionFor(userId).list({ page: "2", limit: "12", sort: "title", order: "asc" });
+    const page2 = await collectionFor(userId).list({ page: "2", limit: "10", sort: "title", order: "asc" });
 
     expect(page2.total).toBe(14);
     expect(page2.pages).toBe(2);
     expect(page2.currentPage).toBe(2);
-    expect(page2.games.map((game) => game.title)).toEqual(["Game 13", "Game 14"]);
+    expect(page2.games.map((game) => game.title)).toEqual(["Game 11", "Game 12", "Game 13", "Game 14"]);
   });
 
   it("filters by Status", async () => {
@@ -345,13 +345,13 @@ describe("list", () => {
     expect(result.games.map((game) => game.title)).toEqual(["Bravo"]);
   });
 
-  describe("falls back to the defaults (added-at descending, page 1, 12 per page)", () => {
+  describe("falls back to the defaults (added-at descending, page 1, 10 per page)", () => {
     async function addFourteenGamesInOrder(userId: string) {
       for (let i = 1; i <= 14; i++) {
         await addGame(userId, i, `Game ${String(i).padStart(2, "0")}`, "playing");
       }
     }
-    const newestFirstPage1 = ["14", "13", "12", "11", "10", "09", "08", "07", "06", "05", "04", "03"].map(
+    const newestFirstPage1 = ["14", "13", "12", "11", "10", "09", "08", "07", "06", "05"].map(
       (n) => `Game ${n}`
     );
 
@@ -361,9 +361,9 @@ describe("list", () => {
       ["a page of abc", { page: "abc" }],
       ["a page of -3", { page: "-3" }],
       ["a page size of 7", { limit: "7" }],
-      ["the old page size of 10", { limit: "10" }],
-      ["the old page size of 50", { limit: "50" }],
-      ["the old page size of 100", { limit: "100" }],
+      ["the old page size of 12", { limit: "12" }],
+      ["the old page size of 48", { limit: "48" }],
+      ["the old page size of 96", { limit: "96" }],
     ])("for %s", async (_label, query) => {
       const userId = newUserId();
       await addFourteenGamesInOrder(userId);
@@ -401,9 +401,9 @@ describe("list", () => {
   });
 
   it.each([
-    [12, 12, 5],
-    [48, 48, 2],
-    [96, 60, 1],
+    [10, 10, 6],
+    [50, 50, 2],
+    [100, 60, 1],
   ])("honours a page size of %i", async (limit, shown, pages) => {
     const userId = newUserId();
     for (let i = 1; i <= 60; i++) {

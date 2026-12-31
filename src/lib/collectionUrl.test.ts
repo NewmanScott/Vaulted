@@ -10,14 +10,14 @@ const DEFAULTS: CollectionQuery = {
   platform: null,
   genre: null,
   page: 1,
-  limit: 12,
+  limit: 10,
 };
 const { limit: _limit, ...IN_URL } = DEFAULTS;
 
 describe("the Collection view's URL", () => {
   it("is empty for the default view, whatever the page size", () => {
     expect(queryToUrl(DEFAULTS)).toBe("");
-    expect(queryToUrl({ ...DEFAULTS, limit: 96 })).toBe("");
+    expect(queryToUrl({ ...DEFAULTS, limit: 100 })).toBe("");
     expect(queryFromUrl("")).toEqual(IN_URL);
   });
 
@@ -37,7 +37,7 @@ describe("the Collection view's URL", () => {
       genre: 9,
       page: 3,
     };
-    expect(queryFromUrl(queryToUrl({ ...view, limit: 12 }))).toEqual(view);
+    expect(queryFromUrl(queryToUrl({ ...view, limit: 10 }))).toEqual(view);
   });
 
   it.each(["two words", " padded ", "a&b=c", "#1", "100%", "%20", "1+1", "Pokémon", "ゼルダ", "?"])(

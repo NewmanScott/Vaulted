@@ -50,11 +50,11 @@ test.describe("Exporting the Collection", () => {
   });
 
   test("both files hold every Game, past the largest page and whatever filter is active", async ({ page }) => {
-    await seedGames(page, 97);
+    await seedGames(page, 101);
     await page.reload();
     await page.getByLabel("Filter by status").getByRole("button", { name: "Backlog" }).click();
-    await expect(page.getByRole("heading", { name: "Game 97", level: 3 })).toBeHidden();
-    const titles = Array.from({ length: 97 }, (_, i) => `Game ${String(i + 1).padStart(2, "0")}`);
+    await expect(page.getByRole("heading", { name: "Game 101", level: 3 })).toBeHidden();
+    const titles = Array.from({ length: 101 }, (_, i) => `Game ${String(i + 1).padStart(2, "0")}`);
 
     const csv = await exportAs(page, username, "CSV");
     expect(csv.text.trim().split("\r\n").slice(1).map((row) => row.split(",")[1])).toEqual(titles);

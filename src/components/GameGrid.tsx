@@ -23,9 +23,9 @@ interface GameGridProps {
   onAddClick: () => void;
 }
 
-// Two, three, four and six columns: every page size fills complete rows of each.
+// Every page size fills complete rows of the five columns on a wide screen.
 const layoutClass: Record<ViewMode, string> = {
-  grid: "grid grid-cols-2 gap-x-4 gap-y-7 pb-12 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-6",
+  grid: "grid grid-cols-2 gap-x-4 gap-y-7 pb-12 sm:grid-cols-3 sm:gap-x-5 lg:grid-cols-4 xl:grid-cols-5",
   list: "divide-y divide-line pb-12",
 };
 

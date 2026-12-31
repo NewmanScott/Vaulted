@@ -175,6 +175,19 @@ export async function seedGames(page: Page, count: number) {
   }
 }
 
+/** The WCAG contrast ratio of two `rgb()` colors. */
+export function contrast(a: string, b: string): number {
+  const luminance = (color: string) => {
+    const [red, green, blue] = color.match(/[\d.]+/g)!.map((n) => {
+      const c = Number(n) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  };
+  const [dark, light] = [luminance(a), luminance(b)].sort((x, y) => x - y);
+  return (light + 0.05) / (dark + 0.05);
+}
+
 /** Waits for a change to a Game to reach the server and be answered. */
 export function waitForPatch(page: Page) {
   return page.waitForResponse((res) => /\/api\/games\/[^/]+$/.test(res.url()) && res.request().method() === "PATCH");

@@ -59,9 +59,9 @@ describe("collectionViewReducer", () => {
   });
 
   it("changing the page size goes back to page 1", () => {
-    const state = collectionViewReducer(onPage(2), { type: "pageSizeChanged", limit: 48 });
+    const state = collectionViewReducer(onPage(2), { type: "pageSizeChanged", limit: 50 });
 
-    expect(state.limit).toBe(48);
+    expect(state.limit).toBe(50);
     expect(state.page).toBe(1);
   });
 
@@ -79,7 +79,7 @@ describe("collectionViewReducer", () => {
     let state = collectionViewReducer(initialCollectionView, { type: "searched", search: "mario" });
     state = collectionViewReducer(state, { type: "sortedBy", sort: "title", order: "asc" });
     state = collectionViewReducer(state, { type: "filteredByStatus", status: "dropped" });
-    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 96 });
+    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 100 });
     state = collectionViewReducer(state, { type: "filteredByPlatform", platform: SWITCH });
     state = collectionViewReducer(state, { type: "filteredByGenre", genre: PUZZLE });
     state = collectionViewReducer(state, { type: "choicesLoaded", choices: { platforms: [SWITCH], genres: [PUZZLE] } });
@@ -96,7 +96,7 @@ describe("collectionViewReducer", () => {
       genre: null,
       choices: { platforms: [], genres: [] },
       page: 1,
-      limit: 96,
+      limit: 100,
       games: [],
       total: 0,
       loading: false,
@@ -108,13 +108,13 @@ describe("collectionViewReducer", () => {
 
   it("an ended session drops the Games but keeps the query", () => {
     let state = collectionViewReducer(initialCollectionView, { type: "searched", search: "mario" });
-    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 48 });
+    state = collectionViewReducer(state, { type: "pageSizeChanged", limit: 50 });
     state = collectionViewReducer(state, { type: "wentToPage", page: 2 });
     state = collectionViewReducer(state, { type: "loaded", games: [game("Mario")], total: 60 });
 
     state = collectionViewReducer(state, { type: "sessionEnded" });
 
-    expect(state).toMatchObject({ search: "mario", limit: 48, page: 2, games: [], total: 0, loading: false });
+    expect(state).toMatchObject({ search: "mario", limit: 50, page: 2, games: [], total: 0, loading: false });
   });
 
   it("each change of the query is a new history entry, and choosing what is already chosen is not", () => {
@@ -149,11 +149,11 @@ describe("collectionViewReducer", () => {
   it("going Back restores that query, and typing after it is a new history entry", () => {
     const typed = collectionViewReducer(initialCollectionView, { type: "searched", search: "z" });
     const restored = collectionViewReducer(
-      { ...typed, limit: 48, choices: { platforms: [SWITCH], genres: [PUZZLE] } },
+      { ...typed, limit: 50, choices: { platforms: [SWITCH], genres: [PUZZLE] } },
       { type: "restored", query: { ...DEFAULT_URL_QUERY, status: "backlog", platform: 130, page: 2 } }
     );
 
-    expect(restored).toMatchObject({ search: "", status: "backlog", platform: SWITCH, page: 2, limit: 48 });
+    expect(restored).toMatchObject({ search: "", status: "backlog", platform: SWITCH, page: 2, limit: 50 });
     expect(restored.historyEntry).toBe(typed.historyEntry);
     expect(collectionViewReducer(restored, { type: "searched", search: "z" }).historyEntry).not.toBe(restored.historyEntry);
   });

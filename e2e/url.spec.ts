@@ -49,36 +49,36 @@ test.describe("The Collection view in the URL", () => {
   });
 
   test("refreshing restores the view, and the first load asks for exactly it", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await expectQuery(page, "");
     await search(page).fill("game");
     await statusTab(page, "Playing").click();
     await sort(page).selectOption({ label: "A–Z" });
     await pageButton(page, 2).click();
-    await expect(titles(page)).toHaveText(["Game 13"]);
+    await expect(titles(page)).toHaveText(["Game 11"]);
     await expectQuery(page, "?search=game&status=playing&sort=title-asc&page=2");
 
     const requests = listRequests(page);
     await page.reload();
-    await expect(titles(page)).toHaveText(["Game 13"]);
+    await expect(titles(page)).toHaveText(["Game 11"]);
     await expect(search(page)).toHaveValue("game");
     await expect(statusTab(page, "Playing")).toHaveAttribute("aria-pressed", "true");
     await expect(sort(page)).toHaveValue("title-asc");
     await expect(pageButton(page, 2)).toHaveAttribute("aria-current", "page");
     expect(requests.map((query) => Object.fromEntries(query))).toEqual([
-      { search: "game", status: "playing", sort: "title", order: "asc", page: "2", limit: "12" },
+      { search: "game", status: "playing", sort: "title", order: "asc", page: "2", limit: "10" },
     ]);
   });
 
   test("Back and Forward move through the changes, with one entry for a typed word", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await page.reload();
     const before = await historyLength(page);
 
     await pageButton(page, 2).click();
     await expect(titles(page)).toHaveText(["Game 01"]);
     await search(page).pressSequentially("game 1", { delay: 30 });
-    await expect(titles(page)).toHaveText(["Game 13", "Game 12", "Game 11", "Game 10"]);
+    await expect(titles(page)).toHaveText(["Game 11", "Game 10"]);
     await statusTab(page, "Backlog").click();
     await expectQuery(page, "?search=game+1&status=backlog");
     expect(await historyLength(page)).toBe(before + 3);
@@ -98,12 +98,12 @@ test.describe("The Collection view in the URL", () => {
     await page.goForward();
     await page.goForward();
     await expect(search(page)).toHaveValue("game 1");
-    await expect(titles(page)).toHaveText(["Game 13", "Game 12", "Game 11", "Game 10"]);
+    await expect(titles(page)).toHaveText(["Game 11", "Game 10"]);
     expect(await historyLength(page)).toBe(before + 3);
   });
 
   test("a late answer for the view just left doesn't change the page Back returned to", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await page.goto("/?page=2");
     await expect(titles(page)).toHaveText(["Game 01"]);
 
@@ -178,7 +178,7 @@ test.describe("The Collection view in the URL", () => {
   });
 
   test("bad values fall back one by one, and a page past the end shows the last one", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await page.goto("/?status=finished&sort=title-desc&search=game&page=2");
     await expect(titles(page)).toHaveText(["Game 01"]);
     await expectQuery(page, "?search=game&page=2");
@@ -186,28 +186,28 @@ test.describe("The Collection view in the URL", () => {
     for (const past of ["99", String(Number.MAX_SAFE_INTEGER)]) {
       await page.goto(`/?sort=title-asc&page=${past}`);
       const before = await historyLength(page);
-      await expect(titles(page)).toHaveText(["Game 13"]);
+      await expect(titles(page)).toHaveText(["Game 11"]);
       await expectQuery(page, "?sort=title-asc&page=2");
       expect(await historyLength(page)).toBe(before);
     }
   });
 
   test("removing the last page's only Game shows the page before it", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await page.goto("/?page=2");
     await page.getByRole("button", { name: "Remove Game 01" }).click();
     await page.getByRole("dialog").getByRole("button", { name: "Remove", exact: true }).click();
 
-    await expect(titles(page)).toHaveCount(12);
+    await expect(titles(page)).toHaveCount(10);
     await expectQuery(page, "");
 
     // The server still counts the Game, so page 2 is offered until the Undo window closes.
     await Promise.all([listAnswer(page, "page=2"), pageButton(page, 2).click()]);
     await expectQuery(page, "");
-    await expect(titles(page)).toHaveCount(12);
+    await expect(titles(page)).toHaveCount(10);
     // Still so once the Undo window closes and the Game is deleted.
-    await expect(page.getByText("Showing 1–12 of 12 games")).toBeVisible({ timeout: 15_000 });
-    await expect(titles(page)).toHaveCount(12);
+    await expect(page.getByText("Showing 1–10 of 10 games")).toBeVisible({ timeout: 15_000 });
+    await expect(titles(page)).toHaveCount(10);
   });
 
   test("logging out clears the view, and Back while logged out shows no Games", async ({ page }) => {
@@ -228,11 +228,11 @@ test.describe("The Collection view in the URL", () => {
   });
 
   test("a URL opened while logged out, or kept by an expired session, shows after login", async ({ page }) => {
-    await seedGames(page, 13);
+    await seedGames(page, 11);
     await page.evaluate(() => localStorage.clear());
     await page.goto("/?sort=title-asc&page=2");
     await loginAccount(page, username);
-    await expect(titles(page)).toHaveText(["Game 13"]);
+    await expect(titles(page)).toHaveText(["Game 11"]);
     await expectQuery(page, "?sort=title-asc&page=2");
 
     await page.evaluate(() => localStorage.setItem("vaulted_token", "expired-token"));

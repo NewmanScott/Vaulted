@@ -1,12 +1,12 @@
 import { devices, expect, test, type Locator, type Page } from "@playwright/test";
-import { registerAccount, seedGames, uniqueUsername } from "./helpers";
+import { contrast, registerAccount, seedGames, uniqueUsername, waitForPatch } from "./helpers";
 
 const LONG = `The Extraordinarily Long Adventure of a Game Whose Title Never Seems to End ${"x".repeat(60)}`;
 const NOTES = "Stopped at the second boss";
 const DESKTOP = { width: 1440, height: 900 };
 const PHONE = { width: 375, height: 740 };
 
-async function addGame(page: Page, igdbId: number, title: string, { coverUrl = null as string | null, ...changes } = {}) {
+async function addGame(page: Page, igdbId: number, title: string, { coverUrl = null, ...changes }: { coverUrl?: string | null; rating?: number | null } = {}) {
   const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
   const headers = { Authorization: `Bearer ${token}` };
   const added = await page.request.post("/api/games", {
@@ -46,10 +46,10 @@ test.beforeEach(async ({ page }) => {
   await registerAccount(page, uniqueUsername("grid"));
 });
 
-test("page sizes fill complete rows at every column count", async ({ page }) => {
-  await seedGames(page, 13);
+test("the grid has two, three, four or five covers per row, and the default page fills rows of five", async ({ page }) => {
+  await seedGames(page, 11);
   await page.reload();
-  await expect(page.getByText("Showing 1–12 of 13 games")).toBeVisible();
+  await expect(page.getByText("Showing 1–10 of 11 games")).toBeVisible();
 
   const cardsPerRow = () =>
     page.locator("[data-game-id]").evaluateAll((cards) => {
@@ -61,13 +61,15 @@ test("page sizes fill complete rows at every column count", async ({ page }) => 
       return [...rows.values()];
     });
 
-  for (const [width, columns] of [[375, 2], [700, 3], [1100, 4], [1440, 6]]) {
+  for (const [width, rows] of [
+    [375, [2, 2, 2, 2, 2]],
+    [700, [3, 3, 3, 1]],
+    [1100, [4, 4, 2]],
+    [1280, [5, 5]],
+    [1440, [5, 5]],
+  ] as const) {
     await page.setViewportSize({ width, height: 900 });
-    await expect
-      .poll(cardsPerRow, { message: `cards per row at ${width}px` })
-      .toEqual(Array(12 / columns).fill(columns));
-    // The larger page sizes fill rows too.
-    expect([48 % columns, 96 % columns]).toEqual([0, 0]);
+    await expect.poll(cardsPerRow, { message: `cards per row at ${width}px` }).toEqual(rows);
   }
 });
 
@@ -82,7 +84,7 @@ for (const [name, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as const
       expect(height).toBeCloseTo((bare.width * 4) / 3, 0);
     }
     if (viewport === DESKTOP) {
-      expect(bare.width).toBeGreaterThan(180);
+      expect(bare.width).toBeGreaterThan(220);
       expect(covered.x + covered.width + 20).toBeCloseTo(bare.x, 0);
     }
     await expect(card(page, "Bare")).toContainText("No cover");
@@ -110,6 +112,42 @@ for (const [name, viewport] of [["desktop", DESKTOP], ["phone", PHONE]] as const
     await expect(card(page, "Bare")).toContainText("2017·Backlog");
     await expect(card(page, "Bare").getByRole("button", { name: /^Rating:/ })).toHaveText("7");
     expect(await page.locator("main").evaluate((main) => main.scrollWidth - main.clientWidth)).toBe(0);
+  });
+}
+
+for (const layout of ["grid", "list"]) {
+  test(`a Rating shows on its own color in the ${layout}, and a quick change recolors it at once`, async ({ page }) => {
+    await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
+    await addGame(page, 1, "Worst", { rating: 0 });
+    await addGame(page, 2, "Middling", { rating: 5 });
+    await addGame(page, 3, "Best", { rating: 10 });
+    await addGame(page, 4, "Unrated", { rating: null });
+    await page.reload();
+
+    const trigger = (title: string) => card(page, title).getByRole("button", { name: /^Rating:/ });
+    const number = (title: string, rating: number) => trigger(title).getByText(String(rating), { exact: true });
+    for (const [title, rating, color] of [
+      ["Worst", 0, "rgb(127, 29, 29)"],
+      ["Middling", 5, "rgb(74, 56, 37)"],
+      ["Best", 10, "rgb(20, 83, 45)"],
+    ] as const) {
+      await expect(number(title, rating)).toHaveCSS("background-color", color);
+      const text = await number(title, rating).evaluate((el) => getComputedStyle(el).color);
+      expect(contrast(text, color)).toBeGreaterThanOrEqual(4.5);
+    }
+    await expect(trigger("Unrated")).toHaveText("Not rated");
+
+    // Held, so the new color can't have come from the server.
+    let save = () => {};
+    const held = new Promise<void>((resolve) => (save = resolve));
+    await page.route("**/api/games/*", async (route) => {
+      if (route.request().method() === "PATCH") await held;
+      await route.fallback();
+    });
+    await trigger("Worst").click();
+    await page.getByRole("radio", { name: "Rating 10 of 10" }).click();
+    await expect(number("Worst", 10)).toHaveCSS("background-color", "rgb(20, 83, 45)");
+    await Promise.all([waitForPatch(page), save()]);
   });
 }
 
@@ -178,7 +216,7 @@ test("the page controls stay clear of their summary", async ({ page }) => {
   await seedGames(page, 49);
   await page.setViewportSize({ width: 640, height: 900 });
   await page.reload();
-  const summary = await box(page.getByText("Showing 1–12 of 49 games"));
+  const summary = await box(page.getByText("Showing 1–10 of 49 games"));
   const controls = await box(page.getByRole("button", { name: "Previous page" }));
   expect(summary.x + summary.width).toBeLessThanOrEqual(controls.x);
 });
