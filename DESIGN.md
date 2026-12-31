@@ -239,7 +239,7 @@ Dialogs also dim the page behind them with 70% black.
 
 ## Shapes
 
-Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
+Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them and average Ratings in Your taste 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
 Borders are 1px: Line for controls and panels, Edge for fields and the columns by Rating. Covers have none. The selected tab has a 2px Accent underline.
 
@@ -297,7 +297,7 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 - **Header link:** looks like the quiet buttons beside it, but is a link, so it can open in a new tab.
 - **Top of the page:** Back to Collection as on a Title page, then a 20px heading.
 - **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line below.
-- **Your taste:** a 16px heading, then a table for Platforms and one for Genres, each with a dropdown for its order. A row has the name, a bar in Control with the number of Games, and the average Rating on its color from the Rating scale, with 4px corners. The longest bar is the row with the most Games. The first 5 show, with a secondary button for the rest, and Not set is always last. Notes on how to read them are in Muted below.
+- **Your taste:** a 16px heading, then a table for Platforms and one for Genres, each with a dropdown for its order when it has more than one. By highest average, those with fewer than 3 rated Games come last. A row has the name, a bar in Control with the number of Games, and the average Rating on its color from the Rating scale, with 4px corners. The longest bar is the row with the most Games. The first 5 show, with a secondary button for the rest, and Not set is always last. Notes on how to read them are in Muted below.
 - **Your year:** a 16px heading with the year dropdown on the right, two tiles, the months and the Top Rated. When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
 - **Your Backlog:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below, from a line of 14px Control text with an arrow, at least 44px tall. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both Your year and Your Backlog, a Muted line counts the Complete Games with no Finished date.
 - **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).

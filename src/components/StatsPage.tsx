@@ -83,13 +83,13 @@ const BREAKDOWN_ORDERS = [
 
 const hasFewRatings = (row: BreakdownRow) => row.ratedCount < MIN_RATINGS_TO_LEAD;
 
-/** Highest average first, then those with few Ratings, then Not set. Ties and those with few keep their order. */
+/** Highest average first, then those with few Ratings in the same way, then Not set. Ties keep their order. */
 function byHighestAverage(rows: BreakdownRow[]): BreakdownRow[] {
   return [...rows].sort(
     (a, b) =>
       Number(a.id === null) - Number(b.id === null) ||
       Number(hasFewRatings(a)) - Number(hasFewRatings(b)) ||
-      (hasFewRatings(a) ? 0 : b.averageRating! - a.averageRating!)
+      (b.averageRating ?? -1) - (a.averageRating ?? -1)
   );
 }
 

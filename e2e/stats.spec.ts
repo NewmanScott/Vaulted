@@ -154,10 +154,10 @@ test.describe("Stats", () => {
     await expect(breakdown(page, "Genre").getByText("0.0 / 10", { exact: true })).toHaveCSS("background-color", "rgb(127, 29, 29)");
 
     await orderBy("Genre").selectOption("Highest average Rating");
-    await expectRows(page, "Genre", [puzzle, adventure, sport, racing, arcade, notSet]);
+    await expectRows(page, "Genre", [puzzle, adventure, sport, indie, racing, notSet]);
     await expect(breakdown(page, "Genre")).toHaveAccessibleDescription(/fewer than 3 rated Games come last/);
     await main(page).getByRole("button", { name: "Show all 6 Genres" }).click();
-    await expectRows(page, "Genre", [puzzle, adventure, sport, racing, arcade, indie, notSet]);
+    await expectRows(page, "Genre", [puzzle, adventure, sport, indie, racing, arcade, notSet]);
 
     const onPc = ["PC", "5", "9.0 / 10"];
     const onSwitch = ["Nintendo Switch", "3", "8.7 / 10"];
