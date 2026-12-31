@@ -314,6 +314,33 @@ test("focus goes to the cover once a dialog left open by Back closes", async ({ 
   await expect(cover(page, TITLE)).toBeFocused();
 });
 
+for (const closes of ["during", "before"]) {
+  test(`focus goes to the cover when the dialog closes ${closes} a load of the Collection`, async ({ page }) => {
+    await addGameWithStatus(page, TITLE, "playing");
+    await cover(page, TITLE).click();
+    await expect(heading(page)).toBeVisible();
+    // The view isn't known after a refresh, so going back to it loads it, held here until it is let go.
+    await page.reload();
+    await editButton(page).click();
+    await expect(page.getByRole("dialog", { name: TITLE })).toBeVisible();
+    let answer = () => {};
+    const held = new Promise<void>((resolve) => (answer = resolve));
+    await page.route("**/api/games?*status=playing*", async (route) => {
+      await held;
+      await route.continue();
+    });
+
+    await page.goBack();
+    const loading = page.getByText("Loading your games…");
+    if (closes === "during") await expect(loading).toBeAttached();
+    await page.keyboard.press("Escape");
+    await expect(page.getByRole("dialog")).toHaveCount(0);
+    await expect(loading).toBeAttached();
+    answer();
+    await expect(cover(page, TITLE)).toBeFocused();
+  });
+}
+
 test("shows what all players made of a title, following the player's own changes", async ({ page }) => {
   // A title of this test's own: the other tests add the fixtures' titles at the same time.
   const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
