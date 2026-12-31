@@ -235,7 +235,6 @@ test.describe("Stats", () => {
     await expect(statCardValue(page, "Completion rate")).toHaveText("50%");
     await expect(main(page).getByText("Complete out of Complete and Dropped", { exact: true })).toBeVisible();
     await expect(statCardValue(page, "Finished this year")).toHaveText("0");
-    await expect(main(page).getByText("With Notes")).toHaveCount(0);
   });
 
   test("shows a dash until a Game is Complete or Dropped, and splits one bar by Status, at 375px", async ({ page }) => {

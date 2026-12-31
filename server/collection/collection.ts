@@ -305,7 +305,7 @@ function monthFormat(timeZone: unknown): Intl.DateTimeFormat {
 }
 
 /** Games added and finished in each of the last 12 months, and finished this year, as the player's time zone has them. */
-async function countsByMonth(
+async function countsByDate(
   userId: string,
   timeZone: unknown,
   now: Date
@@ -609,7 +609,7 @@ export function collectionFor(userId: string) {
           $filter: { input: "$availablePlatforms", cond: { $eq: ["$$this.id", "$platformId"] } },
         }),
         breakdownBy(match.userId, "$genres"),
-        countsByMonth(userId, timeZone, now),
+        countsByDate(userId, timeZone, now),
       ]);
 
       const byRating = Array<number>(RATING_MAX + 1).fill(0);

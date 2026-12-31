@@ -92,8 +92,10 @@ function StatusSplit({ byStatus }: { byStatus: Record<GameStatus, number> }) {
       <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs">
         {STATUS_OPTIONS.map(({ value, label }) => (
           <div key={value} className="flex items-center gap-2">
-            <StatusDot status={value} />
-            <dt className="text-muted">{label}</dt>
+            <dt className="flex items-center gap-2 text-muted">
+              <StatusDot status={value} />
+              {label}
+            </dt>
             <dd className="font-semibold text-ink">{byStatus[value]}</dd>
           </div>
         ))}

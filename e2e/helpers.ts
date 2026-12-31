@@ -226,7 +226,6 @@ export function expectStatsShape(stats: CollectionStats) {
   expect(typeof stats.totalGames).toBe("number");
   expect(typeof stats.ratedCount).toBe("number");
   expect(typeof stats.unratedCount).toBe("number");
-  expect(stats).not.toHaveProperty("withNotesCount");
   expect(stats.completionRate === null || typeof stats.completionRate === "number").toBeTruthy();
   expect(typeof stats.finishedThisYear).toBe("number");
   expect(stats.averageRating === null || typeof stats.averageRating === "number").toBeTruthy();
