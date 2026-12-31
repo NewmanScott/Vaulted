@@ -1,18 +1,14 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ChevronLeft } from "lucide-react";
-import { NOT_RATED_LABEL } from "../lib/format";
-import { STATUS_COLORS, STATUS_OPTIONS, statusLabel } from "../lib/gameStatus";
-import { isRated } from "../lib/rating";
 import { followInApp, leftCollectionUrl, returnToCollection } from "../lib/titleUrl";
 import type { useTitlePage } from "../lib/useTitlePage";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Game, GameStatus, TitleDetails, TitleTotals } from "../types";
 import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
-import { Cover, RatingNumber } from "./GameCard";
+import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
-import { CountRow, formatAverage, StatTile } from "./StatsModal";
-import { StatusDot } from "./StatusMenu";
+import { formatAverage, StatTile, StatusBars } from "./StatsModal";
 import { StatusSelector } from "./StatusSelector";
 
 interface TitlePageProps {
@@ -77,11 +73,7 @@ function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotal
   if (playerCount === 0) return <p className="text-sm text-muted">No player has this title yet.</p>;
   return (
     <div className="max-w-md space-y-4">
-      <dl className="space-y-3">
-        {STATUS_OPTIONS.map(({ value, label }) => (
-          <CountRow key={value} label={label} count={byStatus[value]} max={playerCount} barClassName={STATUS_COLORS[value]} />
-        ))}
-      </dl>
+      <StatusBars byStatus={byStatus} total={playerCount} />
       <dl className="grid grid-cols-2 gap-3">
         <StatTile label="Average Rating">
           {averageRating === null ? (
@@ -96,10 +88,11 @@ function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotal
   );
 }
 
-/** The page of one Catalog title, with the player's own Status and Rating when it is in their Collection, and every player's totals. */
+/** The page of one Catalog title. It says the same to every player; only what they can do differs: edit their Game, or add one. */
 export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd }: TitlePageProps) {
   const { title, owned, totals } = page;
   const game = owned?.game ?? null;
+  const canEdit = game !== null && !isRemoved;
   const loading = isLoggedIn && (!title || !owned);
   const details = loading ? null : (title?.details ?? (game && detailsFrom(game)));
   const name = details?.title;
@@ -172,8 +165,18 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
         )
       ) : (
         <article className="flex flex-col gap-6 pb-12 sm:flex-row sm:gap-8 lg:gap-10">
-          <div className="aspect-[3/4] w-44 shrink-0 self-start overflow-hidden rounded-lg bg-surface sm:w-60 lg:w-72">
+          <div className="relative aspect-[3/4] w-44 shrink-0 self-start overflow-hidden rounded-lg bg-surface sm:w-60 lg:w-72">
             <Cover coverUrl={details.coverUrl} width={288} height={384} large />
+            {canEdit && (
+              <button
+                ref={editRef}
+                type="button"
+                onClick={() => onEdit(game)}
+                className={cn(secondaryButtonClass, "absolute left-2 top-2")}
+              >
+                Edit
+              </button>
+            )}
           </div>
 
           <div className="min-w-0 flex-1 space-y-6">
@@ -182,43 +185,20 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
               {details.releaseYear && <p className="mt-1 text-xs text-muted">{details.releaseYear}</p>}
             </div>
 
-            <section aria-label="Your Collection" className="border-y border-line py-4">
-              {owned?.error ? (
-                <div className="space-y-4">
-                  <FormError>{owned.error}</FormError>
-                  {retryButton}
-                </div>
-              ) : game && isRemoved ? (
-                <p className="text-sm text-muted">Removed from your Collection.</p>
-              ) : game ? (
-                <div className="flex flex-wrap items-center gap-x-8 gap-y-4">
-                  <dl className="flex gap-8 text-xs text-ink">
-                    <div>
-                      <dt className={fieldLabelClass}>Status</dt>
-                      <dd className="flex items-center gap-1.5">
-                        <StatusDot status={game.status} />
-                        {statusLabel(game.status)}
-                      </dd>
-                    </div>
-                    <div>
-                      <dt className={fieldLabelClass}>Rating</dt>
-                      <dd className="flex">
-                        {isRated(game.rating) ? (
-                          <RatingNumber rating={game.rating} />
-                        ) : (
-                          <span className="text-muted">{NOT_RATED_LABEL}</span>
-                        )}
-                      </dd>
-                    </div>
-                  </dl>
-                  <button ref={editRef} type="button" onClick={() => onEdit(game)} className={secondaryButtonClass}>
-                    Edit
-                  </button>
-                </div>
-              ) : (
-                <AddTitle details={details} onAdd={addAndFocus} />
-              )}
-            </section>
+            {!canEdit && (
+              <section aria-label="Your Collection" className="border-y border-line py-4">
+                {owned?.error ? (
+                  <div className="space-y-4">
+                    <FormError>{owned.error}</FormError>
+                    {retryButton}
+                  </div>
+                ) : game ? (
+                  <p className="text-sm text-muted">Removed from your Collection.</p>
+                ) : (
+                  <AddTitle details={details} onAdd={addAndFocus} />
+                )}
+              </section>
+            )}
 
             {facts.length > 0 && (
               <dl className="space-y-4">
@@ -233,14 +213,15 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onEdit, onAdd 
 
             {totals && (
               <section aria-labelledby="all-players" className="border-t border-line pt-4">
-                <h3 id="all-players" className={fieldLabelClass}>
+                <h3 id="all-players" className="mb-3 text-xs font-medium text-muted">
                   All players
                 </h3>
-                {totals.counts ? (
-                  <Totals {...totals.counts} />
+                {totals.numbers ? (
+                  <Totals {...totals.numbers} />
                 ) : (
-                  <div className="space-y-4">
-                    <FormError>{totals.error}</FormError>
+                  <div className="space-y-4 text-sm text-muted">
+                    {/* Not a FormError, which would scroll the page down to it as the page opens. */}
+                    <p role="alert">{totals.error}</p>
                     {retryButton}
                   </div>
                 )}

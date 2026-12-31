@@ -17,7 +17,7 @@ The external source of game titles, cover art, release years, Publishers, Genres
 _Avoid_: IGDB (when meaning the role, not the provider), database
 
 **Title page**:
-The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Publisher, available platforms and Genres, with the user's own Status and Rating when it is a Game of theirs, or a way to add it when it isn't.
+The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Publisher, available platforms, Genres and Title totals. It says the same to every user, with a way to edit their Game of it, or to add one.
 _Avoid_: Game page (a title may not be a Game yet), details, profile
 
 **Status**:

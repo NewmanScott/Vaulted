@@ -12,8 +12,9 @@ const messageOf = (err: unknown) => (err instanceof VaultedClientError ? err.mes
 export function useTitlePage(igdbId: number | null, collectionGames: readonly Game[]) {
   const [title, setTitle] = useState<{ details: TitleDetails | null; unknown: boolean; error: string | null } | null>(null);
   const [owned, setOwned] = useState<{ game: Game | null; error: string | null } | null>(null);
-  const [totals, setTotals] = useState<{ counts: TitleTotals | null; error: string | null } | null>(null);
+  const [totals, setTotals] = useState<{ numbers: TitleTotals | null; error: string | null } | null>(null);
   const [attempt, setAttempt] = useState(0);
+  const [changes, setChanges] = useState(0);
   // An Add or a removal can be answered long after the render it began in.
   const latestId = useRef(igdbId);
   latestId.current = igdbId;
@@ -47,14 +48,23 @@ export function useTitlePage(igdbId: number | null, collectionGames: readonly Ga
       // What an earlier load found is still the best answer.
       (err) => !stale && setOwned((known) => (known && !known.error ? known : { game: null, error: messageOf(err) }))
     );
-    vaulted.games.titleTotals(igdbId).then(
-      (counts) => !stale && setTotals({ counts, error: null }),
-      (err) => !stale && setTotals((known) => (known?.counts ? known : { counts: null, error: messageOf(err) }))
-    );
     return () => {
       stale = true;
     };
   }, [igdbId, attempt, collectionGames]);
+
+  // Also on each saved change, since the Collection may fail to load after it.
+  useEffect(() => {
+    if (igdbId === null) return;
+    let stale = false;
+    vaulted.games.titleTotals(igdbId).then(
+      (numbers) => !stale && setTotals({ numbers, error: null }),
+      (err) => !stale && setTotals({ numbers: null, error: messageOf(err) })
+    );
+    return () => {
+      stale = true;
+    };
+  }, [igdbId, attempt, collectionGames, changes]);
 
   return {
     title,
@@ -63,7 +73,9 @@ export function useTitlePage(igdbId: number | null, collectionGames: readonly Ga
     retry: () => setAttempt((n) => n + 1),
     /** Shows the player's Game as just saved, or null once it is deleted, if this is its title's page. */
     gameChanged: (changedId: number, game: Game | null) => {
-      if (changedId === latestId.current) setOwned({ game, error: null });
+      if (changedId !== latestId.current) return;
+      setOwned({ game, error: null });
+      setChanges((n) => n + 1);
     },
   };
 }
