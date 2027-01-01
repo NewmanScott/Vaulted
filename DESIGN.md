@@ -279,7 +279,7 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Back to Collection:** a quiet link above the cover.
 - **For a Game:** no action, and none of the player's own Status or Rating, since the page says the same to everyone. Edit is on the Game's card.
 - **Add:** for any other title, between two hairlines, the four Statuses as choices and a primary Add to Collection button.
-- **Release date:** 12px Muted text under the name, written in full, such as May 19, 2015. When the Catalog knows less it is May 2015, Q2 2015 or 2015, and it is the year when the Catalog can't be reached.
+- **Release date:** 13px Muted text under the name, written in full, such as May 19, 2015. When the Catalog knows less it is May 2015, Q2 2015 or 2015, and it is the year when the Catalog can't be reached.
 - **Summary:** 14px Ink text under the release date, at most 512px wide. A long one is cut to three lines, so the Statuses under it still fit on a phone screen, with a quiet Show more button under it that turns into Show less. A title without one leaves no gap.
 - **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
 - **All players:** under a hairline, a bar for each Status and two tiles like those in Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.

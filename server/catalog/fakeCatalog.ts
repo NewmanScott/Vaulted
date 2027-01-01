@@ -8,7 +8,7 @@ import {
   type TitleDetails,
 } from "./catalog.ts";
 
-/** A title nobody has rated and with no exact release date, company or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+/** A title nobody has rated and with no exact release date, developer, publisher or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
 export type FakeTitle = CatalogResult & Partial<SimilarTitle & TitleDetails>;
 
 const ADVENTURE = { id: 31, name: "Adventure" };

@@ -64,7 +64,7 @@ describe("fake Catalog ratings", () => {
 });
 
 describe("default fake Catalog fixtures", () => {
-  it("give a title's companies and release date with its details only, and null for an unknown id", async () => {
+  it("give a title's release date, developers and publishers with its details only, and null for an unknown id", async () => {
     const catalog = createFakeCatalog();
 
     expect(await catalog.details(1001)).toMatchObject({
