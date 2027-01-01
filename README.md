@@ -11,7 +11,7 @@ A personal game tracker: keep your own record of the games you're playing, have 
 ## Features
 
 - **Collection**: search the Catalog (currently [IGDB](https://www.igdb.com/)) for a game and add it, then keep its Status (Playing, Complete, Backlog or Dropped), Rating from 0 to 10, Platform, Started and Finished dates, and Notes. Change Status and Rating straight from the grid.
-- **Title pages**: open any cover, or a search result, for a page with its summary, Publisher, available platforms and Genres, and how many players have it at each Status with their average Rating. Each has its own URL to share or come back to.
+- **Title pages**: open any cover, or a search result, for a page with its Summary, Publisher, available platforms and Genres, and how many players have it at each Status with their average Rating. Each has its own URL to share or come back to.
 - **Find your place**: filter by Status, Platform and Genre, search, sort, and switch between grid and list. Search, filters, sort and page live in the URL, so refresh, Back and Forward work; the browser remembers the layout and page size.
 - **Stats and Year in review**: one page with your Completion rate, counts by Status, counts and average Ratings by Platform and Genre, the decades your Games come from, how your Ratings are spread, what you finished each year, month by month and how long it took, whether you finish Games as fast as you add them, and which have waited longest in your Backlog.
 - **Suggestions and Recommendations**: pick something to start from your Backlog, or get three new titles that fit your taste, each with the reason it was picked.

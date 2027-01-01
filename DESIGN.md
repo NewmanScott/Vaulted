@@ -220,7 +220,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
-- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name, release year and summary, the Add choices when the title isn't in the Collection, then Publisher, available platforms and Genres, then the totals for all players.
+- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name, release year and Summary, the Add choices when the title isn't in the Collection, then Publisher, available platforms and Genres, then the totals for all players.
 - **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them is the bar split by Status, then Your Ratings and Your taste, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platforms beside the Genres, with the columns by decade below the Platforms. Your year follows, under a hairline, with its months beside its Top Rated from 1024px, and Your Backlog is last, at the full width; on smaller screens everything is in one column, except the Games waiting longest, three to a row from 640px.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
@@ -256,7 +256,7 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 - **Primary:** Accent fill, Accent Ink text. Hover is Accent at 90%. One per dialog; on the page, Add Game, the way out of an empty page (Stats included), and Add to Collection on a Title page.
 - **Secondary:** Surface fill, Line border, Control text. Hover fills with Line and turns the text Ink.
 - **Destructive:** Danger fill, Canvas text. Only in the dialog or prompt that confirms the loss.
-- **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, and for Close. Remove in the list is quiet with Danger text.
+- **Quiet:** no fill or border, 12px side padding. For actions in a bar, row, banner or toast, for Close, and for Show more under a cut text. Remove in the list is quiet with Danger text.
 - **Disabled:** 50% opacity and a not-allowed cursor. Page arrows dim to 30%. A button that must keep focus while it works uses `aria-disabled`, which looks the same.
 
 ### Choices and Tabs

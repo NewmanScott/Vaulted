@@ -44,6 +44,8 @@ test("shows what the Catalog has of a title, and leaves out the rest", async ({ 
 
   await page.goto("/titles/1002");
   await expect(heading(page, "Backlog Game")).toBeVisible();
+  // Only the release year is under the name: no summary, and nothing in its place.
+  await expect(heading(page, "Backlog Game").locator("xpath=following-sibling::*")).toHaveText(["2020"]);
   for (const label of ["Publisher", "Available platforms", "Genres"]) await expect(fact(page, label)).toHaveCount(0);
 });
 
