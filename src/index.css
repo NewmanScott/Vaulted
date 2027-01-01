@@ -29,7 +29,7 @@
   --color-backlog: #8b93a3;
   --color-dropped: #e0655f;
 
-  /* The only text sizes: secondary, body, dialog titles, wordmark and headline figures. */
+  /* The only text sizes: secondary, body, dialog titles, wordmark and headline figures, a title's name, and the main figure on a page. */
   --text-*: initial;
   --text-xs: 13px;
   --text-xs--line-height: 1.45;
@@ -39,6 +39,10 @@
   --text-base--line-height: 1.4;
   --text-xl: 20px;
   --text-xl--line-height: 1.4;
+  --text-2xl: 28px;
+  --text-2xl--line-height: 1.25;
+  --text-5xl: 44px;
+  --text-5xl--line-height: 1.1;
 
   /* lg for controls and covers, xl for dialogs and menus. */
   --radius-lg: 8px;

@@ -1,4 +1,4 @@
-import { test, expect, type Page } from "@playwright/test";
+import { test, expect, type Locator, type Page } from "@playwright/test";
 import {
   addGameWithStatus,
   finishAddingGames,
@@ -99,26 +99,147 @@ test("shows a title's summary, cutting a long one until asked for the rest", asy
 const shots = (page: Page) => page.getByRole("region", { name: "Screenshots" });
 const viewer = (page: Page) => page.getByRole("dialog");
 
-test("shows a title's screenshots between its facts and the totals, at a size that suits the screen", async ({ page }) => {
+const allPlayers = (page: Page) => page.getByRole("region", { name: "All players" });
+const box = async (locator: Locator) => (await locator.boundingBox())!;
+const overflow = (page: Page) => main(page).evaluate((el) => el.scrollWidth - el.clientWidth);
+/** Each box starts below the end of the one before. */
+const expectStacked = async (...parts: Locator[]) => {
+  const boxes = await Promise.all(parts.map(box));
+  for (let i = 1; i < boxes.length; i++) expect(boxes[i].y).toBeGreaterThanOrEqual(boxes[i - 1].y + boxes[i - 1].height);
+};
+
+for (const width of [1024, 1280]) {
+  test(`from ${width}px what it is, what it looks like and the decision are side by side`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.route("**/api/igdb/titles/1001/similar", (route) =>
+      route.fulfill({ json: [{ igdbId: 1002, title: "Backlog Game", coverUrl: null }] })
+    );
+    await page.goto("/titles/1001");
+    await expect(similar(page)).toBeVisible();
+    await expect(allPlayers(page)).toContainText(/Rating|No player/);
+
+    await expectStacked(fact(page, "Developers"), fact(page, "Publisher"), fact(page, "Genres"), fact(page, "Available platforms"));
+    await expectStacked(heading(page), underName(page), shots(page), similar(page));
+    await expectStacked(own(page), allPlayers(page));
+    const [left, middle, right] = [await box(fact(page, "Genres")), await box(shots(page)), await box(own(page))];
+    expect(left.x + left.width).toBeLessThan(middle.x);
+    expect(middle.x + middle.width).toBeLessThan(right.x);
+    const top = (await box(heading(page))).y;
+    expect(Math.abs((await box(own(page))).y - top)).toBeLessThan(8);
+    expect(await overflow(page)).toBe(0);
+
+    // Tab goes down each column in turn.
+    await main(page).getByRole("button", { name: "Show more" }).focus();
+    for (let i = 1; i <= 6; i++) {
+      await page.keyboard.press("Tab");
+      await expect(shots(page).getByRole("button", { name: `Screenshot ${i} of 6` })).toBeFocused();
+    }
+    await page.keyboard.press("Tab");
+    await expect(similar(page).getByRole("link")).toBeFocused();
+    await page.keyboard.press("Tab");
+    await expect(own(page).getByRole("button", { name: "Playing" })).toBeFocused();
+  });
+}
+
+test("the loading shape has the columns of the page it stands for", async ({ page }) => {
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/igdb/titles/1001", async (route) => {
+    await held;
+    await route.continue();
+  });
+  const columns = (parent: string) =>
+    main(page).locator(`${parent} > div`).evaluateAll((els) => els.map((el) => el.getBoundingClientRect()).filter(({ width }) => width > 0).map(({ x, y, width }) => ({ x, y, width })));
+  await page.goto("/titles/1001");
+  await expect(page.getByText("Loading title…")).toBeAttached();
+  const shape: Record<number, unknown> = {};
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    shape[width] = await columns("[aria-hidden].animate-pulse");
+  }
+  answer();
+  await expect(heading(page)).toBeVisible();
+  for (const width of [375, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await expect.poll(() => columns("article")).toEqual(shape[width]);
+  }
+});
+
+test("for a title in the Collection, All players is at the top of the right column", async ({ page }) => {
+  await addGameWithStatus(page, TITLE, "backlog");
+  await page.goto("/titles/1001");
+  await expect(allPlayers(page)).toContainText("Backlog");
+  await expect(own(page)).toHaveCount(0);
+  const [name, shot, totals] = [await box(heading(page)), await box(shots(page)), await box(allPlayers(page))];
+  expect(totals.x).toBeGreaterThan(shot.x + shot.width);
+  expect(Math.abs(totals.y - name.y)).toBeLessThan(8);
+});
+
+test("the Status chosen stays when the screen is turned", async ({ page }) => {
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await page.goto("/titles/1001");
+  const dropped = own(page).getByRole("button", { name: "Dropped" });
+  await dropped.click();
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expectStacked(underName(page), own(page), shots(page));
+  await expect(dropped).toHaveAttribute("aria-pressed", "true");
+});
+
+test("an Add under way when the screen is turned goes on, and still says when it fails", async ({ page }) => {
+  await page.setViewportSize({ width: 768, height: 1024 });
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/games", async (route) => {
+    await held;
+    await route.fulfill({ status: 500, json: { error: "The shelf fell over." } });
+  });
+  await page.goto("/titles/1001");
+  await addButton(page).click();
+  const adding = own(page).getByRole("button", { name: "Adding…" });
+  await expect(adding).toBeVisible();
+  await page.setViewportSize({ width: 1024, height: 768 });
+  await expect(adding).toBeVisible();
+  answer();
+  const alert = own(page).getByRole("alert");
+  await expect(alert).toHaveText("The shelf fell over.");
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await expect(alert).toBeVisible();
+});
+
+test("shows one large screenshot with the others in a strip below it, at every width", async ({ page }) => {
   const shot = shots(page).getByRole("button");
-  for (const [width, perRow] of [[375, 2], [700, 2], [1280, 3]]) {
+  for (const width of [375, 640, 1023, 1024, 1280]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/titles/1001");
     await expect(shot).toHaveCount(6);
-    const boxes = await shot.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
-    expect(boxes.filter(({ y }) => y === boxes[0].y)).toHaveLength(perRow);
-    for (const box of boxes) expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
-    expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    const genres = (await fact(page, "Genres").boundingBox())!;
-    const totals = (await page.getByRole("region", { name: "All players" }).boundingBox())!;
-    expect(boxes[0].y).toBeGreaterThan(genres.y + genres.height);
-    expect(boxes[5].bottom).toBeLessThan(totals.y);
+    const [first, ...strip] = await shot.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    for (const { width, height } of [first, ...strip]) expect(width / height).toBeCloseTo(16 / 9, 1);
+    for (const { y, width } of strip) {
+      expect(y).toBe(strip[0].y);
+      expect(y).toBeGreaterThan(first.bottom);
+      expect(width).toBeLessThan(first.width / 4);
+    }
+    expect(strip[4].right).toBeCloseTo(first.right, 0);
+    expect(await overflow(page)).toBe(0);
   }
   for (let i = 0; i < 6; i++) await expect(shot.nth(i)).toHaveAccessibleName(`Screenshot ${i + 1} of 6`);
+});
 
+test("with one screenshot there is no strip, and with none what follows moves up", async ({ page }) => {
+  await page.goto("/titles/1012");
+  await expect(similar(page)).toBeVisible();
+  await expect(shots(page).getByRole("button")).toHaveCount(1);
+  const only = await box(shots(page).getByRole("button"));
+  expect((await box(shots(page))).height).toBeCloseTo(only.height, 0);
+
+  await page.route("**/api/igdb/titles/1002/similar", (route) =>
+    route.fulfill({ json: [{ igdbId: 1012, title: "Stats Refresh Game", coverUrl: null }] })
+  );
   await page.goto("/titles/1002");
-  await expect(page.getByRole("region", { name: "All players" })).toBeVisible();
+  await expect(similar(page)).toBeVisible();
   await expect(shots(page)).toHaveCount(0);
+  const year = await box(underName(page, "Backlog Game"));
+  expect((await box(similar(page))).y - (year.y + year.height)).toBeLessThan(48);
 });
 
 test("a screenshot opens larger, with the others a key or a button away", async ({ page }) => {
@@ -191,15 +312,15 @@ test("screenshots hold their space while loading, wait until near the screen, an
     await route.fulfill({ json: { ...title, developers, screenshots: ["/shots/1.svg", "/shots/2.svg"] } });
   });
 
+  await page.setViewportSize({ width: 700, height: 740 });
   await page.goto("/titles/1001");
-  const all = page.getByRole("region", { name: "All players" });
-  await expect(all).toContainText("Average Rating");
+  await expect(allPlayers(page)).toContainText(/Rating|No player/);
   await expect(shots(page).getByRole("button")).toHaveCount(2);
   expect(asked).toEqual([]);
 
   await shots(page).scrollIntoViewIfNeeded();
   await expect.poll(() => asked.length).toBe(2);
-  const top = () => all.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const top = () => allPlayers(page).evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
   const before = await top();
   answer();
   await expect(shots(page).locator("img")).toHaveCount(1);
@@ -226,18 +347,16 @@ test("shows similar titles last, the same ones whatever is in the Collection, wi
 
   await page.goto("/");
   await addGameWithStatus(page, "Backlog Game", "complete");
-  for (const [width, perRow] of [[375, 3], [700, 3], [1024, 6], [1280, 6]]) {
+  for (const [width, perRow] of [[375, 3], [700, 3], [1024, 3], [1280, 6]]) {
     await page.setViewportSize({ width, height: 740 });
     await page.goto("/titles/1012");
     await expect(links).toHaveCount(6);
     expect(await similar(page).innerText()).toBe(before);
     const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
     expect(boxes.filter(({ y }) => y === boxes[0].y)).toHaveLength(perRow);
-    expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
-    const totals = page.getByRole("region", { name: "All players" });
-    await expect(totals).toContainText("Average Rating");
-    const last = (await totals.boundingBox())!;
-    expect((await similar(page).boundingBox())!.y).toBeGreaterThanOrEqual(last.y + last.height);
+    expect(await overflow(page)).toBe(0);
+    await expect(allPlayers(page)).toContainText(/Rating|No player/);
+    await expectStacked(width < 1024 ? allPlayers(page) : shots(page), similar(page));
   }
 });
 
@@ -545,7 +664,7 @@ test("fits a 375px screen, with Add right under the cover, title and summary", a
   await page.goto("/titles/1001");
   await expect(main(page).getByRole("button", { name: "Show more" })).toBeVisible();
   await expect(own(page).getByRole("button", { name: "Dropped", exact: true })).toBeInViewport({ ratio: 1 });
-  expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await overflow(page)).toBe(0);
   const top = async (locator: ReturnType<typeof own>) => (await locator.boundingBox())!.y;
   expect(await top(heading(page))).toBeLessThan(await top(own(page)));
   expect(await top(own(page))).toBeLessThan(await top(fact(page, "Developers")));
@@ -643,13 +762,12 @@ test("shows what all players made of a title, following the player's own changes
   const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
   const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], developers: [], publishers: [], summary: null, screenshots: [] };
   await page.route(`**/api/igdb/titles/${igdbId}`, (route) => route.fulfill({ json: details }));
-  const all = page.getByRole("region", { name: "All players" });
   const total = (label: string) =>
-    all.getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
+    allPlayers(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
 
   await page.goto(`/titles/${igdbId}`);
-  await expect(all).toContainText("No player has this title yet.");
-  await expect(all.getByRole("term")).toHaveCount(0);
+  await expect(allPlayers(page)).toContainText("No player has this title yet.");
+  await expect(allPlayers(page).getByRole("term")).toHaveCount(0);
 
   for (const rating of [9, 8]) {
     const account = await page.request.post("/api/auth/register", {
@@ -665,8 +783,7 @@ test("shows what all players made of a title, following the player's own changes
   await expect(total("Playing")).toHaveText("1");
   await expect(total("Complete")).toHaveText("2");
   await expect(total("Backlog")).toHaveText("0");
-  await expect(total("Ratings")).toHaveText("2");
-  await expect(total("Average Rating")).toHaveText("Not enough Ratings yet");
+  await expect(allPlayers(page)).toContainText("Not enough Ratings for an average yet: 2 so far.");
 
   await page.getByRole("link", { name: "Back to Collection" }).click();
   const edit = page.getByRole("button", { name: "Edit Shared Game" });
@@ -675,8 +792,7 @@ test("shows what all players made of a title, following the player's own changes
   await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
   await expect(page.getByRole("dialog")).toHaveCount(0);
   await cover(page, "Shared Game").click();
-  await expect(total("Ratings")).toHaveText("3");
-  await expect(total("Average Rating")).toHaveText("7.3 / 10");
+  await expect(allPlayers(page)).toContainText("Average Rating 7.3 out of 10, from 3 Ratings");
 
   // Saved from a dialog left open by Forward, and the Collection can't be loaded again after it.
   await page.goBack();
@@ -684,14 +800,13 @@ test("shows what all players made of a title, following the player's own changes
   await page.route("**/api/games?*", (route) => route.fulfill({ status: 500, json: { error: "The shelf fell over." } }));
   await edit.click();
   await page.goForward();
-  await expect(total("Ratings")).toHaveText("3");
+  await expect(allPlayers(page)).toContainText("from 3 Ratings");
   await page.getByRole("dialog").getByRole("radio", { name: "Not rated" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Save changes" }).click();
-  await expect(total("Ratings")).toHaveText("2");
-  await expect(total("Average Rating")).toHaveText("Not enough Ratings yet");
+  await expect(allPlayers(page)).toContainText("Not enough Ratings for an average yet: 2 so far.");
 
   await page.setViewportSize({ width: 375, height: 740 });
-  expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  expect(await overflow(page)).toBe(0);
 });
 
 test("says when the totals can't be loaded, and gets them on another try", async ({ page }) => {
@@ -700,12 +815,11 @@ test("says when the totals can't be loaded, and gets them on another try", async
     down ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()
   );
   await page.goto("/titles/1001");
-  const all = page.getByRole("region", { name: "All players" });
-  await expect(all.getByRole("alert")).toHaveText("The shelf fell over.");
+  await expect(allPlayers(page).getByRole("alert")).toHaveText("The shelf fell over.");
   await expect(addButton(page)).toBeVisible();
 
   down = false;
-  await all.getByRole("button", { name: "Try again" }).click();
-  await expect(all).toBeVisible();
-  await expect(all.getByRole("alert")).toHaveCount(0);
+  await allPlayers(page).getByRole("button", { name: "Try again" }).click();
+  await expect(allPlayers(page)).toBeVisible();
+  await expect(allPlayers(page).getByRole("alert")).toHaveCount(0);
 });

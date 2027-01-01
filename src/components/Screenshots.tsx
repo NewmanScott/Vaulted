@@ -1,17 +1,19 @@
 import { useState, type KeyboardEvent, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { getScreenshotUrl } from "../lib/coverUrl";
+import { getScreenshotUrl, type ScreenshotSize } from "../lib/coverUrl";
+import { cn } from "../lib/utils";
 import { secondaryButtonClass } from "./controlStyles";
 import { Modal, ModalBody, ModalFooter, ModalHeader } from "./Modal";
 import { NoCover } from "./NoCover";
 
 /** Fills the box it is in, with `fallback` in its place if it can't be loaded. */
-function Screenshot({ url, alt, large, fallback }: { url: string; alt: string; large?: boolean; fallback: ReactNode }) {
+function Screenshot({ url, alt, size, fallback }: { url: string; alt: string; size: ScreenshotSize; fallback: ReactNode }) {
   const [failed, setFailed] = useState(false);
+  const large = size === "large";
   if (failed) return fallback;
   return (
     <img
-      src={getScreenshotUrl(url, large)}
+      src={getScreenshotUrl(url, size)}
       alt={alt}
       loading={large ? "eager" : "lazy"}
       decoding="async"
@@ -22,7 +24,7 @@ function Screenshot({ url, alt, large, fallback }: { url: string; alt: string; l
   );
 }
 
-/** A title's screenshots, each opening larger in a dialog that leads to the others. */
+/** A title's first screenshot with the others in a strip below it, each opening larger in a dialog that leads to the others. */
 export function Screenshots({ urls }: { urls: string[] }) {
   const [open, setOpen] = useState<number | null>(null);
   const name = (index: number) => `Screenshot ${index + 1} of ${urls.length}`;
@@ -38,11 +40,8 @@ export function Screenshots({ urls }: { urls: string[] }) {
   };
 
   return (
-    <section aria-labelledby="screenshots" className="border-t border-line pt-4" onKeyDown={handleKeyDown}>
-      <h3 id="screenshots" className="mb-3 text-xs font-medium text-muted">
-        Screenshots
-      </h3>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-3">
+    <section aria-label="Screenshots" onKeyDown={handleKeyDown}>
+      <div className="grid grid-cols-5 gap-2">
         {urls.map((url, index) => (
           <button
             key={url}
@@ -53,9 +52,12 @@ export function Screenshots({ urls }: { urls: string[] }) {
               e.currentTarget.focus();
               setOpen(index);
             }}
-            className="aspect-video overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110"
+            className={cn("hit-44 aspect-video rounded-lg transition-[filter] hover:brightness-110", index === 0 && "col-span-full")}
           >
-            <Screenshot url={url} alt="" fallback={<NoCover iconClassName="size-6" />} />
+            {/* Clipped in here, since the button's hit area reaches past a small picture. */}
+            <span className="block h-full overflow-hidden rounded-lg bg-surface">
+              <Screenshot url={url} alt="" size={index === 0 ? "medium" : "small"} fallback={<NoCover iconClassName="size-6" />} />
+            </span>
           </button>
         ))}
       </div>
@@ -72,7 +74,7 @@ export function Screenshots({ urls }: { urls: string[] }) {
                 key={urls[open]}
                 url={urls[open]}
                 alt={name(open)}
-                large
+                size="large"
                 fallback={
                   <p role="alert" className="flex h-full items-center justify-center p-4 text-sm text-muted">
                     This screenshot couldn't be loaded.
