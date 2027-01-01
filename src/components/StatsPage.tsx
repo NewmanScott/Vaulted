@@ -32,20 +32,24 @@ function formatAverage(value: number | null | undefined): string {
   return `${value.toFixed(1)} / 10`;
 }
 
-interface StatTileProps {
+/** One part of the page, under a hairline. Its column on the board sets the side padding. */
+const sectionClass = "space-y-4 border-t border-line py-6";
+const sectionHeadingClass = "text-base font-semibold text-ink";
+
+interface FigureProps {
   label: string;
   /** Goes under the figure: how to read it, or the Game it is about. */
   note?: ReactNode;
   children: ReactNode;
 }
 
-/** One headline figure. Goes in a <dl>. */
-export function StatTile({ label, note, children }: StatTileProps) {
+/** One figure with its label. Goes in a <dl>. */
+function Figure({ label, note, children }: FigureProps) {
   return (
-    <div className="min-w-0 rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
+    <div className="min-w-0">
       <dt className={statLabelClass}>{label}</dt>
-      <dd className="mt-1 text-xl font-semibold text-ink">{children}</dd>
-      {note && <dd className="mt-1 text-xs text-muted">{note}</dd>}
+      <dd className="text-xl font-semibold text-ink">{children}</dd>
+      {note && <dd className="text-xs text-muted">{note}</dd>}
     </div>
   );
 }
@@ -141,11 +145,11 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
   ].filter(Boolean);
 
   return (
-    <div className="min-w-0">
-      <div className="mb-2 flex min-h-11 items-center justify-between gap-4">
-        <h4 id={`${id}-name`} className="text-xs font-medium text-muted">
-          By {name}
-        </h4>
+    <section aria-labelledby={`${id}-name`} className={sectionClass}>
+      <div className="mb-2 flex items-center justify-between gap-4">
+        <h3 id={`${id}-name`} className={sectionHeadingClass}>
+          {name}s
+        </h3>
         {named.length > 1 && (
           <NavSelect
             ariaLabel={`Order ${name}s by`}
@@ -190,16 +194,16 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
         </tbody>
       </table>
       {notes.length > 0 && (
-        <p id={`${id}-notes`} className="mt-2 text-xs text-muted">
+        <p id={`${id}-notes`} className="text-xs text-muted">
           {notes.join(" ")}
         </p>
       )}
       {named.length > TOP_ROWS && (
-        <button type="button" onClick={() => setShowAll(!showAll)} className={cn(secondaryButtonClass, "mt-3 w-full")}>
+        <button type="button" onClick={() => setShowAll(!showAll)} className={cn(secondaryButtonClass, "w-full")}>
           {showAll ? `Show fewer ${name}s` : `Show all ${named.length} ${name}s`}
         </button>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -221,14 +225,14 @@ const MONTHS = [
 /** The name of a month written YYYY-MM. */
 const monthName = (month: string) => MONTHS[Number(month.slice(5)) - 1];
 
-/** A month under a graph: one letter on a phone, three from 640px. */
+/** A month under a graph: three letters from 640px, and one where it is narrow, on a phone and on the board. */
 function MonthTick({ month }: { month: string }) {
   return (
     <>
-      <span className="sm:hidden" aria-hidden>
+      <span className="sm:max-lg:hidden" aria-hidden>
         {month[0]}
       </span>
-      <span className="max-sm:hidden" aria-hidden>
+      <span className="max-sm:hidden lg:hidden" aria-hidden>
         {month.slice(0, 3)}
       </span>
     </>
@@ -268,7 +272,7 @@ function MonthColumns({ counts }: { counts: number[] }) {
   return (
     <dl className="grid grid-cols-12">
       {MONTHS.map((month, i) => (
-        <Column key={month} count={counts[i]} max={max} barClassName="bg-control">
+        <Column key={month} count={counts[i]} max={max} barClassName="bg-control lg:w-4">
           <span className="sr-only">{month}</span>
           <MonthTick month={month} />
         </Column>
@@ -281,14 +285,16 @@ function MonthColumns({ counts }: { counts: number[] }) {
 function ReleaseDecades({ stats: { byDecade, noReleaseYearCount } }: { stats: CollectionStats }) {
   const max = Math.max(...byDecade.map(({ count }) => count));
   return (
-    <div className="min-w-0">
-      <h4 className="mb-3 text-xs font-medium text-muted">By release decade</h4>
+    <section aria-labelledby="release-decades" className={sectionClass}>
+      <h3 id="release-decades" className={sectionHeadingClass}>
+        Release decades
+      </h3>
       {byDecade.length > 0 && (
         <dl className="grid" style={{ gridTemplateColumns: `repeat(${byDecade.length}, minmax(0, 4rem))` }}>
           {byDecade.map(({ decade, count }) => (
             <Column key={decade} count={count} max={max} barClassName="bg-control">
-              <span className="max-sm:sr-only">{decade}s</span>
-              <span className="sm:hidden" aria-hidden>
+              <span className="max-sm:sr-only lg:sr-only">{decade}s</span>
+              <span className="sm:max-lg:hidden" aria-hidden>
                 {String(decade).slice(2)}s
               </span>
             </Column>
@@ -296,13 +302,13 @@ function ReleaseDecades({ stats: { byDecade, noReleaseYearCount } }: { stats: Co
         </dl>
       )}
       {noReleaseYearCount > 0 && (
-        <p className={cn("text-xs text-muted", byDecade.length > 0 && "mt-4")}>
+        <p className="text-xs text-muted">
           {noReleaseYearCount === 1
             ? "1 Game has no release year, so it isn't counted."
             : `${noReleaseYearCount} Games have no release year, so they aren't counted.`}
         </p>
       )}
-    </div>
+    </section>
   );
 }
 
@@ -314,77 +320,73 @@ function YourRatings({ stats }: { stats: CollectionStats }) {
   const { byRating, ratedCount, unratedCount, averageRating, topRated, bottomRated } = stats;
   const max = Math.max(...byRating);
   return (
-    <section aria-labelledby="your-ratings" className="space-y-6 border-t border-line pt-8">
-      <h3 id="your-ratings" className="text-base font-semibold text-ink">
+    <section aria-labelledby="your-ratings" className={sectionClass}>
+      <h3 id="your-ratings" className={sectionHeadingClass}>
         Your Ratings
       </h3>
-      <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
-        <div className="min-w-0">
-          {ratedCount < MIN_RATINGS_FOR_COLUMNS ? (
-            <>
-              <p className="text-sm font-semibold text-ink">Not enough Ratings to show yet</p>
-              <p className="mt-1 text-sm text-muted">
-                Rate at least {MIN_RATINGS_FOR_COLUMNS} Games to see how your Ratings are spread. You've rated {ratedCount}{" "}
-                so far.
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="mb-3 text-xs text-muted">
-                {formatAverage(averageRating)} on average, from {ratedCount} rated Games
-              </p>
-              <dl className="grid grid-cols-11">
-                {byRating.map((count, rating) => (
-                  <Column
-                    key={rating}
-                    count={count}
-                    max={max}
-                    barClassName="ring-1 ring-inset ring-edge"
-                    barColor={getRatingColor(rating)}
-                  >
-                    <span className="sr-only">Rating </span>
-                    <span
-                      className="mx-0.5 block rounded-sm py-0.5 font-semibold text-ink"
-                      style={{ backgroundColor: getRatingColor(rating) }}
-                    >
-                      {rating}
-                    </span>
-                  </Column>
-                ))}
-              </dl>
-            </>
-          )}
-          {unratedCount > 0 && (
-            <p className="mt-4 text-xs text-muted">
-              {unratedCount === 1
-                ? "1 Game is not rated, so it isn't counted."
-                : `${unratedCount} Games are not rated, so they aren't counted.`}
+      <div>
+        {ratedCount < MIN_RATINGS_FOR_COLUMNS ? (
+          <>
+            <p className="text-sm font-semibold text-ink">Not enough Ratings to show yet</p>
+            <p className="mt-1 text-sm text-muted">
+              Rate at least {MIN_RATINGS_FOR_COLUMNS} Games to see how your Ratings are spread. You've rated {ratedCount}{" "}
+              so far.
             </p>
-          )}
-        </div>
-        {(topRated || bottomRated) && (
-          <dl className="min-w-0 self-start divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
-            {(
-              [
-                ["Top Rated", topRated],
-                ["Bottom Rated", bottomRated],
-              ] as const
-            ).map(([label, game]) =>
-              game ? (
-                <div key={label} className="flex items-center justify-between gap-4 px-4 py-3">
-                  <dt className={cn(statLabelClass, "shrink-0")}>{label}</dt>
-                  <dd className="flex min-w-0 items-baseline gap-3">
-                    <p className="truncate text-sm font-semibold text-ink" title={game.title}>
-                      {game.title}
-                    </p>
-                    <p className="shrink-0 text-xs text-muted">{formatRating(game.rating)}</p>
-                  </dd>
-                </div>
-              ) : null,
-            )}
-          </dl>
+          </>
+        ) : (
+          <>
+            <p className="mb-3 text-xs text-muted">
+              {formatAverage(averageRating)} on average, from {ratedCount} rated Games
+            </p>
+            <dl className="grid grid-cols-11">
+              {byRating.map((count, rating) => (
+                <Column
+                  key={rating}
+                  count={count}
+                  max={max}
+                  barClassName="ring-1 ring-inset ring-edge"
+                  barColor={getRatingColor(rating)}
+                >
+                  <span className="sr-only">Rating </span>
+                  <span
+                    className="mx-0.5 block rounded-sm py-0.5 font-semibold text-ink"
+                    style={{ backgroundColor: getRatingColor(rating) }}
+                  >
+                    {rating}
+                  </span>
+                </Column>
+              ))}
+            </dl>
+          </>
         )}
       </div>
+      {unratedCount > 0 && (
+        <p className="text-xs text-muted">
+          {unratedCount === 1
+            ? "1 Game is not rated, so it isn't counted."
+            : `${unratedCount} Games are not rated, so they aren't counted.`}
+        </p>
+      )}
+      {(topRated || bottomRated) && (
+        <dl className="divide-y divide-line">
+          {(
+            [
+              ["Top Rated", topRated],
+              ["Bottom Rated", bottomRated],
+            ] as const
+          ).map(([label, game]) =>
+            game ? (
+              <div key={label} className="flex items-baseline justify-between gap-4 py-2.5">
+                <dt className={cn(statLabelClass, "shrink-0")}>{label}</dt>
+                <dd className="flex min-w-0 items-baseline gap-3">
+                  <p className="min-w-0 text-right text-sm font-semibold text-ink wrap-anywhere">{game.title}</p>
+                  <p className="shrink-0 text-xs text-muted">{formatRating(game.rating)}</p>
+                </dd>
+              </div>
+            ) : null,
+          )}
+        </dl>
+      )}
     </section>
   );
 }
@@ -402,19 +404,19 @@ function UndatedNote({ count }: { count: number }) {
 }
 
 /** How long one Game took, with a link to its title's page. Goes in a <dl>. */
-function TimedGameTile({ label, game }: { label: string; game: TimedGame }) {
+function TimedGameFigure({ label, game }: { label: string; game: TimedGame }) {
   return (
-    <StatTile
+    <Figure
       label={label}
       note={
-        // 44px tall to tap, without making the tile that much taller.
-        <TitleLink igdbId={game.igdbId} title={game.title} className="-mb-3.5 -mt-2 block truncate leading-11 hover:underline">
+        // At least 44px tall to tap, without moving what is around it as much.
+        <TitleLink igdbId={game.igdbId} className="-mb-3 -mt-2 block py-3.25 wrap-anywhere hover:underline">
           {game.title}
         </TitleLink>
       }
     >
       {formatDuration(game.days, "day")}
-    </StatTile>
+    </Figure>
   );
 }
 
@@ -460,10 +462,10 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
       ref={sectionRef}
       tabIndex={-1}
       aria-labelledby="your-year"
-      className="space-y-6 border-t border-line pt-8 outline-none"
+      className={cn(sectionClass, "outline-none")}
     >
-      <div className="flex min-h-11 items-center justify-between gap-4">
-        <h3 id="your-year" className="text-base font-semibold text-ink">
+      <div className={cn("flex items-center justify-between gap-4", !review && !error && "min-h-11")}>
+        <h3 id="your-year" className={sectionHeadingClass}>
           Your year
         </h3>
         {!error && review && summary && (
@@ -488,42 +490,38 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
           </button>
         </div>
       ) : !review ? (
-        <div className="h-40 animate-pulse rounded-lg bg-surface" aria-hidden />
+        <div className="h-144 animate-pulse rounded-lg bg-surface" aria-hidden />
       ) : (
         <>
           {summary ? (
             <>
-              <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-                <StatTile label="Finished">{summary.total}</StatTile>
+              <dl className="grid grid-cols-2 gap-4 sm:grid-cols-4 lg:grid-cols-2">
+                <Figure label="Finished">{summary.total}</Figure>
                 {summary.averageDays !== null && (
-                  <StatTile label="Average time to finish">{formatDuration(summary.averageDays, "day")}</StatTile>
+                  <Figure label="Average time to finish">{formatDuration(summary.averageDays, "day")}</Figure>
                 )}
                 {summary.fastest && (
-                  <TimedGameTile label={summary.slowest ? "Fastest" : "Only Game timed"} game={summary.fastest} />
+                  <TimedGameFigure label={summary.slowest ? "Fastest" : "Only Game timed"} game={summary.fastest} />
                 )}
-                {summary.slowest && <TimedGameTile label="Slowest" game={summary.slowest} />}
+                {summary.slowest && <TimedGameFigure label="Slowest" game={summary.slowest} />}
               </dl>
-              <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
-                <div>
-                  <h4 className="mb-3 text-xs font-medium text-muted">Finished by month</h4>
-                  <MonthColumns counts={summary.byMonth} />
-                </div>
-                {summary.topRated.length > 0 && (
-                  <div className="min-w-0">
-                    <h4 className="mb-3 text-xs font-medium text-muted">Top Rated</h4>
-                    <ol className="divide-y divide-line rounded-lg ring-1 ring-inset ring-line">
-                      {summary.topRated.map(({ title, rating }, i) => (
-                        <li key={i} className="flex items-baseline justify-between gap-4 px-4 py-3">
-                          <span className="truncate text-sm font-semibold text-ink" title={title}>
-                            {title}
-                          </span>
-                          <span className="shrink-0 text-xs text-muted">{formatRating(rating)}</span>
-                        </li>
-                      ))}
-                    </ol>
-                  </div>
-                )}
+              <div>
+                <h4 className={cn(statLabelClass, "mb-3")}>Finished by month</h4>
+                <MonthColumns counts={summary.byMonth} />
               </div>
+              {summary.topRated.length > 0 && (
+                <div>
+                  <h4 className={statLabelClass}>Top Rated</h4>
+                  <ol className="divide-y divide-line">
+                    {summary.topRated.map(({ title, rating }, i) => (
+                      <li key={i} className="flex items-baseline justify-between gap-4 py-2.5">
+                        <span className="min-w-0 text-sm font-semibold text-ink wrap-anywhere">{title}</span>
+                        <span className="shrink-0 text-xs text-muted">{formatRating(rating)}</span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
             </>
           ) : (
             <div>
@@ -560,7 +558,7 @@ function MonthLines({ months }: { months: MonthCounts[] }) {
   const addedOnTop = last.added >= last.finished;
 
   return (
-    <div className="grid grid-cols-[auto_1fr_auto] gap-x-2 text-xs text-muted" aria-hidden>
+    <div className="grid grid-cols-[auto_1fr_auto] gap-x-2 text-xs text-muted lg:grid-cols-[auto_1fr]" aria-hidden>
       <div className="flex flex-col justify-between text-right">
         <span className="-mt-2.5">{max}</span>
         <span className="-mb-2.5">0</span>
@@ -584,11 +582,12 @@ function MonthLines({ months }: { months: MonthCounts[] }) {
           />
         ))}
       </svg>
-      <div className="relative w-20">
+      {/* On the board the plot needs the full width, so the names are in a row above it. */}
+      <div className="relative w-20 lg:col-span-full lg:row-start-1 lg:mb-4 lg:flex lg:w-auto lg:gap-4">
         {MONTH_LINES.map(({ key, label, className, dash }) => (
           <span
             key={key}
-            className="absolute flex -translate-y-1/2 items-center gap-1.5"
+            className="absolute flex -translate-y-1/2 items-center gap-1.5 lg:static lg:translate-y-0"
             style={{ top: center + ((key === "added") === addedOnTop ? -gap : gap) }}
           >
             <svg width="16" height="2">
@@ -612,15 +611,17 @@ function MonthLines({ months }: { months: MonthCounts[] }) {
 /** The Backlog Games added the longest ago, each a link to its title's page. */
 function WaitingLongest({ games }: { games: WaitingGame[] }) {
   return (
-    <div>
-      <h4 className="mb-3 text-xs font-medium text-muted">Waiting longest</h4>
+    <section aria-labelledby="waiting-longest" className={sectionClass}>
+      <h3 id="waiting-longest" className={sectionHeadingClass}>
+        Waiting longest
+      </h3>
       {games.length === 0 ? (
-        <>
+        <div>
           <p className="text-sm font-semibold text-ink">Your Backlog is empty</p>
           <p className="mt-1 text-sm text-muted">Add a Game you want to play and mark it Backlog.</p>
-        </>
+        </div>
       ) : (
-        <ol className="grid gap-4 sm:grid-cols-3">
+        <ol className="grid gap-4 sm:grid-cols-3 lg:grid-cols-1">
           {games.map(({ igdbId, title, coverUrl, addedAt }) => (
             <li key={igdbId} className="min-w-0">
               <TitleLink igdbId={igdbId} className="group flex items-center gap-4 rounded-lg">
@@ -640,7 +641,7 @@ function WaitingLongest({ games }: { games: WaitingGame[] }) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="line-clamp-2 break-words text-sm font-semibold text-ink group-hover:underline">{title}</p>
+                  <p className="text-sm font-semibold text-ink wrap-anywhere group-hover:underline">{title}</p>
                   <p className="mt-1 text-xs text-muted">{formatWait(addedAt)}</p>
                 </div>
               </TitleLink>
@@ -648,18 +649,18 @@ function WaitingLongest({ games }: { games: WaitingGame[] }) {
           ))}
         </ol>
       )}
-    </div>
+    </section>
   );
 }
 
-/** Whether the player finishes Games as fast as they add them, and which have waited longest. */
-function YourBacklog({ stats: { byMonth, undatedCount, waitingLongest } }: { stats: CollectionStats }) {
+/** Whether the player finishes Games as fast as they add them. */
+function AddedAndFinished({ stats: { byMonth, undatedCount } }: { stats: CollectionStats }) {
   const added = byMonth.reduce((sum, month) => sum + month.added, 0);
   const finished = byMonth.reduce((sum, month) => sum + month.finished, 0);
   return (
-    <section aria-labelledby="your-backlog" className="space-y-6 border-t border-line pt-8">
-      <h3 id="your-backlog" className="text-base font-semibold text-ink">
-        Your Backlog
+    <section aria-labelledby="added-and-finished" className={sectionClass}>
+      <h3 id="added-and-finished" className={sectionHeadingClass}>
+        Added and finished
       </h3>
       {added + finished === 0 ? (
         <div>
@@ -703,10 +704,46 @@ function YourBacklog({ stats: { byMonth, undatedCount, waitingLongest } }: { sta
         </>
       )}
       <UndatedNote count={undatedCount} />
-      <WaitingLongest games={waitingLongest} />
     </section>
   );
 }
+
+/** How big the Collection is, its split by Status, and the figures that sum it up. */
+function YourCollection({ stats }: { stats: CollectionStats }) {
+  return (
+    <section aria-labelledby="your-collection" className={cn(sectionClass, "space-y-6")}>
+      <div>
+        <h2 id="your-collection" className={statLabelClass}>
+          Your Collection
+        </h2>
+        <dl className="flex items-baseline gap-2 font-semibold text-ink">
+          <dt className="sr-only">Total Games</dt>
+          <dd className="text-5xl">{stats.totalGames}</dd>
+          <dd className="text-xl" aria-hidden>
+            {stats.totalGames === 1 ? "Game" : "Games"}
+          </dd>
+        </dl>
+      </div>
+      <div>
+        <StatusSplit byStatus={stats.byStatus} listClassName="lg:grid" />
+      </div>
+      <dl className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-1 lg:border-t lg:border-line lg:pt-6">
+        <Figure label="Average Rating">{formatAverage(stats.averageRating)}</Figure>
+        <Figure label="Completion rate" note="Complete out of Complete and Dropped">
+          {stats.completionRate === null ? "—" : `${stats.completionRate}%`}
+        </Figure>
+        <Figure label="Finished this year">{stats.finishedThisYear}</Figure>
+      </dl>
+    </section>
+  );
+}
+
+/** Three columns divided by hairlines from 1024px, and one below that, in the same order. */
+const boardClass =
+  "border-b border-line lg:grid lg:grid-cols-[240px_minmax(0,1fr)_260px] lg:divide-x lg:divide-line xl:grid-cols-[300px_minmax(0,1fr)_300px]";
+const leftColumnClass = "min-w-0 lg:*:pr-6";
+const middleColumnClass = "min-w-0 lg:*:px-6";
+const rightColumnClass = "min-w-0 lg:*:pl-6";
 
 /** The page that sums up the player's Collection. */
 export function StatsPage({ isLoggedIn, view, hiddenIds, onAddClick }: StatsPageProps) {
@@ -776,14 +813,20 @@ export function StatsPage({ isLoggedIn, view, hiddenIds, onAddClick }: StatsPage
           </button>
         </PageMessage>
       ) : !stats ? (
-        <div className="animate-pulse space-y-8" aria-hidden>
-          <div className="h-11 w-24 rounded-lg bg-surface" />
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            {Array.from({ length: 4 }, (_, i) => (
-              <div key={i} className="h-20 rounded-lg bg-surface" />
-            ))}
-          </div>
-          <div className="h-40 rounded-lg bg-surface" />
+        <div className={cn(boardClass, "animate-pulse")} aria-hidden>
+          {[
+            { className: leftColumnClass, heights: ["h-112", "h-52"] },
+            { className: middleColumnClass, heights: ["h-88", "h-88", "h-96"] },
+            { className: rightColumnClass, heights: ["h-80 sm:max-lg:h-32", "h-160", "h-80"] },
+          ].map(({ className, heights }) => (
+            <div key={className} className={className}>
+              {heights.map((height, i) => (
+                <div key={i} className={sectionClass}>
+                  <div className={cn("rounded-lg bg-surface", height)} />
+                </div>
+              ))}
+            </div>
+          ))}
         </div>
       ) : isEmpty ? (
         <PageMessage title="No Stats yet" hint="They sum up the Games in your Collection, so add one to start.">
@@ -793,39 +836,25 @@ export function StatsPage({ isLoggedIn, view, hiddenIds, onAddClick }: StatsPage
           </button>
         </PageMessage>
       ) : (
-        <article aria-labelledby="stats" className="space-y-8 pb-12">
-          <h2 id="stats" className="text-xl font-semibold text-ink">
-            Stats
-          </h2>
-          <dl className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-            <StatTile label="Total Games">{stats.totalGames}</StatTile>
-            <StatTile label="Average Rating">{formatAverage(stats.averageRating)}</StatTile>
-            <StatTile label="Completion rate" note="Complete out of Complete and Dropped">
-              {stats.completionRate === null ? "—" : `${stats.completionRate}%`}
-            </StatTile>
-            <StatTile label="Finished this year">{stats.finishedThisYear}</StatTile>
-          </dl>
-          <div>
-            <h3 className="mb-3 text-xs font-medium text-muted">By Status</h3>
-            <StatusSplit byStatus={stats.byStatus} />
+        <article aria-label="Stats" className={cn(boardClass, "mb-12")}>
+          <div className={leftColumnClass}>
+            <YourCollection stats={stats} />
+            <ReleaseDecades stats={stats} />
           </div>
-          <YourRatings stats={stats} />
-          <section aria-labelledby="your-taste" className="space-y-6 border-t border-line pt-8">
-            <h3 id="your-taste" className="text-base font-semibold text-ink">
-              Your taste
-            </h3>
-            <div className="grid gap-8 lg:grid-cols-2 lg:gap-x-10">
-              <Breakdown name="Platform" rows={stats.byPlatform} />
-              <Breakdown
-                name="Genre"
-                rows={stats.byGenre}
-                note="A Game with several Genres counts once in each, so these can add up to more than your total."
-              />
-              <ReleaseDecades stats={stats} />
-            </div>
-          </section>
-          <YourYear view={view} />
-          <YourBacklog stats={stats} />
+          <div className={middleColumnClass}>
+            <YourRatings stats={stats} />
+            <Breakdown name="Platform" rows={stats.byPlatform} />
+            <Breakdown
+              name="Genre"
+              rows={stats.byGenre}
+              note="A Game with several Genres counts once in each, so these can add up to more than your total."
+            />
+          </div>
+          <div className={rightColumnClass}>
+            <WaitingLongest games={stats.waitingLongest} />
+            <YourYear view={view} />
+            <AddedAndFinished stats={stats} />
+          </div>
         </article>
       )}
     </>

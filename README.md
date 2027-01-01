@@ -20,7 +20,7 @@ A personal game tracker: keep your own record of the games you're playing, have 
 
 | Edit a Game | Stats | On a phone |
 |---|---|---|
-| <img src="docs/screenshots/edit-game.jpg" width="340" alt="The Edit dialog for Elden Ring, with its cover beside the Rating scale, Status buttons, Started and Finished dates, Platform, Genres and Notes"> | <img src="docs/screenshots/stats.jpg" width="240" alt="The Stats page: four headline figures and a bar split by Status, then graphs of Ratings, Platforms, Genres and release decades, the Games finished in 2026 by month, and Games added and finished by month above the covers of the three Games waiting longest"> | <img src="docs/screenshots/phone.jpg" width="150" alt="The Collection on a phone: covers two to a row, with the search box and Status tabs above them"> |
+| <img src="docs/screenshots/edit-game.jpg" width="340" alt="The Edit dialog for Elden Ring, with its cover beside the Rating scale, Status buttons, Started and Finished dates, Platform, Genres and Notes"> | <img src="docs/screenshots/stats.jpg" width="240" alt="The Stats page in three columns: 34 Games and a bar split by Status above the Completion rate and release decades, then graphs of Ratings, Platforms and Genres, then the covers of the three Games waiting longest, the Games finished in 2026 by month, and Games added and finished by month"> | <img src="docs/screenshots/phone.jpg" width="150" alt="The Collection on a phone: covers two to a row, with the search box and Status tabs above them"> |
 
 ## Engineering
 

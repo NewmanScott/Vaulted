@@ -278,7 +278,7 @@
     "typographyMeta": {
       "main-figure": {
         "displayName": "Main Figure",
-        "purpose": "The one figure a page leads with, such as the average Rating on a Title page."
+        "purpose": "The one figure a page leads with, such as the average Rating on a Title page or the total Games in Stats."
       },
       "title-name": {
         "displayName": "Title Name",
@@ -286,7 +286,7 @@
       },
       "headline": {
         "displayName": "Headline",
-        "purpose": "The wordmark and the figures in stat tiles."
+        "purpose": "The wordmark, and the figures on the Stats page and in the tiles in Import."
       },
       "dialog-title": {
         "displayName": "Dialog Title",

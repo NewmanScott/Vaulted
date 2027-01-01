@@ -40,7 +40,7 @@ const path = (page: Page) => {
 };
 
 function breakdown(page: Page, name: "Platform" | "Genre") {
-  return main(page).getByRole("table", { name: `By ${name}` });
+  return main(page).getByRole("table", { name: `${name}s` });
 }
 
 /** Each row of a breakdown as [name, count, average]. */
@@ -213,9 +213,9 @@ test.describe("Stats", () => {
     await registerAccount(page, uniqueUsername("stats_decade"));
     await seed(page, [{}]);
     await openStats(page);
-    const taste = main(page).getByRole("region", { name: "Your taste" });
-    const decades = taste.getByRole("term");
-    await expect(taste).toContainText("1 Game has no release year, so it isn't counted.");
+    const section = main(page).getByRole("region", { name: "Release decades" });
+    const decades = section.getByRole("term");
+    await expect(section).toContainText("1 Game has no release year, so it isn't counted.");
     await expect(decades).toHaveCount(0);
 
     await seed(page, [{ releaseYear: 1958 }, { releaseYear: 1998 }, { releaseYear: 2020 }, { releaseYear: 2029 }, {}], 1);
@@ -224,7 +224,7 @@ test.describe("Stats", () => {
       ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"]
     );
     await expect(decades.locator("xpath=following-sibling::dd[1]")).toHaveText(["1", "0", "0", "0", "1", "0", "0", "2"]);
-    await expect(taste).toContainText("2 Games have no release year, so they aren't counted.");
+    await expect(section).toContainText("2 Games have no release year, so they aren't counted.");
     const clipped = await decades.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).length);
     expect(clipped).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
@@ -268,8 +268,8 @@ test.describe("Stats", () => {
     await openStats(page);
     await expect(statCardValue(page, "Completion rate")).toHaveText("—");
     const segments = main(page)
-      .getByRole("heading", { name: "By Status" })
-      .locator("xpath=following-sibling::div[1]/div");
+      .getByRole("region", { name: "Your Collection" })
+      .locator("div[aria-hidden] > div");
     await expect(segments).toHaveCount(1);
 
     await page.getByRole("link", { name: "Back to Collection" }).click();
@@ -373,10 +373,11 @@ test.describe("Stats", () => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
   });
 
-  test.describe("Your Backlog", () => {
+  test.describe("Added and finished, and Waiting longest", () => {
     // Ten hours behind UTC, so a month begins there at 10:00 UTC.
     test.use({ timezoneId: "Pacific/Honolulu" });
-    const section = (page: Page) => main(page).getByRole("region", { name: "Your Backlog" });
+    const section = (page: Page) => main(page).getByRole("region", { name: "Added and finished" });
+    const waitingLongest = (page: Page) => main(page).getByRole("region", { name: "Waiting longest" });
 
     async function importGames(page: Page, games: object[]) {
       const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
@@ -441,7 +442,7 @@ test.describe("Stats", () => {
       await expect(section(page)).toContainText("Nothing added or finished in the last 12 months");
       await expect(section(page).locator("svg")).toHaveCount(0);
       await expect(section(page).getByText("no Finished date")).toHaveCount(0);
-      await expect(section(page)).toContainText("Your Backlog is empty");
+      await expect(waitingLongest(page)).toContainText("Your Backlog is empty");
     });
 
     test("shows the three Games waiting longest, without one in its Undo window", async ({ page }) => {
@@ -456,7 +457,7 @@ test.describe("Stats", () => {
       );
       await importGames(page, addedAt.map((added) => ({ addedAt: added })));
       await page.reload();
-      const waiting = section(page).getByRole("listitem");
+      const waiting = waitingLongest(page).getByRole("listitem");
 
       await openStats(page);
       await expect(waiting).toHaveText(["Stats Complete Game1 year", "Backlog Game8 months", "Stats Playing Game5 months"]);
@@ -643,24 +644,65 @@ test.describe("Stats", () => {
     await expect(statCardValue(page, "Playing")).toHaveText("0");
   });
 
-  for (const width of [375, 1280]) {
-    test(`fits a ${width}px screen`, async ({ page }) => {
+  const board = [
+    ["Your Collection", "Release decades"],
+    ["Your Ratings", "Platforms", "Genres"],
+    ["Waiting longest", "Your year", "Added and finished"],
+  ];
+
+  for (const width of [375, 640, 1023, 1024, 1280]) {
+    test(`leads with the total, in ${width < 1024 ? "one column" : "three columns"} at ${width}px`, async ({ page }) => {
       await page.setViewportSize({ width, height: 740 });
       await page.goto("/");
       await registerAccount(page, uniqueUsername("stats_fit"));
-      await seed(page, [
-        { platforms: [{ id: 6, name: "PC (Microsoft Windows)" }], genres: [{ id: 25, name: "Hack and slash/Beat 'em up" }], rating: 9 },
+      const token = await page.evaluate(() => localStorage.getItem("vaulted_token"));
+      const games = [
+        { status: "complete", rating: 10, releaseYear: 1958, startedOn: "2025-01-01", finishedOn: "2025-12-31" },
+        { status: "complete", rating: 9, releaseYear: 2020, startedOn: "2025-03-01", finishedOn: "2025-03-02" },
+        { status: "complete", rating: 0 },
+        { rating: 7 },
+        { rating: 7 },
         {},
-      ]);
+      ].map((game, i) => ({
+        igdbId: 1001 + i,
+        status: "backlog",
+        platforms: [{ id: 6, name: "PC (Microsoft Windows)" }],
+        genres: [{ id: 25, name: "Hack and slash/Beat 'em up" }],
+        ...game,
+      }));
+      const imported = await page.request.post("/api/games/import", { headers: { Authorization: `Bearer ${token}` }, data: { games } });
+      expect(imported.ok(), await imported.text()).toBeTruthy();
       await openStats(page);
-      await expect(breakdown(page, "Genre")).toBeVisible();
-      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
-      expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+      await expect(main(page).getByRole("region", { name: "Your year" }).getByRole("term").first()).toBeVisible();
 
-      const platforms = (await breakdown(page, "Platform").boundingBox())!;
-      const genres = (await breakdown(page, "Genre").boundingBox())!;
-      if (width === 375) expect(genres.y).toBeGreaterThan(platforms.y + platforms.height);
-      else expect(genres.x).toBeGreaterThan(platforms.x + platforms.width);
+      await expect(statCardValue(page, "Total Games")).toHaveText("6");
+      await expect(statCardValue(page, "Total Games")).toHaveCSS("font-size", "44px");
+      await expect(main(page).getByRole("heading", { level: 2 })).toHaveText(["Your Collection"]);
+      await expect(main(page).getByRole("heading", { level: 3 })).toHaveText(board.flat().slice(1));
+
+      const columns = width < 1024 ? [board.flat()] : board;
+      const boxes = await Promise.all(
+        columns.map((names) =>
+          Promise.all(names.map(async (name) => (await main(page).getByRole("region", { name, exact: true }).boundingBox())!))
+        )
+      );
+      for (const [i, column] of boxes.entries()) {
+        expect(column[0].y).toBe(boxes[0][0].y);
+        if (i > 0) expect(column[0].x).toBeGreaterThanOrEqual(boxes[i - 1][0].x + boxes[i - 1][0].width);
+        for (const [j, box] of column.entries()) {
+          expect(box.x).toBe(column[0].x);
+          if (j > 0) expect(box.y).toBeGreaterThanOrEqual(column[j - 1].y + column[j - 1].height);
+        }
+      }
+
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+      const clipped = await main(page)
+        .locator("section *:not(.sr-only):not(svg *)")
+        .evaluateAll((all) => all.filter((el) => el.clientWidth > 1 && el.scrollWidth > el.clientWidth).map((el) => el.outerHTML.slice(0, 200)));
+      expect(clipped).toEqual([]);
+      for (const link of await main(page).locator("section").getByRole("link").all()) {
+        expect((await link.boundingBox())!.height).toBeGreaterThanOrEqual(44);
+      }
     });
   }
 });
