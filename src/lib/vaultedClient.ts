@@ -21,6 +21,7 @@ import type {
   Suggestion,
   SuggestionMode,
   TitleDetails,
+  TitlePreview,
   TitleTotals,
   UserProfile,
   YearInReview,
@@ -307,6 +308,15 @@ export function createVaultedClient({ fetch, getToken, today, timeZone, onSessio
       title: async (igdbId: number): Promise<TitleDetails> => {
         const data = await request<TitleDetails | undefined>("GET", `/api/igdb/titles/${igdbId}`, {
           fallback: "This title couldn't be loaded. Try again.",
+        });
+        // A server without this route answers with the page itself, which isn't JSON.
+        if (!data) throw new VaultedClientError(null, TITLES_MISSING);
+        return data;
+      },
+      /** Up to six titles the Catalog lists as similar to this one, best first. */
+      similar: async (igdbId: number): Promise<TitlePreview[]> => {
+        const data = await request<TitlePreview[] | undefined>("GET", `/api/igdb/titles/${igdbId}/similar`, {
+          fallback: "Similar titles couldn't be loaded. Try again.",
         });
         // A server without this route answers with the page itself, which isn't JSON.
         if (!data) throw new VaultedClientError(null, TITLES_MISSING);

@@ -48,6 +48,8 @@ export const MIN_CATALOG_RATINGS = 50;
 
 /** The most screenshots a title's page shows. */
 export const MAX_SCREENSHOTS = 6;
+/** The most similar titles a title's page shows. */
+export const MAX_SIMILAR_TITLES = 6;
 
 /** The external source of game titles that users search when adding a Game. */
 export interface Catalog {

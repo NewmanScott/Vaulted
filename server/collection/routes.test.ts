@@ -5,6 +5,7 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { MAX_CATALOG_LOOKUP, type Recommendations } from "../../src/types.ts";
 import { createApp } from "../app.ts";
 import { User } from "../auth/userModel.ts";
+import type { Catalog } from "../catalog/catalog.ts";
 import { CATALOG_FIXTURES, createFakeCatalog } from "../catalog/fakeCatalog.ts";
 import { signSession } from "../http.ts";
 import { useTestDatabase } from "../testDatabase.ts";
@@ -51,6 +52,18 @@ function get(path: string, headers: Record<string, string> = { Authorization: `B
   return fetch(`http://localhost:${(to.address() as AddressInfo).port}${path}`, { headers });
 }
 
+/** Asks a server of its own, with this Catalog. */
+async function getFrom(catalog: Catalog, path: string) {
+  const own = await new Promise<Server>((resolve) => {
+    const listening = createApp({ catalog }).listen(0, () => resolve(listening));
+  });
+  try {
+    return await get(path, undefined, own);
+  } finally {
+    own.close();
+  }
+}
+
 describe("GET /api/igdb/titles/:igdbId", () => {
   it("answers the title with its release date, developers and publishers", async () => {
     const response = await get("/api/igdb/titles/1001");
@@ -91,21 +104,71 @@ describe("GET /api/igdb/titles/:igdbId", () => {
   it("says so when the Catalog can't be reached", async () => {
     const down = createFakeCatalog();
     down.details = () => Promise.reject(new Error("connect ETIMEDOUT"));
-    const app = createApp({ catalog: down });
-    const downServer = await new Promise<Server>((resolve) => {
-      const listening = app.listen(0, () => resolve(listening));
-    });
-    try {
-      const response = await get("/api/igdb/titles/1001", undefined, downServer);
-      expect(response.status).toBe(502);
-      expect(await response.json()).toEqual({ error: "The Catalog isn't answering right now. Try again in a moment." });
-    } finally {
-      downServer.close();
-    }
+    const response = await getFrom(down, "/api/igdb/titles/1001");
+    expect(response.status).toBe(502);
+    expect(await response.json()).toEqual({ error: "The Catalog isn't answering right now. Try again in a moment." });
   });
 
   it("needs a session", async () => {
     expect((await get("/api/igdb/titles/1001", {})).status).toBe(401);
+  });
+});
+
+describe("GET /api/igdb/titles/:igdbId/similar", () => {
+  const similar = (igdbId: number, catalogRating?: number, similarTo = [1]) => ({
+    igdbId,
+    title: `Title ${igdbId}`,
+    coverUrl: null,
+    releaseYear: 2020,
+    genres: [],
+    platforms: [],
+    catalogRating,
+    similarTo,
+  });
+
+  it("answers up to six similar titles, best rated first and unrated ones last, without the title itself or any rating", async () => {
+    const catalog = createFakeCatalog([
+      similar(1, 99),
+      similar(9),
+      similar(2),
+      similar(3, 0),
+      similar(4, 71.5),
+      similar(5, 90),
+      similar(6, 71.4),
+      similar(7, 80),
+      similar(8, 95, [2]),
+    ]);
+
+    const response = await getFrom(catalog, "/api/igdb/titles/1/similar");
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(
+      [5, 7, 4, 6, 3, 2].map((igdbId) => ({ igdbId, title: `Title ${igdbId}`, coverUrl: null }))
+    );
+  });
+
+  it("answers the same whatever is in the player's Collection, and an empty list when there are none", async () => {
+    const before = await (await get("/api/igdb/titles/1001/similar")).json();
+    expect(before.map(({ title }: { title: string }) => title)).toEqual(["Thin Crowd", "Ember Trail"]);
+    await post("/api/games/import", { games: [{ igdbId: 2001, status: "complete", rating: 10 }] });
+    expect(await (await get("/api/igdb/titles/1001/similar")).json()).toEqual(before);
+
+    expect(await (await get("/api/igdb/titles/1002/similar")).json()).toEqual([]);
+  });
+
+  it.each(["0", "abc", "1.5", "1);"])("answers 404 for %s, which can't be a title", async (id) => {
+    const response = await get(`/api/igdb/titles/${encodeURIComponent(id)}/similar`);
+    expect(response.status).toBe(404);
+    expect(await response.json()).toEqual({ error: "The Catalog has no such title." });
+  });
+
+  it("says so when the Catalog can't be reached", async () => {
+    const down = createFakeCatalog();
+    down.similarTo = () => Promise.reject(new Error("connect ETIMEDOUT"));
+    expect((await getFrom(down, "/api/igdb/titles/1001/similar")).status).toBe(502);
+  });
+
+  it("needs a session", async () => {
+    expect((await get("/api/igdb/titles/1001/similar", {})).status).toBe(401);
   });
 });
 
