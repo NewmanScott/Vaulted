@@ -48,7 +48,11 @@ export function Screenshots({ urls }: { urls: string[] }) {
             key={url}
             type="button"
             aria-label={name(index)}
-            onClick={() => setOpen(index)}
+            onClick={(e) => {
+              // Safari doesn't focus a button on click, and the dialog gives focus back to what had it.
+              e.currentTarget.focus();
+              setOpen(index);
+            }}
             className="aspect-video overflow-hidden rounded-lg bg-surface transition-[filter] hover:brightness-110"
           >
             <Screenshot url={url} alt="" fallback={<NoCover iconClassName="size-6" />} />

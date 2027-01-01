@@ -171,7 +171,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 ### Neutral
 - **Canvas** (#14161b): The page, and the inside of dialogs.
-- **Surface** (#1e2128): Controls, menus, stat tiles, toasts, and the space a cover fills.
+- **Surface** (#1e2128): Controls, menus, stat tiles, toasts, and the space a cover or Screenshot fills.
 - **Line** (#262a33): Hairlines between things, the fill of a hovered control, and the empty part of a bar.
 - **Edge** (#6c7484): The border of a field, and the outline of a column by Rating. At 3.9:1 on Canvas and 3.4:1 on Surface, it keeps an empty field visible.
 - **Ink** (#eef0f4): Primary text, 15.9:1 on Canvas.
@@ -239,7 +239,7 @@ Dialogs also dim the page behind them with 70% black.
 
 ## Shapes
 
-Corners are 8px on controls, covers, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them and average Ratings in Your taste 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
+Corners are 8px on controls, covers, Screenshots, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them and average Ratings in Your taste 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
 Borders are 1px: Line for controls and panels, Edge for fields and the columns by Rating. Covers have none. The selected tab has a 2px Accent underline.
 
