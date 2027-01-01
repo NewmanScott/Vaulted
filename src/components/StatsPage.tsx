@@ -490,7 +490,7 @@ function YourYear({ view }: Pick<StatsPageProps, "view">) {
           </button>
         </div>
       ) : !review ? (
-        <div className="h-40 animate-pulse rounded-lg bg-surface" aria-hidden />
+        <div className="h-144 animate-pulse rounded-lg bg-surface" aria-hidden />
       ) : (
         <>
           {summary ? (
@@ -641,7 +641,7 @@ function WaitingLongest({ games }: { games: WaitingGame[] }) {
                   )}
                 </div>
                 <div className="min-w-0">
-                  <p className="line-clamp-2 break-words text-sm font-semibold text-ink group-hover:underline">{title}</p>
+                  <p className="text-sm font-semibold text-ink wrap-anywhere group-hover:underline">{title}</p>
                   <p className="mt-1 text-xs text-muted">{formatWait(addedAt)}</p>
                 </div>
               </TitleLink>
@@ -817,7 +817,7 @@ export function StatsPage({ isLoggedIn, view, hiddenIds, onAddClick }: StatsPage
           {[
             { className: leftColumnClass, heights: ["h-112", "h-52"] },
             { className: middleColumnClass, heights: ["h-88", "h-88", "h-96"] },
-            { className: rightColumnClass, heights: ["h-80", "h-160", "h-80"] },
+            { className: rightColumnClass, heights: ["h-80 sm:max-lg:h-32", "h-160", "h-80"] },
           ].map(({ className, heights }) => (
             <div key={className} className={className}>
               {heights.map((height, i) => (

@@ -213,9 +213,9 @@ test.describe("Stats", () => {
     await registerAccount(page, uniqueUsername("stats_decade"));
     await seed(page, [{}]);
     await openStats(page);
-    const taste = main(page).getByRole("region", { name: "Release decades" });
-    const decades = taste.getByRole("term");
-    await expect(taste).toContainText("1 Game has no release year, so it isn't counted.");
+    const section = main(page).getByRole("region", { name: "Release decades" });
+    const decades = section.getByRole("term");
+    await expect(section).toContainText("1 Game has no release year, so it isn't counted.");
     await expect(decades).toHaveCount(0);
 
     await seed(page, [{ releaseYear: 1958 }, { releaseYear: 1998 }, { releaseYear: 2020 }, { releaseYear: 2029 }, {}], 1);
@@ -224,7 +224,7 @@ test.describe("Stats", () => {
       ["1950s", "1960s", "1970s", "1980s", "1990s", "2000s", "2010s", "2020s"]
     );
     await expect(decades.locator("xpath=following-sibling::dd[1]")).toHaveText(["1", "0", "0", "0", "1", "0", "0", "2"]);
-    await expect(taste).toContainText("2 Games have no release year, so they aren't counted.");
+    await expect(section).toContainText("2 Games have no release year, so they aren't counted.");
     const clipped = await decades.evaluateAll((all) => all.filter((el) => el.scrollWidth > el.clientWidth).length);
     expect(clipped).toBe(0);
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(375);
