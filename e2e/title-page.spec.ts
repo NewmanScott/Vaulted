@@ -47,6 +47,35 @@ test("shows what the Catalog has of a title, and leaves out the rest", async ({ 
   for (const label of ["Publisher", "Available platforms", "Genres"]) await expect(fact(page, label)).toHaveCount(0);
 });
 
+test("shows a title's summary, cutting a long one until asked for the rest", async ({ page }) => {
+  const summary = (text: string) => main(page).getByText(text);
+  const more = main(page).getByRole("button", { name: "Show more" });
+  const less = main(page).getByRole("button", { name: "Show less" });
+  const height = async () => (await summary("A lighthouse keeper").boundingBox())!.height;
+
+  for (const width of [375, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/titles/1001");
+    await expect(more).toBeVisible();
+    const cut = await height();
+
+    await more.focus();
+    await page.keyboard.press("Enter");
+    await expect(less).toBeFocused();
+    expect(await height()).toBeGreaterThan(cut);
+    expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+
+    await page.keyboard.press("Enter");
+    await expect(more).toBeFocused();
+    await expect(more).toBeInViewport({ ratio: 1 });
+    expect(await height()).toBe(cut);
+  }
+
+  await page.goto("/titles/1012");
+  await expect(summary("A short puzzle about opening windows.")).toBeVisible();
+  await expect(more).toHaveCount(0);
+});
+
 for (const layout of ["grid", "list"]) {
   test(`a cover in the ${layout} opens the page, and going back returns to the same view`, async ({ page }) => {
     await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
@@ -197,10 +226,12 @@ test("says when the Catalog can't be reached, and still shows what the Collectio
   await page.goto("/titles/1001");
   await expect(main(page).getByRole("alert")).toContainText(message);
   await expect(fact(page, "Genres")).toHaveText("Role-playing (RPG), Adventure");
+  await expect(main(page).getByText("A lighthouse keeper")).toHaveCount(0);
 
   down = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(fact(page, "Publisher")).toHaveText("Test Publisher");
+  await expect(main(page).getByText("A lighthouse keeper")).toBeVisible();
   await expect(main(page).getByRole("alert")).toHaveCount(0);
 });
 
@@ -219,10 +250,15 @@ test("asks for a login, then shows the title", async ({ page }) => {
   expect(path(page)).toBe("/titles/1001");
 });
 
-test("fits a 375px screen, with Add right under the cover and title", async ({ page }) => {
+test("fits a 375px screen, with Add right under the cover, title and summary", async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 740 });
-  await page.goto("/titles/1001");
+  await page.goto("/titles/1012");
   await expect(addButton(page)).toBeInViewport({ ratio: 1 });
+
+  // A long summary pushes the button down, but leaves the choices above it in view.
+  await page.goto("/titles/1001");
+  await expect(main(page).getByRole("button", { name: "Show more" })).toBeVisible();
+  await expect(own(page).getByRole("button", { name: "Dropped", exact: true })).toBeInViewport({ ratio: 1 });
   expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   const top = async (locator: ReturnType<typeof own>) => (await locator.boundingBox())!.y;
   expect(await top(heading(page))).toBeLessThan(await top(own(page)));

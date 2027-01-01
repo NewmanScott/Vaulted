@@ -8,7 +8,7 @@ import {
   type TitleDetails,
 } from "./catalog.ts";
 
-/** A title nobody has rated and with no publisher, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+/** A title nobody has rated and with no publisher or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
 export type FakeTitle = CatalogResult & Partial<SimilarTitle & TitleDetails>;
 
 const ADVENTURE = { id: 31, name: "Adventure" };
@@ -52,6 +52,12 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
       { id: 167, name: "PlayStation 5" },
     ],
     publishers: ["Test Publisher"],
+    summary: [
+      "A lighthouse keeper on a drowned coast wakes to find the lamp cold, the boats gone and a stranger's name signed in the log.",
+      "Row between the islands by day, mend what the storms have broken, and follow the light back before the tide turns. Every harbour has its own people, its own debts and its own account of the night the lamp went out.",
+      "Learn to read the currents, trade with the villages that still have something to spare, and choose who gets the last of the oil. What you keep burning decides which roads stay open through the winter.",
+      "The story can be finished alone or with a friend at the oars, and no two crossings are the same: the weather, the wrecks and the voices on the radio all change with the choices you make along the way.",
+    ].join("\n\n"),
   },
   { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
   { igdbId: 1003, title: "Stats Playing Game", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
@@ -70,6 +76,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
     releaseYear: 2024,
     genres: [{ id: 9, name: "Puzzle" }],
     platforms: [{ id: 130, name: "Nintendo Switch" }],
+    summary: "A short puzzle about opening windows.",
   },
   // Seven highly rated titles, so asking for others three at a time ends on a batch of one.
   rated(2001, "Ember Trail", [ADVENTURE], 92, 900, [1001]),
@@ -84,7 +91,14 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
   rated(2009, "Low Ebb", [ADVENTURE], 55, 800),
 ];
 
-function toRatedTitle({ similarTo: _, publishers: __, catalogRating = null, ratingCount = 0, ...title }: FakeTitle): RatedTitle {
+function toRatedTitle({
+  similarTo: _,
+  publishers: __,
+  summary: ___,
+  catalogRating = null,
+  ratingCount = 0,
+  ...title
+}: FakeTitle): RatedTitle {
   return { ...title, catalogRating, ratingCount };
 }
 
@@ -105,7 +119,7 @@ export function createFakeCatalog(fixtures: readonly FakeTitle[] = CATALOG_FIXTU
     },
     async details(igdbId) {
       const found = fixtures.find((title) => title.igdbId === igdbId);
-      return found ? { ...toCatalogResult(found), publishers: found.publishers ?? [] } : null;
+      return found ? { ...toCatalogResult(found), publishers: found.publishers ?? [], summary: found.summary ?? null } : null;
     },
     async highlyRated(genreIds = []) {
       return fixtures

@@ -56,6 +56,8 @@ export interface IGDBGame {
 export interface TitleDetails extends IGDBGame {
   /** Empty when the Catalog lists none. */
   publishers: string[];
+  /** Null when the Catalog has none. */
+  summary: string | null;
 }
 
 export interface User {
