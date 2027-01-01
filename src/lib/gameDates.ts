@@ -27,6 +27,19 @@ export function daysBetween(from: string, to: string): number {
   return (Date.parse(to) - Date.parse(from)) / 86_400_000;
 }
 
+/** A title's release date as it is read, such as "May 19, 2015", "May 2015" or "Q2 2015". */
+export function formatReleaseDate(releaseDate: string, locale?: string): string {
+  const [year, month, day] = releaseDate.split("-");
+  if (month.startsWith("Q")) return `${month} ${year}`;
+  // The date is read as UTC, so it has to be written as UTC to stay the same day everywhere.
+  return new Date(releaseDate).toLocaleDateString(locale, {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "long",
+    day: day ? "numeric" : undefined,
+  });
+}
+
 /** An amount of time, such as "1 day" or "8 months". */
 export const formatDuration = (count: number, unit: "day" | "month" | "year") => `${count} ${unit}${count === 1 ? "" : "s"}`;
 

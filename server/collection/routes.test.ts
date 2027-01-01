@@ -52,20 +52,33 @@ function get(path: string, headers: Record<string, string> = { Authorization: `B
 }
 
 describe("GET /api/igdb/titles/:igdbId", () => {
-  it("answers the title with its publishers", async () => {
+  it("answers the title with its release date, developers and publishers", async () => {
     const response = await get("/api/igdb/titles/1001");
     expect(response.status).toBe(200);
-    expect(await response.json()).toMatchObject({ igdbId: 1001, title: "Playwright Test Game", publishers: ["Test Publisher"] });
+    expect(await response.json()).toMatchObject({
+      igdbId: 1001,
+      title: "Playwright Test Game",
+      releaseDate: "2024-03-01",
+      developers: ["Test Studio", "Test Publisher"],
+      publishers: ["Test Publisher"],
+    });
   });
 
-  it("gives a summary that a Game added with it doesn't keep", async () => {
+  it("gives a summary, developers and a release date that a Game added with them doesn't keep", async () => {
     const title = await (await get("/api/igdb/titles/1012")).json();
-    expect(title.summary).toBe("A short puzzle about opening windows.");
+    expect(title).toMatchObject({
+      summary: "A short puzzle about opening windows.",
+      developers: ["Window Works"],
+      releaseDate: "2024-Q2",
+    });
 
     const added = await post("/api/games", { ...title, status: "backlog" });
     expect(added.status).toBe(201);
-    expect(await added.json()).not.toHaveProperty("summary");
-    expect(await (await get("/api/games/title/1012")).json()).not.toHaveProperty("summary");
+    const stored = await (await get("/api/games/title/1012")).json();
+    for (const game of [await added.json(), stored]) {
+      expect(game).toMatchObject({ releaseYear: 2024 });
+      for (const key of ["summary", "developers", "releaseDate"]) expect(game).not.toHaveProperty(key);
+    }
   });
 
   it.each(["999999", "0", "abc", "1.5", "1);"])("answers 404 for %s, which is no title", async (id) => {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatWait, localToday } from "./gameDates.ts";
+import { formatReleaseDate, formatWait, localToday } from "./gameDates.ts";
 
 describe("localToday", () => {
   // Built from local parts, so one end of the day falls on another UTC day in any zone but UTC.
@@ -7,6 +7,17 @@ describe("localToday", () => {
     expect(localToday(new Date(2026, 0, 5, 0, 0))).toBe("2026-01-05");
     expect(localToday(new Date(2026, 0, 5, 23, 59))).toBe("2026-01-05");
     expect(localToday(new Date(2026, 11, 31, 23, 59))).toBe("2026-12-31");
+  });
+});
+
+describe("formatReleaseDate", () => {
+  it.each([
+    ["2015-05-19", "May 19, 2015"],
+    ["2024-01-01", "January 1, 2024"],
+    ["2015-05", "May 2015"],
+    ["2015-Q2", "Q2 2015"],
+  ])("writes %s as %s", (releaseDate, expected) => {
+    expect(formatReleaseDate(releaseDate, "en-US")).toBe(expected);
   });
 });
 

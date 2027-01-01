@@ -303,7 +303,7 @@ export function createVaultedClient({ fetch, getToken, today, timeZone, onSessio
         request<IGDBGame[]>("POST", "/api/igdb/search", {
           fallback: "Search isn't working right now. Check your connection and try again.",
         }, { body: { query } }),
-      /** One title with its publishers and summary. Fails with a 404 when the Catalog doesn't have it. */
+      /** One title with everything its page shows. Fails with a 404 when the Catalog doesn't have it. */
       title: async (igdbId: number): Promise<TitleDetails> => {
         const data = await request<TitleDetails | undefined>("GET", `/api/igdb/titles/${igdbId}`, {
           fallback: "This title couldn't be loaded. Try again.",

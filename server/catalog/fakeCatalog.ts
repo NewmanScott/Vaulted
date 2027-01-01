@@ -8,7 +8,7 @@ import {
   type TitleDetails,
 } from "./catalog.ts";
 
-/** A title nobody has rated and with no publisher or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+/** A title nobody has rated and with no exact release date, developer, publisher or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
 export type FakeTitle = CatalogResult & Partial<SimilarTitle & TitleDetails>;
 
 const ADVENTURE = { id: 31, name: "Adventure" };
@@ -51,6 +51,8 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
       { id: 130, name: "Nintendo Switch" },
       { id: 167, name: "PlayStation 5" },
     ],
+    releaseDate: "2024-03-01",
+    developers: ["Test Studio", "Test Publisher"],
     publishers: ["Test Publisher"],
     summary: [
       "A lighthouse keeper on a drowned coast wakes to find the lamp cold, the boats gone and a stranger's name signed in the log.",
@@ -76,6 +78,8 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
     releaseYear: 2024,
     genres: [{ id: 9, name: "Puzzle" }],
     platforms: [{ id: 130, name: "Nintendo Switch" }],
+    releaseDate: "2024-Q2",
+    developers: ["Window Works"],
     summary: "A short puzzle about opening windows.",
   },
   // Seven highly rated titles, so asking for others three at a time ends on a batch of one.
@@ -93,8 +97,10 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
 
 function toRatedTitle({
   similarTo: _,
-  publishers: __,
-  summary: ___,
+  releaseDate: __,
+  developers: ___,
+  publishers: ____,
+  summary: _____,
   catalogRating = null,
   ratingCount = 0,
   ...title
@@ -119,7 +125,9 @@ export function createFakeCatalog(fixtures: readonly FakeTitle[] = CATALOG_FIXTU
     },
     async details(igdbId) {
       const found = fixtures.find((title) => title.igdbId === igdbId);
-      return found ? { ...toCatalogResult(found), publishers: found.publishers ?? [], summary: found.summary ?? null } : null;
+      if (!found) return null;
+      const { releaseDate = null, developers = [], publishers = [], summary = null } = found;
+      return { ...toCatalogResult(found), releaseDate, developers, publishers, summary };
     },
     async highlyRated(genreIds = []) {
       return fixtures

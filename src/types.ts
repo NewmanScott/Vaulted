@@ -54,6 +54,10 @@ export interface IGDBGame {
 
 /** Everything a title's own page shows of it. */
 export interface TitleDetails extends IGDBGame {
+  /** A day (2015-05-19), month (2015-05) or quarter (2015-Q2); null when only the year is known, or nothing. */
+  releaseDate: string | null;
+  /** Empty when the Catalog lists none. */
+  developers: string[];
   /** Empty when the Catalog lists none. */
   publishers: string[];
   /** Null when the Catalog has none. */

@@ -15,6 +15,13 @@ export interface CatalogResult {
 
 /** Everything a title's own page shows. */
 export interface TitleDetails extends CatalogResult {
+  /**
+   * When it was first released, as far as the Catalog knows: a day (2015-05-19), a month (2015-05) or a
+   * quarter (2015-Q2). Null when it knows no more than `releaseYear` says.
+   */
+  releaseDate: string | null;
+  /** The names of its developers, each once; empty when the Catalog lists none. */
+  developers: string[];
   /** The names of its publishers, each once; empty when the Catalog lists none. */
   publishers: string[];
   /** What the title is, in plain text; null when the Catalog has none. */
@@ -43,7 +50,7 @@ export interface Catalog {
   search(query: string): Promise<CatalogResult[]>;
   /** Finds titles by Catalog id, at most MAX_CATALOG_LOOKUP at a time, in any order. Ids the Catalog doesn't have are left out. */
   lookup(igdbIds: readonly number[]): Promise<CatalogResult[]>;
-  /** One title with its publishers and summary, or null when the Catalog doesn't have it. */
+  /** One title with everything its page shows, or null when the Catalog doesn't have it. */
   details(igdbId: number): Promise<TitleDetails | null>;
   /** The highest-rated titles, best first: in any of these Genres, or in every Genre when none is given. */
   highlyRated(genreIds?: readonly number[]): Promise<RatedTitle[]>;

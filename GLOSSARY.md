@@ -13,11 +13,11 @@ An entry in a Collection: a title from the Catalog with its Genres and available
 _Avoid_: Item, entry, record
 
 **Catalog**:
-The external source of game titles, cover art, release years, Summaries, Publishers, Genres and available platforms that users search when adding a Game. Currently IGDB.
+The external source of game titles, cover art, release dates, Summaries, Developers, Publishers, Genres and available platforms that users search when adding a Game. Currently IGDB.
 _Avoid_: IGDB (when meaning the role, not the provider), database
 
 **Title page**:
-The page of one title in the Catalog, whether or not it is in the Collection: its cover, release year, Summary, Publisher, available platforms, Genres and Title totals. It says the same to every user, with a way to add the title if they don't have it.
+The page of one title in the Catalog, whether or not it is in the Collection: its cover, release date, Summary, Developer, Publisher, available platforms, Genres and Title totals. It says the same to every user, with a way to add the title if they don't have it.
 _Avoid_: Game page (a title may not be a Game yet), details, profile
 
 **Status**:
@@ -44,9 +44,13 @@ _Avoid_: Console, system, "Platforms" (say available platforms for the Catalog's
 A kind of game the Catalog files a title under, such as Adventure. A Game keeps the Genres its title had when it was added, or when they were filled in later for a Game added before Vaulted kept them; the user can't change them.
 _Avoid_: Category, type
 
+**Developer**:
+A company the Catalog lists as having made a title; a title can have several, and one can be its Publisher too. It shows on the Title page only: a Game doesn't keep it.
+_Avoid_: Studio, maker, company
+
 **Publisher**:
 A company the Catalog lists as having published a title; a title can have several. It shows on the Title page only: a Game doesn't keep it.
-_Avoid_: Developer (who made it), studio, company
+_Avoid_: Studio, company
 
 **Summary**:
 The Catalog's own short text saying what a title is. It shows on the Title page only: a Game doesn't keep it, and search results don't carry it.

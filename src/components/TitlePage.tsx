@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
+import { formatReleaseDate } from "../lib/gameDates";
 import type { useTitlePage } from "../lib/useTitlePage";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
@@ -23,7 +24,18 @@ interface TitlePageProps {
 
 /** What a Game keeps of its title, for when the Catalog can't say. */
 function detailsFrom({ igdbId, title, coverUrl, releaseYear, genres, availablePlatforms }: Game): TitleDetails {
-  return { igdbId, title, coverUrl, releaseYear, genres, platforms: availablePlatforms, publishers: [], summary: null };
+  return {
+    igdbId,
+    title,
+    coverUrl,
+    releaseYear,
+    genres,
+    platforms: availablePlatforms,
+    releaseDate: null,
+    developers: [],
+    publishers: [],
+    summary: null,
+  };
 }
 
 /** What the title is, cut to a few lines when it is long, with a button for the rest. */
@@ -149,8 +161,10 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
     }
   }, [inCollection]);
 
+  const released = details?.releaseDate ? formatReleaseDate(details.releaseDate) : details?.releaseYear;
   const facts = details
     ? [
+        { label: details.developers.length > 1 ? "Developers" : "Developer", names: details.developers },
         { label: details.publishers.length > 1 ? "Publishers" : "Publisher", names: details.publishers },
         { label: "Available platforms", names: details.platforms.map(({ name }) => name) },
         { label: "Genres", names: details.genres.map(({ name }) => name) },
@@ -197,7 +211,7 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
           <div className="min-w-0 flex-1 space-y-6">
             <div>
               <h2 className="text-xl font-semibold text-ink wrap-anywhere">{details.title}</h2>
-              {details.releaseYear && <p className="mt-1 text-xs text-muted">{details.releaseYear}</p>}
+              {released && <p className="mt-1 text-xs text-muted">{released}</p>}
               {details.summary && <Summary key={details.igdbId} text={details.summary} />}
             </div>
 

@@ -28,17 +28,20 @@ function fakeIgdb(games: unknown[], tokenExpiresInSeconds = 3600) {
 const credentials = { clientId: "client-abc", clientSecret: "secret-xyz" };
 
 describe("IGDB Catalog details", () => {
-  it("names each publisher once, and leaves out developers and companies without a name", async () => {
+  it("names each developer and publisher once, a company that is both under both, and none without a name", async () => {
     const igdb = fakeIgdb([
       {
         id: 7,
         name: "Outer Wilds",
         involved_companies: [
           { id: 1, publisher: true, company: { id: 10, name: "Annapurna Interactive" } },
-          { id: 2, publisher: false, company: { id: 11, name: "Mobius Digital" } },
+          { id: 2, developer: true, publisher: false, company: { id: 11, name: "Mobius Digital" } },
           { id: 3, publisher: true, company: { id: 10, name: "Annapurna Interactive" } },
-          { id: 4, publisher: true, company: 12 },
+          { id: 4, developer: true, publisher: true, company: 12 },
           5,
+          { id: 6, developer: true, publisher: true, company: { id: 13, name: "Both Games" } },
+          { id: 7, developer: true, company: { id: 11, name: "Mobius Digital" } },
+          { id: 8, developer: false, publisher: false, company: { id: 14, name: "Port House" } },
         ],
       },
     ]);
@@ -51,21 +54,57 @@ describe("IGDB Catalog details", () => {
       releaseYear: null,
       genres: [],
       platforms: [],
-      publishers: ["Annapurna Interactive"],
+      releaseDate: null,
+      developers: ["Mobius Digital", "Both Games"],
+      publishers: ["Annapurna Interactive", "Both Games"],
       summary: null,
     });
     const query = igdb.gameRequests()[0].body;
     expect(query).toContain("where id = 7;");
+    expect(query).toContain("involved_companies.developer");
     expect(query).toContain("involved_companies.publisher");
     expect(query).toContain("involved_companies.company.name");
   });
 
-  it("lists no publishers when IGDB has none, and answers null for an unknown id", async () => {
+  it("lists no developers or publishers when IGDB has none, and answers null for an unknown id", async () => {
     const known = createIgdbCatalog({ ...credentials, post: fakeIgdb([{ id: 7, name: "Only A Name" }]).post });
-    expect(await known.details(7)).toMatchObject({ publishers: [] });
+    expect(await known.details(7)).toMatchObject({ developers: [], publishers: [] });
 
     const unknown = createIgdbCatalog({ ...credentials, post: fakeIgdb([]).post });
     expect(await unknown.details(8)).toBeNull();
+  });
+});
+
+describe("IGDB Catalog release date", () => {
+  const may19 = 1431993600; // 2015-05-19
+  const release = (date: number | undefined, format?: string) => ({
+    id: 1,
+    date,
+    ...(format && { date_format: { id: 2, format } }),
+  });
+
+  it.each([
+    ["the day", may19, [release(may19, "YYYYMMMMDD")], "2015-05-19"],
+    ["the month", 1433030400, [release(1433030400, "YYYYMMMM")], "2015-05"],
+    ["the quarter", 1435622400, [release(1435622400, "YYYYQ2")], "2015-Q2"],
+    ["only the year", 1451520000, [release(1451520000, "YYYY")], null],
+    ["a format it doesn't know", may19, [release(may19, "TBD")], null],
+    ["no format", may19, [release(may19), 5, release(undefined, "YYYYMMMMDD")], null],
+    ["no release dates", may19, undefined, null],
+    ["a day for a later release only", may19, [release(may19, "YYYY"), release(1451520000, "YYYYMMMMDD")], null],
+    ["a day on one platform and the year on another", may19, [release(may19, "YYYY"), release(may19, "YYYYMMMMDD")], "2015-05-19"],
+    ["no first release", undefined, [release(may19, "YYYYMMMMDD")], null],
+  ])("with %s, gives no more than that", async (_, first_release_date, release_dates, expected) => {
+    const igdb = fakeIgdb([{ id: 7, name: "Outer Wilds", first_release_date, release_dates }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.details(7)).toMatchObject({
+      releaseDate: expected,
+      releaseYear: first_release_date ? 2015 : null,
+    });
+    const query = igdb.gameRequests()[0].body;
+    expect(query).toContain("release_dates.date,");
+    expect(query).toContain("release_dates.date_format.format");
   });
 });
 
