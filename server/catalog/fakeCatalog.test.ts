@@ -94,6 +94,15 @@ describe("default fake Catalog fixtures", () => {
     expect((await catalog.lookup([1001]))[0]).not.toHaveProperty("summary");
   });
 
+  it("have titles with six screenshots, one and none, and give them with the details only", async () => {
+    const catalog = createFakeCatalog();
+
+    expect((await catalog.details(1001))?.screenshots).toHaveLength(6);
+    expect((await catalog.details(1012))?.screenshots).toHaveLength(1);
+    expect((await catalog.details(1002))?.screenshots).toEqual([]);
+    expect((await catalog.search("Playwright"))[0]).not.toHaveProperty("screenshots");
+  });
+
   it.each([
     "Playwright Test Game",
     "Backlog Game",

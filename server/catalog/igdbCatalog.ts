@@ -2,6 +2,7 @@ import { getHighResCoverUrl } from "../../src/lib/coverUrl.ts";
 import { MAX_CATALOG_LOOKUP, type CatalogTag } from "../../src/types.ts";
 import {
   HIGH_CATALOG_RATING,
+  MAX_SCREENSHOTS,
   MIN_CATALOG_RATINGS,
   type Catalog,
   type CatalogResult,
@@ -31,7 +32,7 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const REQUEST_INTERVAL_MS = 250;
 const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
 const GAME_FIELDS = `fields ${FIELD_NAMES};`;
-const DETAIL_FIELDS = `fields ${FIELD_NAMES}, release_dates.date, release_dates.date_format.format, involved_companies.developer, involved_companies.publisher, involved_companies.company.name, summary;`;
+const DETAIL_FIELDS = `fields ${FIELD_NAMES}, release_dates.date, release_dates.date_format.format, involved_companies.developer, involved_companies.publisher, involved_companies.company.name, summary, screenshots.url;`;
 const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
@@ -45,6 +46,7 @@ interface IgdbGame {
   total_rating_count?: number;
   similar_games?: number[];
   summary?: string;
+  screenshots?: (number | { url?: string })[];
   release_dates?: (number | { date?: number; date_format?: number | { format?: string } })[];
   involved_companies?: (number | { developer?: boolean; publisher?: boolean; company?: IgdbTag })[];
 }
@@ -172,6 +174,9 @@ export function createIgdbCatalog({
             developers: companyNames(game.involved_companies, "developer"),
             publishers: companyNames(game.involved_companies, "publisher"),
             summary: game.summary?.trim() || null,
+            screenshots: (game.screenshots ?? [])
+              .flatMap((shot) => (typeof shot === "object" && shot.url ? [`https:${shot.url}`] : []))
+              .slice(0, MAX_SCREENSHOTS),
           }
         : null;
     },

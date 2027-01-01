@@ -58,6 +58,7 @@ describe("IGDB Catalog details", () => {
       developers: ["Mobius Digital", "Both Games"],
       publishers: ["Annapurna Interactive", "Both Games"],
       summary: null,
+      screenshots: [],
     });
     const query = igdb.gameRequests()[0].body;
     expect(query).toContain("where id = 7;");
@@ -119,6 +120,20 @@ describe("IGDB Catalog summary", () => {
 
     expect(await catalog.details(7)).toMatchObject({ summary: expected });
     expect(igdb.gameRequests()[0].body).toMatch(/fields [^;]*\bsummary\b/);
+  });
+});
+
+describe("IGDB Catalog screenshots", () => {
+  const shot = (name: string) => ({ id: 1, url: `//images.igdb.com/igdb/image/upload/t_thumb/${name}.jpg` });
+  const url = (name: string) => `https://images.igdb.com/igdb/image/upload/t_thumb/${name}.jpg`;
+
+  it("gives the first six in IGDB's order, skipping any without an image", async () => {
+    const screenshots = [shot("c"), 5, { id: 2 }, ...["a", "b", "f", "e", "d", "g"].map(shot)];
+    const igdb = fakeIgdb([{ id: 7, name: "Outer Wilds", screenshots }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.details(7)).toMatchObject({ screenshots: ["c", "a", "b", "f", "e", "d"].map(url) });
+    expect(igdb.gameRequests()[0].body).toMatch(/fields [^;]*\bscreenshots\.url\b/);
   });
 });
 

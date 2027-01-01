@@ -8,12 +8,18 @@ import {
   type TitleDetails,
 } from "./catalog.ts";
 
-/** A title nobody has rated and with no exact release date, developer, publisher or summary, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
+/** A title nobody has rated and with no exact release date, developer, publisher, summary or screenshots, unless it says otherwise. `similarTo` holds the ids of the titles it is similar to. */
 export type FakeTitle = CatalogResult & Partial<SimilarTitle & TitleDetails>;
 
 const ADVENTURE = { id: 31, name: "Adventure" };
 const PUZZLE = { id: 9, name: "Puzzle" };
 const RPG = { id: 12, name: "Role-playing (RPG)" };
+
+/** A picture that needs no network, with its number on it to tell it from the others. */
+const screenshot = (number: number) =>
+  `data:image/svg+xml,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><rect width="100%" height="100%" fill="hsl(${number * 50} 35% 30%)"/><text x="640" y="440" font-family="sans-serif" font-size="240" text-anchor="middle" fill="white">${number}</text></svg>`
+  )}`;
 
 /** A title to recommend. The end-to-end suite never searches for these, so none may match what it does search for. */
 const rated = (
@@ -60,6 +66,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
       "Learn to read the currents, trade with the villages that still have something to spare, and choose who gets the last of the oil. What you keep burning decides which roads stay open through the winter.",
       "The story can be finished alone or with a friend at the oars, and no two crossings are the same: the weather, the wrecks and the voices on the radio all change with the choices you make along the way.",
     ].join("\n\n"),
+    screenshots: [1, 2, 3, 4, 5, 6].map(screenshot),
   },
   { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
   { igdbId: 1003, title: "Stats Playing Game", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
@@ -81,6 +88,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
     releaseDate: "2024-Q2",
     developers: ["Window Works"],
     summary: "A short puzzle about opening windows.",
+    screenshots: [screenshot(1)],
   },
   // Seven highly rated titles, so asking for others three at a time ends on a batch of one.
   rated(2001, "Ember Trail", [ADVENTURE], 92, 900, [1001]),
@@ -101,6 +109,7 @@ function toRatedTitle({
   developers: ___,
   publishers: ____,
   summary: _____,
+  screenshots: ______,
   catalogRating = null,
   ratingCount = 0,
   ...title
@@ -126,8 +135,8 @@ export function createFakeCatalog(fixtures: readonly FakeTitle[] = CATALOG_FIXTU
     async details(igdbId) {
       const found = fixtures.find((title) => title.igdbId === igdbId);
       if (!found) return null;
-      const { releaseDate = null, developers = [], publishers = [], summary = null } = found;
-      return { ...toCatalogResult(found), releaseDate, developers, publishers, summary };
+      const { releaseDate = null, developers = [], publishers = [], summary = null, screenshots = [] } = found;
+      return { ...toCatalogResult(found), releaseDate, developers, publishers, summary, screenshots };
     },
     async highlyRated(genreIds = []) {
       return fixtures

@@ -96,6 +96,124 @@ test("shows a title's summary, cutting a long one until asked for the rest", asy
   await expect(more).toHaveCount(0);
 });
 
+const shots = (page: Page) => page.getByRole("region", { name: "Screenshots" });
+const viewer = (page: Page) => page.getByRole("dialog");
+
+test("shows a title's screenshots between its facts and the totals, at a size that suits the screen", async ({ page }) => {
+  const shot = shots(page).getByRole("button");
+  for (const [width, perRow] of [[375, 2], [700, 2], [1280, 3]]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/titles/1001");
+    await expect(shot).toHaveCount(6);
+    const boxes = await shot.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(boxes.filter(({ y }) => y === boxes[0].y)).toHaveLength(perRow);
+    for (const box of boxes) expect(box.width / box.height).toBeCloseTo(16 / 9, 1);
+    expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const genres = (await fact(page, "Genres").boundingBox())!;
+    const totals = (await page.getByRole("region", { name: "All players" }).boundingBox())!;
+    expect(boxes[0].y).toBeGreaterThan(genres.y + genres.height);
+    expect(boxes[5].bottom).toBeLessThan(totals.y);
+  }
+  for (let i = 0; i < 6; i++) await expect(shot.nth(i)).toHaveAccessibleName(`Screenshot ${i + 1} of 6`);
+
+  await page.goto("/titles/1002");
+  await expect(page.getByRole("region", { name: "All players" })).toBeVisible();
+  await expect(shots(page)).toHaveCount(0);
+});
+
+test("a screenshot opens larger, with the others a key or a button away", async ({ page }) => {
+  await page.goto("/titles/1001");
+  const second = shots(page).getByRole("button", { name: "Screenshot 2 of 6" });
+  const showing = async (number: number) => {
+    await expect(viewer(page)).toHaveAccessibleName(`Screenshot ${number} of 6`);
+    const src = await shots(page).getByRole("button").nth(number - 1).locator("img").getAttribute("src");
+    await expect(viewer(page).locator("img")).toHaveAttribute("src", src!);
+  };
+  await second.focus();
+  await page.keyboard.press("Enter");
+  await showing(2);
+  const small = (await second.boundingBox())!;
+  expect((await viewer(page).locator("img").boundingBox())!.width).toBeGreaterThan(small.width * 2);
+
+  await page.keyboard.press("ArrowRight");
+  await showing(3);
+  await page.keyboard.press("ArrowLeft");
+  await page.keyboard.press("ArrowLeft");
+  await showing(1);
+  await page.keyboard.press("ArrowLeft");
+  await showing(6);
+  await viewer(page).getByRole("button", { name: "Next" }).click();
+  await showing(1);
+  await viewer(page).getByRole("button", { name: "Previous" }).click();
+  await showing(6);
+  await page.keyboard.press("ArrowRight");
+  await showing(1);
+
+  await page.keyboard.press("Escape");
+  await expect(viewer(page)).toHaveCount(0);
+  await expect(second).toBeFocused();
+});
+
+test("an open screenshot fits small screens, and a lone one has no others to go to", async ({ page }) => {
+  await page.goto("/titles/1001");
+  for (const size of [{ width: 375, height: 740 }, { width: 740, height: 375 }]) {
+    await page.setViewportSize(size);
+    await shots(page).getByRole("button").first().click();
+    await expect(viewer(page).locator("img")).toBeInViewport({ ratio: 1 });
+    await expect(viewer(page).getByRole("button", { name: "Next" })).toBeInViewport({ ratio: 1 });
+    await viewer(page).getByRole("button", { name: "Close" }).click();
+  }
+
+  await page.goto("/titles/1012");
+  await shots(page).getByRole("button", { name: "Screenshot 1 of 1" }).click();
+  await expect(viewer(page).getByRole("button")).toHaveCount(1);
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer(page)).toHaveAccessibleName("Screenshot 1 of 1");
+});
+
+test("screenshots hold their space while loading, wait until near the screen, and leave no broken picture", async ({ page }) => {
+  const asked: string[] = [];
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/shots/*.svg", async (route) => {
+    asked.push(route.request().url());
+    await held;
+    if (route.request().url().endsWith("/1.svg")) return route.fulfill({ status: 404 });
+    await route.fulfill({
+      contentType: "image/svg+xml",
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="400" height="400"/>',
+    });
+  });
+  await page.route("**/api/igdb/titles/1001", async (route) => {
+    const title = await (await route.fetch()).json();
+    // Long enough to put the screenshots far below the screen.
+    const developers = Array.from({ length: 3000 }, (_, i) => `Studio ${i}`);
+    await route.fulfill({ json: { ...title, developers, screenshots: ["/shots/1.svg", "/shots/2.svg"] } });
+  });
+
+  await page.goto("/titles/1001");
+  const all = page.getByRole("region", { name: "All players" });
+  await expect(all).toContainText("Average Rating");
+  await expect(shots(page).getByRole("button")).toHaveCount(2);
+  expect(asked).toEqual([]);
+
+  await shots(page).scrollIntoViewIfNeeded();
+  await expect.poll(() => asked.length).toBe(2);
+  const top = () => all.evaluate((el) => el.getBoundingClientRect().top + window.scrollY);
+  const before = await top();
+  answer();
+  await expect(shots(page).locator("img")).toHaveCount(1);
+  await expect.poll(() => shots(page).locator("img").evaluate((img: HTMLImageElement) => img.naturalWidth)).toBe(400);
+  expect(await top()).toBe(before);
+
+  await shots(page).getByRole("button", { name: "Screenshot 1 of 2" }).click();
+  await expect(viewer(page).getByRole("alert")).toHaveText("This screenshot couldn't be loaded.");
+  await expect(viewer(page).locator("img")).toHaveCount(0);
+  await page.keyboard.press("ArrowRight");
+  await expect(viewer(page).locator("img")).toBeVisible();
+  await expect(viewer(page).getByRole("alert")).toHaveCount(0);
+});
+
 for (const layout of ["grid", "list"]) {
   test(`a cover in the ${layout} opens the page, and going back returns to the same view`, async ({ page }) => {
     await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
@@ -378,7 +496,7 @@ for (const closes of ["during", "before"]) {
 test("shows what all players made of a title, following the player's own changes", async ({ page }) => {
   // A title of this test's own: the other tests add the fixtures' titles at the same time.
   const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
-  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], developers: [], publishers: [] };
+  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], developers: [], publishers: [], summary: null, screenshots: [] };
   await page.route(`**/api/igdb/titles/${igdbId}`, (route) => route.fulfill({ json: details }));
   const all = page.getByRole("region", { name: "All players" });
   const total = (label: string) =>

@@ -64,11 +64,12 @@ describe("GET /api/igdb/titles/:igdbId", () => {
     });
   });
 
-  it("gives a summary, developers and a release date that a Game added with them doesn't keep", async () => {
+  it("gives a summary, developers, screenshots and a release date that a Game added with them doesn't keep", async () => {
     const title = await (await get("/api/igdb/titles/1012")).json();
     expect(title).toMatchObject({
       summary: "A short puzzle about opening windows.",
       developers: ["Window Works"],
+      screenshots: [expect.any(String)],
       releaseDate: "2024-Q2",
     });
 
@@ -77,7 +78,7 @@ describe("GET /api/igdb/titles/:igdbId", () => {
     const stored = await (await get("/api/games/title/1012")).json();
     for (const game of [await added.json(), stored]) {
       expect(game).toMatchObject({ releaseYear: 2024 });
-      for (const key of ["summary", "developers", "releaseDate"]) expect(game).not.toHaveProperty(key);
+      for (const key of ["summary", "developers", "screenshots", "releaseDate"]) expect(game).not.toHaveProperty(key);
     }
   });
 

@@ -62,6 +62,8 @@ export interface TitleDetails extends IGDBGame {
   publishers: string[];
   /** Null when the Catalog has none. */
   summary: string | null;
+  /** URLs in the Catalog's order, six at most. Empty when the Catalog has none. */
+  screenshots: string[];
 }
 
 export interface User {
