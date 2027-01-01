@@ -147,7 +147,7 @@ components:
   dialog-panel:
     backgroundColor: "{colors.canvas}"
     rounded: "{rounded.xl}"
-  stat-tile:
+  import-tile:
     backgroundColor: "{colors.surface}"
     rounded: "{rounded.lg}"
     padding: "14px 16px"
@@ -181,7 +181,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 
 ### Neutral
 - **Canvas** (#14161b): The page, and the inside of dialogs.
-- **Surface** (#1e2128): Controls, menus, stat tiles, toasts, and the space a cover or Screenshot fills.
+- **Surface** (#1e2128): Controls, menus, the tiles in Import, toasts, and the space a cover or Screenshot fills.
 - **Line** (#262a33): Hairlines between things, the fill of a hovered control, and the empty part of a bar.
 - **Edge** (#6c7484): The border of a field, and the outline of a column by Rating. At 3.9:1 on Canvas and 3.4:1 on Surface, it keeps an empty field visible.
 - **Ink** (#eef0f4): Primary text, 15.9:1 on Canvas.
@@ -210,14 +210,14 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 **Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Main Figure** (600, 44px, line-height 1.1): The one figure a page leads with, such as the average Rating on a Title page.
+- **Main Figure** (600, 44px, line-height 1.1): The one figure a page leads with, such as the average Rating on a Title page or the total Games in Stats.
 - **Title Name** (600, 28px, line-height 1.25): The title's name on its Title page.
-- **Headline** (600, 20px, line-height 1.4): The wordmark, the heading of the Stats page and the figures in stat tiles.
-- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the headings of Your Ratings, Your taste, Your year and Your Backlog on the Stats page, and of All players and Similar titles on a Title page.
+- **Headline** (600, 20px, line-height 1.4): The wordmark, and the figures on the Stats page and in the tiles in Import.
+- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the headings of the parts of the Stats page, and of All players and Similar titles on a Title page.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
 - **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year or date, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
-- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog or on the Stats page, in Muted.
+- **Field Label** (500, 13px, line-height 1.45): Labels above fields and headings of groups inside a dialog or a part of the Stats page, in Muted. So is Your Collection, above the total.
 
 ### Named Rules
 **The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.
@@ -233,7 +233,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
 - **Title page:** takes the place of the Collection, without the search, filter row and page controls. From 1024px it has three columns: what the title is, what it looks like, and the decision. The left one is 200px wide, and 240px from 1280px, with the cover, then Developer, Publisher, Genres and available platforms. The middle one takes the rest, with the name, release date, Summary, Screenshots and Similar titles. The right one is 260px wide, and 300px from 1280px, with the Add choices, then All players, which is at the top when the title is in the Collection. The columns are 32px apart, and 40px from 1280px. Below 1024px everything but the cover is in one column, in this order: name, release date and Summary, the Add choices, the facts, the Screenshots, All players, and the Similar titles. It sits beside a 240px cover from 640px, and under a 176px one on phones. Tab and screen readers go down each column in turn.
-- **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them is the bar split by Status, then Your Ratings and Your taste, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platforms beside the Genres, with the columns by decade below the Platforms. Your year follows, under a hairline, with its months beside its Top Rated from 1024px, and Your Backlog is last, at the full width; on smaller screens everything is in one column, except the Games waiting longest, three to a row from 640px.
+- **Stats:** takes the place of the Collection in the same way, at the full content width. From 1024px it is a board of three columns, divided by hairlines from top to bottom and with one above and below it. The left one is 240px wide, and 300px from 1280px, with Your Collection, then Release decades. The middle one takes the rest, with Your Ratings, Platforms and Genres. The right one is 260px wide, and 300px from 1280px, with Waiting longest, Your year, and Added and finished. In a column each part has a hairline above it that meets the column's edges, with 24px of padding inside. Columns can end at different heights. Below 1024px everything is in one column in the same order, with a hairline above each part. Tab and screen readers go down each column in turn.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
 
@@ -251,7 +251,7 @@ Dialogs also dim the page behind them with 70% black.
 
 ## Shapes
 
-Corners are 8px on controls, covers, Screenshots, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them and average Ratings in Your taste 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
+Corners are 8px on controls, covers, Screenshots, tiles and banners, and 12px on what floats: dialogs, menus and toasts. Columns have 4px corners at the top only, and the Ratings under them and average Ratings by Platform and Genre 4px all round. Full rounding is only for Status dots, the filters-on dot, bars and the account initial. No button is a pill.
 
 Borders are 1px: Line for controls and panels, Edge for fields and the columns by Rating. Covers have none. The selected tab has a 2px Accent underline.
 
@@ -312,17 +312,20 @@ A Canvas panel with 12px corners, a Line border and the Float shadow, at most 90
 
 ### Stats
 - **Header link:** looks like the quiet buttons beside it, but is a link, so it can open in a new tab.
-- **Top of the page:** Back to Collection as on a Title page, then a 20px heading.
-- **By Status:** one bar split between the Statuses that have Games, then each of the four with its dot, its name in Muted and its count in Ink, wrapping on small screens.
-- **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line below.
-- **Your taste:** a 16px heading, then a table for Platforms and one for Genres, each with a dropdown for its order when it has more than one. By highest average, those with fewer than 3 rated Games come last. A row has the name, a bar in Control with the number of Games, and the average Rating on its color from the Rating scale, with 4px corners. The longest bar is the row with the most Games. The first 5 show, with a secondary button for the rest, and Not set is always last. Notes on how to read them are in Muted below. Last is a column for each release decade, with a Muted line below that counts the Games with no release year.
-- **Your year:** a 16px heading with the year dropdown on the right, up to four tiles, two to a row and four from 1024px, the months and the Top Rated. The tiles for the fastest and slowest Game have its title below the days, in Muted, as a link at least 44px tall. When only one Game has both dates, it has one tile, "Only Game timed". When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
-- **Your Backlog:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below, from a line of 14px Control text with an arrow, at least 44px tall. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both Your year and Your Backlog, a Muted line counts the Complete Games with no Finished date. Last are up to three Games waiting longest, in one column on phones and three from 640px: a cover 64px wide, with the title and a Muted line for the wait beside it, all one link to the Title page. With an empty Backlog, a 14px heading and a Muted hint take their place.
+- **Top of the page:** Back to Collection as on a Title page, then the board.
+- **Your Collection:** a field label as the heading, the total as a 44px figure with "Games" beside it at 20px, then one bar split between the Statuses that have Games, and each of the four with its dot, its name in Muted and its count in Ink, one to a row from 1024px and wrapping below that. Then the average Rating, the Completion rate and Finished this year, one to a row from 1024px under a hairline, three to a row from 640px and two on phones.
+- **Release decades:** a 16px heading and a column for each decade, with a Muted line below that counts the Games with no release year.
+- **Your Ratings:** a 16px heading, a Muted line with the average and the number of rated Games, a column for each Rating, and the Top and Bottom Rated in two rows divided by a hairline. Under 5 rated Games, a 14px heading and a Muted hint take the place of the line and columns. Games that are not rated are counted in a Muted line under the columns.
+- **Platforms and Genres:** each a 16px heading over a table, with a dropdown for its order beside the heading when it has more than one. By highest average, those with fewer than 3 rated Games come last. A row has the name, a bar in Control with the number of Games, and the average Rating on its color from the Rating scale, with 4px corners. The longest bar is the row with the most Games. The first 5 show, with a secondary button for the rest, and Not set is always last. Notes on how to read them are in Muted below.
+- **Waiting longest:** a 16px heading and up to three Games from the Backlog, three to a row from 640px to 1023px and otherwise one: a cover 64px wide, with the title and a Muted line for the wait beside it, all one link to the Title page. With an empty Backlog, a 14px heading and a Muted hint take their place.
+- **Your year:** a 16px heading with the year dropdown on the right, up to four figures, four to a row from 640px to 1023px and otherwise two, the months, and the Top Rated in rows divided by hairlines. The fastest and slowest Game have their title below the days, in Muted, as a link at least 44px tall that wraps instead of being cut. When only one Game has both dates, it has one figure, "Only Game timed". When it can't be loaded or no Game counts, a 14px heading and a Muted hint take their place, with Try again after a failed load, and the rest of the page stays.
+- **Added and finished:** a 16px heading, a Muted line with the totals, the lines by month, and their numbers in a table that opens below, from a line of 14px Control text with an arrow, at least 44px tall. With nothing added or finished in 12 months, a 14px heading and a Muted hint take their place. Under both this and Your year, a Muted line counts the Complete Games with no Finished date.
 - **Nothing to show:** a 16px heading and a Muted hint, as on a Title page: a login is needed, the load failed (with Try again), or the Collection is empty (with a primary Add your first Game).
-- **Tile:** a Surface box with a Line ring, holding a label and a 20px figure, with a Muted line below when the figure needs explaining, as Completion rate does.
+- **Figure:** a field label over a 20px figure, with no box, and a Muted line below when the figure needs explaining, as Completion rate does.
+- **Tile:** the same on a Surface box with a Line ring. Only for the counts at the end of an Import.
 - **Bar:** a 4px rounded bar in Control on Line, for Platforms, Genres and import progress. The one split by Status uses the Status colors and is 8px, with 2px gaps, no Line behind it, and rounded only at its ends.
-- **Column:** 16px wide on phones and 24px from 640px, on a Line baseline, with 4px corners at the top and its count above it. A month is in Control, named below by one letter on phones and three from 640px. A decade is in Control too, in a cell up to 64px wide, named "90s" on phones and "1990s" from 640px. A Rating is in its color from the Rating scale with an Edge outline, since those colors are too dark to stand out on Canvas, and its number is below on the same color.
-- **Lines:** 2px lines on a plot 128px high, between two Line hairlines marked 0 and the highest count. Added is solid in Muted and Finished is dashed in Ink, each named at its end beside a short piece of its line. Months are named below as under the columns.
+- **Column:** 16px wide on phones and 24px from 640px, except a month from 1024px, which is 16px, on a Line baseline, with 4px corners at the top and its count above it. A month is in Control, named below by three letters from 640px to 1023px and otherwise by one. A decade is in Control too, in a cell up to 64px wide, named "1990s" from 640px to 1023px and otherwise "90s". A Rating is in its color from the Rating scale with an Edge outline, since those colors are too dark to stand out on Canvas, and its number is below on the same color.
+- **Lines:** 2px lines on a plot 128px high, between two Line hairlines marked 0 and the highest count. Added is solid in Muted and Finished is dashed in Ink, each named at its end beside a short piece of its line, or in a row above the plot from 1024px. Months are named below as under the columns.
 - **Table:** 13px text with hairlines between rows and numbers on the right.
 
 ### Messages

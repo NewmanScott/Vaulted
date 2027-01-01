@@ -31,7 +31,6 @@ import {
 } from "./controlStyles";
 import { FormError, Modal, ModalBody, ModalFooter, ModalHeader, ModalLeavePrompt } from "./Modal";
 import { NavSelect } from "./NavSelect";
-import { StatTile } from "./StatsPage";
 
 interface ImportModalProps {
   onClose: () => void;
@@ -404,9 +403,10 @@ export function ImportModal({ onClose, onImported }: ImportModalProps) {
                   ["Failed", outcome.failures.length],
                 ] as const
               ).map(([label, count]) => (
-                <StatTile key={label} label={label}>
-                  {count.toLocaleString("en")}
-                </StatTile>
+                <div key={label} className="min-w-0 rounded-lg bg-surface px-4 py-3.5 ring-1 ring-inset ring-line">
+                  <dt className="text-xs font-medium text-muted">{label}</dt>
+                  <dd className="mt-1 text-xl font-semibold text-ink">{count.toLocaleString("en")}</dd>
+                </div>
               ))}
             </dl>
             {outcome.failures.length > 0 && (
