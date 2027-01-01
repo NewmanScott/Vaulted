@@ -9,6 +9,7 @@ import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonC
 import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
 import { BackToCollection, PageMessage } from "./PageParts";
+import { Screenshots } from "./Screenshots";
 import { formatAverage, StatTile, StatusBars } from "./StatsPage";
 import { StatusSelector } from "./StatusSelector";
 
@@ -35,6 +36,7 @@ function detailsFrom({ igdbId, title, coverUrl, releaseYear, genres, availablePl
     developers: [],
     publishers: [],
     summary: null,
+    screenshots: [],
   };
 }
 
@@ -240,6 +242,8 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
                 ))}
               </dl>
             )}
+
+            {details.screenshots.length > 0 && <Screenshots key={details.igdbId} urls={details.screenshots} />}
 
             {totals && (
               <section aria-labelledby="all-players" className="border-t border-line pt-4">

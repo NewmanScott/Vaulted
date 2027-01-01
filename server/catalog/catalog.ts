@@ -26,6 +26,8 @@ export interface TitleDetails extends CatalogResult {
   publishers: string[];
   /** What the title is, in plain text; null when the Catalog has none. */
   summary: string | null;
+  /** The URLs of its first screenshots, in the Catalog's order, MAX_SCREENSHOTS at most; empty when it has none. */
+  screenshots: string[];
 }
 
 /** A title with what the Catalog's own users and critics make of it. */
@@ -43,6 +45,9 @@ export interface SimilarTitle extends RatedTitle {
 /** A highly rated title has at least this Catalog rating, out of 100, from at least this many ratings. */
 export const HIGH_CATALOG_RATING = 75;
 export const MIN_CATALOG_RATINGS = 50;
+
+/** The most screenshots a title's page shows. */
+export const MAX_SCREENSHOTS = 6;
 
 /** The external source of game titles that users search when adding a Game. */
 export interface Catalog {
