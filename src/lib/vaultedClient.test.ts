@@ -127,6 +127,13 @@ describe("a title's page", () => {
     expect(calls[0].url).toBe("/api/games/title/7/totals");
   });
 
+  it("asks for the titles similar to it", async () => {
+    const similar = [{ igdbId: 8, title: "Firewatch", coverUrl: null }];
+    const { client, calls } = clientAnswering(() => json(200, similar));
+    await expect(client.catalog.similar(7)).resolves.toEqual(similar);
+    expect(calls[0].url).toBe("/api/igdb/titles/7/similar");
+  });
+
   it("tells an unknown title from a Catalog that can't be reached", async () => {
     const unknown = clientAnswering(() => json(404, { error: "The Catalog has no such title." }));
     expect(await failureOf(unknown.client.catalog.title(7))).toMatchObject({ status: 404 });
@@ -141,6 +148,7 @@ describe("a title's page", () => {
   it("doesn't take a server without these routes, which answers with the page itself, for an answer", async () => {
     const { client } = clientAnswering(() => new Response("<!doctype html>"));
     expect((await failureOf(client.catalog.title(7))).message).toContain("Restart the server");
+    expect((await failureOf(client.catalog.similar(7))).message).toContain("Restart the server");
     expect((await failureOf(client.games.ofTitle(7))).message).toContain("Restart the server");
     expect((await failureOf(client.games.titleTotals(7))).message).toContain("Restart the server");
   });

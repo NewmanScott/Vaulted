@@ -68,7 +68,7 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
     ].join("\n\n"),
     screenshots: [1, 2, 3, 4, 5, 6].map(screenshot),
   },
-  { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [] },
+  { igdbId: 1002, title: "Backlog Game", coverUrl: null, releaseYear: 2020, genres: [], platforms: [], similarTo: [1012] },
   { igdbId: 1003, title: "Stats Playing Game", coverUrl: null, releaseYear: 2024, genres: [], platforms: [] },
   { igdbId: 1004, title: "Stats Complete Game", coverUrl: null, releaseYear: 2023, genres: [], platforms: [] },
   { igdbId: 1005, title: "Stats Backlog Game", coverUrl: null, releaseYear: 2022, genres: [], platforms: [] },
@@ -93,14 +93,14 @@ export const CATALOG_FIXTURES: readonly FakeTitle[] = [
   // Seven highly rated titles, so asking for others three at a time ends on a batch of one.
   rated(2001, "Ember Trail", [ADVENTURE], 92, 900, [1001]),
   rated(2002, "Lantern Deep", [ADVENTURE, PUZZLE], 88, 400),
-  rated(2003, "Tidewalker", [RPG], 85, 200),
-  rated(2004, "Glass Orchard", [PUZZLE], 90, 300),
-  rated(2005, "Paper Comet", [{ id: 5, name: "Shooter" }], 80, 150),
-  rated(2006, "Quiet Harbour", [{ id: 13, name: "Simulator" }], 79, 120),
+  rated(2003, "Tidewalker", [RPG], 85, 200, [1012]),
+  rated(2004, "Glass Orchard", [PUZZLE], 90, 300, [1012]),
+  rated(2005, "Paper Comet", [{ id: 5, name: "Shooter" }], 80, 150, [1012]),
+  rated(2006, "Quiet Harbour", [{ id: 13, name: "Simulator" }], 79, 120, [1012]),
   rated(2007, "Iron Meridian", [RPG, ADVENTURE], 86, 500),
   // Rated by too few people, and rated too low: only ever recommended as similar.
   rated(2008, "Thin Crowd", [ADVENTURE], 95, 12, [1001]),
-  rated(2009, "Low Ebb", [ADVENTURE], 55, 800),
+  rated(2009, "Low Ebb", [ADVENTURE], 55, 800, [1012]),
 ];
 
 function toRatedTitle({

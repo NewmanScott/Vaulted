@@ -33,15 +33,19 @@ export function navigate(url: string) {
   if (url === current) return window.scrollTo(0, 0);
   const fromCollection = openPage() === "collection";
   const collectionUrl = fromCollection ? current : leftCollectionUrl();
-  window.history.pushState({ fromCollection, collectionUrl }, "", url);
+  // How many entries back the Collection is: not known when the first page opened was another one.
+  const since: number | undefined = fromCollection ? 0 : window.history.state?.sinceCollection;
+  const sinceCollection = since === undefined ? undefined : since + 1;
+  window.history.pushState({ sinceCollection, collectionUrl }, "", url);
   // Not before, or the entry just left would keep this as its scroll position.
   window.scrollTo(0, 0);
   window.dispatchEvent(new PopStateEvent("popstate"));
 }
 
-/** Leaves a title's page or Stats: Back when it was opened from the Collection, which also keeps the scroll position. */
+/** Leaves a title's page or Stats: back to the Collection's own entry when it has one, which also keeps the scroll position. */
 export function returnToCollection() {
-  if (window.history.state?.fromCollection) window.history.back();
+  const since = window.history.state?.sinceCollection;
+  if (since) window.history.go(-since);
   else navigate(leftCollectionUrl());
 }
 

@@ -214,6 +214,122 @@ test("screenshots hold their space while loading, wait until near the screen, an
   await expect(viewer(page).getByRole("alert")).toHaveCount(0);
 });
 
+const similar = (page: Page) => page.getByRole("region", { name: "Similar titles" });
+/** What the fake Catalog lists for 1012, best rated first, with the one nobody has rated last. */
+const SIMILAR = ["Glass Orchard", "Tidewalker", "Paper Comet", "Quiet Harbour", "Low Ebb", "Backlog Game"];
+
+test("shows similar titles last, the same ones whatever is in the Collection, without their rating", async ({ page }) => {
+  await page.goto("/titles/1012");
+  const links = similar(page).getByRole("link");
+  await expect(links).toHaveText(SIMILAR.map((title) => new RegExp(`${title}$`)));
+  const before = await similar(page).innerText();
+
+  await page.goto("/");
+  await addGameWithStatus(page, "Backlog Game", "complete");
+  for (const [width, perRow] of [[375, 3], [700, 3], [1024, 6], [1280, 6]]) {
+    await page.setViewportSize({ width, height: 740 });
+    await page.goto("/titles/1012");
+    await expect(links).toHaveCount(6);
+    expect(await similar(page).innerText()).toBe(before);
+    const boxes = await links.evaluateAll((els) => els.map((el) => el.getBoundingClientRect().toJSON()));
+    expect(boxes.filter(({ y }) => y === boxes[0].y)).toHaveLength(perRow);
+    expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+    const totals = page.getByRole("region", { name: "All players" });
+    await expect(totals).toContainText("Average Rating");
+    const last = (await totals.boundingBox())!;
+    expect((await similar(page).boundingBox())!.y).toBeGreaterThanOrEqual(last.y + last.height);
+  }
+});
+
+test("a similar title opens its page from the top with nothing left of the last, and Back returns", async ({ page }) => {
+  await addGameWithStatus(page, "Stats Refresh Game", "playing");
+  await seedGames(page, 9);
+  await page.setViewportSize({ width: 375, height: 740 });
+  const view = "/?status=playing&sort=title-asc";
+  await page.goto(view);
+  await cover(page, "Stats Refresh Game").scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(100);
+  await cover(page, "Stats Refresh Game").click();
+  // Held, so its answer can't be what clears the last title's row.
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/igdb/titles/1002/similar", async (route) => {
+    await held;
+    await route.continue();
+  });
+
+  const link = similar(page).getByRole("link", { name: "Backlog Game" });
+  await link.focus();
+  expect(await page.evaluate(() => window.scrollY)).toBeGreaterThan(100);
+  await page.keyboard.press("Enter");
+  await expect(heading(page, "Backlog Game")).toBeVisible();
+  expect(path(page)).toBe("/titles/1002");
+  expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  await expect(main(page)).toBeFocused();
+  await expect(page.getByRole("region", { name: "All players" })).toBeVisible();
+  await expect(similar(page)).toHaveCount(0);
+  await expect(shots(page)).toHaveCount(0);
+  answer();
+
+  await page.goBack();
+  await expect(heading(page, "Stats Refresh Game")).toBeVisible();
+  await expect(similar(page).getByRole("link")).toHaveCount(6);
+  await link.click();
+  await expect(heading(page, "Backlog Game")).toBeVisible();
+  await page.getByRole("link", { name: "Back to Collection" }).click();
+  await expect(cover(page, "Stats Refresh Game")).toBeVisible();
+  expect(path(page)).toBe(view);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
+});
+
+test("the page doesn't wait for similar titles, and leaves them out when they fail or come too late", async ({ page }) => {
+  let asked = 0;
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  let titleAnswered = false;
+  await page.route("**/api/igdb/titles/1012", async (route) => {
+    const response = await route.fetch();
+    titleAnswered = true;
+    await route.fulfill({ response });
+  });
+  await page.route("**/api/igdb/titles/1012/similar", async (route) => {
+    // The Catalog takes few requests a second, so the title itself goes first.
+    expect(titleAnswered).toBe(true);
+    asked++;
+    await held;
+    await route.continue();
+  });
+  await page.goto("/titles/1012");
+  await expect(heading(page, "Stats Refresh Game")).toBeVisible();
+  await expect(page.getByRole("region", { name: "All players" })).toContainText(/Ratings|No player/);
+  await expect.poll(() => asked).toBe(1);
+  await expect(similar(page)).toHaveCount(0);
+
+  // Answered once another title's page is open.
+  await openAddGameModal(page);
+  await page.getByRole("searchbox", { name: "Search for a game to add" }).fill("Vault Bottom Pick");
+  await page.getByRole("dialog").getByRole("link", { name: "Vault Bottom Pick" }).click();
+  await expect(heading(page, "Vault Bottom Pick")).toBeVisible();
+  const late = page.waitForResponse("**/api/igdb/titles/1012/similar");
+  answer();
+  await (await late).finished();
+  // Time to show it, were it taken.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+  await expect(similar(page)).toHaveCount(0);
+
+  await page.route("**/api/igdb/titles/*/similar", (route) =>
+    route.fulfill({ status: 502, json: { error: "The Catalog isn't answering right now." } })
+  );
+  const failed = page.waitForResponse("**/api/igdb/titles/1001/similar");
+  await page.goto("/titles/1001");
+  await (await failed).finished();
+  await expect(heading(page)).toBeVisible();
+  await expect(shots(page).getByRole("button")).toHaveCount(6);
+  await expect(similar(page)).toHaveCount(0);
+  await expect(main(page).getByRole("alert")).toHaveCount(0);
+});
+
 for (const layout of ["grid", "list"]) {
   test(`a cover in the ${layout} opens the page, and going back returns to the same view`, async ({ page }) => {
     await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
@@ -258,6 +374,34 @@ test("going back keeps the scroll position", async ({ page }) => {
   await page.goBack();
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
 });
+
+for (const layout of ["grid", "list"]) {
+  test(`Edit and Remove in the ${layout} hide again after going back, unless the keyboard is in use`, async ({ page }) => {
+    await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
+    await seedGames(page, 1);
+    await page.reload();
+    const shown = (name: string) =>
+      page.getByRole("button", { name: `${name} Game 01` }).evaluate((el) => getComputedStyle(el.closest(".reveal-on-hover")!).opacity);
+    const back = {
+      link: () => page.getByRole("link", { name: "Back to Collection" }).click(),
+      browser: () => page.goBack(),
+    };
+    for (const goBack of Object.values(back)) {
+      await cover(page, "Game 01").click();
+      await expect(heading(page, "Game 01")).toBeVisible();
+      await goBack();
+      await expect(cover(page, "Game 01")).toBeFocused();
+      await page.mouse.move(0, 0);
+      for (const name of ["Edit", "Remove"]) await expect.poll(() => shown(name)).toBe("0");
+    }
+
+    await cover(page, "Game 01").press("Enter");
+    await expect(heading(page, "Game 01")).toBeVisible();
+    await page.goBack();
+    await expect(cover(page, "Game 01")).toBeFocused();
+    for (const name of ["Edit", "Remove"]) await expect.poll(() => shown(name)).toBe("1");
+  });
+}
 
 test("a cover opens in a new tab when asked to", async ({ page, context }) => {
   await seedGames(page, 1);
@@ -310,7 +454,8 @@ test("a title added in Add Game while its page is open turns into the player's o
 });
 
 test("says when a title can't be added, or is already there from another tab", async ({ page }) => {
-  await page.goto("/titles/1001");
+  // The Collection loads a moment after the page, and would find the Game added below before it is clicked.
+  await page.goto("/titles/1001", { waitUntil: "networkidle" });
   let failing = true;
   await page.route("**/api/games", (route) =>
     failing ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()

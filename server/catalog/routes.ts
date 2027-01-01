@@ -1,7 +1,7 @@
 import { Router } from "express";
-import { MAX_CATALOG_LOOKUP } from "../../src/types.ts";
+import { MAX_CATALOG_LOOKUP, type TitlePreview } from "../../src/types.ts";
 import { requireAuth, serverError } from "../http.ts";
-import { isCatalogId, type Catalog } from "./catalog.ts";
+import { isCatalogId, MAX_SIMILAR_TITLES, type Catalog } from "./catalog.ts";
 
 export function catalogRoutes(catalog: Catalog): Router {
   const router = Router();
@@ -43,6 +43,24 @@ export function catalogRoutes(catalog: Catalog): Router {
       res.json(title);
     } catch (error: unknown) {
       console.error("Catalog title error:", error);
+      res.status(502).json({ error: "The Catalog isn't answering right now. Try again in a moment." });
+    }
+  });
+
+  router.get("/titles/:igdbId/similar", requireAuth, async (req, res) => {
+    try {
+      const igdbId = Number(req.params.igdbId);
+      if (!isCatalogId(igdbId)) return res.status(404).json({ error: "The Catalog has no such title." });
+
+      const similar: TitlePreview[] = (await catalog.similarTo([igdbId]))
+        .filter((title) => title.igdbId !== igdbId)
+        // By id when rated the same, since the Catalog answers in any order.
+        .sort((a, b) => (b.catalogRating ?? -1) - (a.catalogRating ?? -1) || a.igdbId - b.igdbId)
+        .slice(0, MAX_SIMILAR_TITLES)
+        .map(({ igdbId, title, coverUrl }) => ({ igdbId, title, coverUrl }));
+      res.json(similar);
+    } catch (error: unknown) {
+      console.error("Catalog similar titles error:", error);
       res.status(502).json({ error: "The Catalog isn't answering right now. Try again in a moment." });
     }
   });

@@ -13,11 +13,11 @@ An entry in a Collection: a title from the Catalog with its Genres and available
 _Avoid_: Item, entry, record
 
 **Catalog**:
-The external source of game titles, cover art, release dates, Summaries, Developers, Publishers, Genres, available platforms and Screenshots that users search when adding a Game. Currently IGDB.
+The external source of game titles, cover art, release dates, Summaries, Developers, Publishers, Genres, available platforms, Screenshots and Similar titles that users search when adding a Game. Currently IGDB.
 _Avoid_: IGDB (when meaning the role, not the provider), database
 
 **Title page**:
-The page of one title in the Catalog, whether or not it is in the Collection: its cover, release date, Summary, Developer, Publisher, available platforms, Genres, Screenshots and Title totals. It says the same to every user, with a way to add the title if they don't have it.
+The page of one title in the Catalog, whether or not it is in the Collection: its cover, release date, Summary, Developer, Publisher, available platforms, Genres, Screenshots, Title totals and Similar titles. It says the same to every user, with a way to add the title if they don't have it.
 _Avoid_: Game page (a title may not be a Game yet), details, profile
 
 **Status**:
@@ -59,6 +59,10 @@ _Avoid_: Description, synopsis, Notes (the user's own text)
 **Screenshot**:
 A picture of a title being played, from the Catalog. Up to six show on the Title page only: a Game doesn't keep them, and search results don't carry them.
 _Avoid_: Image, artwork, cover (the title's box art)
+
+**Similar title**:
+A title the Catalog lists as similar to another. Up to six show on the other's Title page, the same for every user, whether or not they are in the Collection.
+_Avoid_: Related title, Recommendation (picked for one player, from outside their Collection)
 
 **Notes**:
 Free text the user keeps on a Game, up to 500 characters.

@@ -4,7 +4,7 @@ import { formatReleaseDate } from "../lib/gameDates";
 import type { useTitlePage } from "../lib/useTitlePage";
 import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
-import type { Game, GameStatus, TitleDetails, TitleTotals } from "../types";
+import type { Game, GameStatus, TitleDetails, TitlePreview, TitleTotals } from "../types";
 import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
 import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
@@ -12,6 +12,7 @@ import { BackToCollection, PageMessage } from "./PageParts";
 import { Screenshots } from "./Screenshots";
 import { formatAverage, StatTile, StatusBars } from "./StatsPage";
 import { StatusSelector } from "./StatusSelector";
+import { TitleLink } from "./TitleLink";
 
 interface TitlePageProps {
   page: ReturnType<typeof useTitlePage>;
@@ -133,9 +134,33 @@ function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotal
   );
 }
 
+function SimilarTitles({ titles }: { titles: TitlePreview[] }) {
+  return (
+    <section aria-labelledby="similar-titles" className="border-t border-line pt-4">
+      <h3 id="similar-titles" className="mb-3 text-xs font-medium text-muted">
+        Similar titles
+      </h3>
+      <ul className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+        {titles.map(({ igdbId, title, coverUrl }) => (
+          <li key={igdbId} className="min-w-0">
+            <TitleLink igdbId={igdbId} className="group block rounded-lg">
+              <div className="aspect-[3/4] overflow-hidden rounded-lg bg-surface transition-[filter] group-hover:brightness-110">
+                <Cover coverUrl={coverUrl} width={240} height={320} />
+              </div>
+              <p title={title} className="mt-2 line-clamp-2 text-sm font-semibold text-ink wrap-anywhere">
+                {title}
+              </p>
+            </TitleLink>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 /** The page of one Catalog title. It says the same to every player; only a title outside their Collection can be added. */
 export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: TitlePageProps) {
-  const { title, owned, totals } = page;
+  const { title, owned, totals, similar } = page;
   const game = owned?.game ?? null;
   const inCollection = game !== null && !isRemoved;
   const loading = isLoggedIn && (!title || !owned);
@@ -261,6 +286,9 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
                 )}
               </section>
             )}
+
+            {/* After the totals, which would push it down. */}
+            {totals && similar.length > 0 && <SimilarTitles titles={similar} />}
 
             {!title?.details && (
               <div role="alert" className="space-y-4 text-sm text-muted">

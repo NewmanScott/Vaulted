@@ -131,7 +131,7 @@ select option {
     }
 
     .reveal-scope:hover .reveal-on-hover,
-    .reveal-scope:focus-within .reveal-on-hover {
+    .reveal-scope:has(:focus-visible) .reveal-on-hover {
       opacity: 1;
     }
   }

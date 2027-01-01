@@ -66,6 +66,9 @@ export interface TitleDetails extends IGDBGame {
   screenshots: string[];
 }
 
+/** A title as a cover and name to open its page by. */
+export type TitlePreview = Pick<IGDBGame, "igdbId" | "title" | "coverUrl">;
+
 export interface User {
   id: string;
   username: string;
