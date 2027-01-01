@@ -1,8 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import type { useTitlePage } from "../lib/useTitlePage";
+import { cn } from "../lib/utils";
 import { VaultedClientError } from "../lib/vaultedClient";
 import type { Game, GameStatus, TitleDetails, TitleTotals } from "../types";
-import { fieldLabelClass, primaryButtonClass, secondaryButtonClass } from "./controlStyles";
+import { fieldLabelClass, primaryButtonClass, quietButtonClass, secondaryButtonClass } from "./controlStyles";
 import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
 import { BackToCollection, PageMessage } from "./PageParts";
@@ -21,7 +23,49 @@ interface TitlePageProps {
 
 /** What a Game keeps of its title, for when the Catalog can't say. */
 function detailsFrom({ igdbId, title, coverUrl, releaseYear, genres, availablePlatforms }: Game): TitleDetails {
-  return { igdbId, title, coverUrl, releaseYear, genres, platforms: availablePlatforms, publishers: [] };
+  return { igdbId, title, coverUrl, releaseYear, genres, platforms: availablePlatforms, publishers: [], summary: null };
+}
+
+/** What the title is, cut to a few lines when it is long, with a button for the rest. */
+function Summary({ text }: { text: string }) {
+  const box = useRef<HTMLDivElement>(null);
+  const paragraph = useRef<HTMLParagraphElement>(null);
+  const [expanded, setExpanded] = useState(false);
+  const [isLong, setIsLong] = useState(false);
+
+  // How many lines it takes depends on the width, so a resize can change the answer.
+  useLayoutEffect(() => {
+    const el = paragraph.current;
+    if (!el || expanded) return;
+    const measure = () => setIsLong(el.scrollHeight > el.clientHeight);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [text, expanded]);
+
+  const toggle = () => {
+    flushSync(() => setExpanded(!expanded));
+    // The text shrinks above the button, which can leave both off the top of the screen.
+    if (expanded) box.current?.scrollIntoView({ block: "nearest" });
+  };
+
+  return (
+    <div ref={box} className="mt-4 max-w-lg">
+      {/* Its line breaks wait until it is open: blank lines would use up the few there are. */}
+      <p
+        ref={paragraph}
+        className={cn("text-sm text-ink wrap-anywhere", expanded ? "whitespace-pre-line" : "line-clamp-3")}
+      >
+        {text}
+      </p>
+      {isLong && (
+        <button type="button" onClick={toggle} className={cn(quietButtonClass, "-ml-3")}>
+          {expanded ? "Show less" : "Show more"}
+        </button>
+      )}
+    </div>
+  );
 }
 
 function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageProps["onAdd"] }) {
@@ -154,6 +198,7 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
             <div>
               <h2 className="text-xl font-semibold text-ink wrap-anywhere">{details.title}</h2>
               {details.releaseYear && <p className="mt-1 text-xs text-muted">{details.releaseYear}</p>}
+              {details.summary && <Summary key={details.igdbId} text={details.summary} />}
             </div>
 
             {!inCollection && (

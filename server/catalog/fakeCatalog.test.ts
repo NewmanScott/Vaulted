@@ -73,6 +73,16 @@ describe("default fake Catalog fixtures", () => {
     expect((await catalog.search("Playwright"))[0]).not.toHaveProperty("publishers");
   });
 
+  it("have titles with a long summary, a short one and none, and give it with the details only", async () => {
+    const catalog = createFakeCatalog();
+
+    expect((await catalog.details(1001))?.summary?.length).toBeGreaterThan(600);
+    expect((await catalog.details(1012))?.summary).toBe("A short puzzle about opening windows.");
+    expect((await catalog.details(1002))?.summary).toBeNull();
+    expect((await catalog.search("Playwright"))[0]).not.toHaveProperty("summary");
+    expect((await catalog.lookup([1001]))[0]).not.toHaveProperty("summary");
+  });
+
   it.each([
     "Playwright Test Game",
     "Backlog Game",

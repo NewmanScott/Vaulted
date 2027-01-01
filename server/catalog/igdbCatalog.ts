@@ -31,7 +31,7 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const REQUEST_INTERVAL_MS = 250;
 const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
 const GAME_FIELDS = `fields ${FIELD_NAMES};`;
-const DETAIL_FIELDS = `fields ${FIELD_NAMES}, involved_companies.publisher, involved_companies.company.name;`;
+const DETAIL_FIELDS = `fields ${FIELD_NAMES}, involved_companies.publisher, involved_companies.company.name, summary;`;
 const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
@@ -44,6 +44,7 @@ interface IgdbGame {
   total_rating?: number;
   total_rating_count?: number;
   similar_games?: number[];
+  summary?: string;
   involved_companies?: (number | { publisher?: boolean; company?: IgdbTag })[];
 }
 
@@ -148,7 +149,13 @@ export function createIgdbCatalog({
     },
     async details(igdbId) {
       const [game] = await queryGames(`where id = ${igdbId}; ${DETAIL_FIELDS} limit 1;`);
-      return game ? { ...toCatalogResult(game), publishers: toPublishers(game.involved_companies) } : null;
+      return game
+        ? {
+            ...toCatalogResult(game),
+            publishers: toPublishers(game.involved_companies),
+            summary: game.summary?.trim() || null,
+          }
+        : null;
     },
     async highlyRated(genreIds = []) {
       const filters = [

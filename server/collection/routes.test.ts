@@ -58,6 +58,16 @@ describe("GET /api/igdb/titles/:igdbId", () => {
     expect(await response.json()).toMatchObject({ igdbId: 1001, title: "Playwright Test Game", publishers: ["Test Publisher"] });
   });
 
+  it("gives a summary that a Game added with it doesn't keep", async () => {
+    const title = await (await get("/api/igdb/titles/1012")).json();
+    expect(title.summary).toBe("A short puzzle about opening windows.");
+
+    const added = await post("/api/games", { ...title, status: "backlog" });
+    expect(added.status).toBe(201);
+    expect(await added.json()).not.toHaveProperty("summary");
+    expect(await (await get("/api/games/title/1012")).json()).not.toHaveProperty("summary");
+  });
+
   it.each(["999999", "0", "abc", "1.5", "1);"])("answers 404 for %s, which is no title", async (id) => {
     const response = await get(`/api/igdb/titles/${encodeURIComponent(id)}`);
     expect(response.status).toBe(404);

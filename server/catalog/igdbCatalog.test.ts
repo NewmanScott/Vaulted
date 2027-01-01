@@ -52,6 +52,7 @@ describe("IGDB Catalog details", () => {
       genres: [],
       platforms: [],
       publishers: ["Annapurna Interactive"],
+      summary: null,
     });
     const query = igdb.gameRequests()[0].body;
     expect(query).toContain("where id = 7;");
@@ -65,6 +66,20 @@ describe("IGDB Catalog details", () => {
 
     const unknown = createIgdbCatalog({ ...credentials, post: fakeIgdb([]).post });
     expect(await unknown.details(8)).toBeNull();
+  });
+});
+
+describe("IGDB Catalog summary", () => {
+  it.each([
+    ["A solar system in a time loop.\n", "A solar system in a time loop."],
+    [" \n", null],
+    [undefined, null],
+  ])("reads %j as %j", async (summary, expected) => {
+    const igdb = fakeIgdb([{ id: 7, name: "Outer Wilds", summary }]);
+    const catalog = createIgdbCatalog({ ...credentials, post: igdb.post });
+
+    expect(await catalog.details(7)).toMatchObject({ summary: expected });
+    expect(igdb.gameRequests()[0].body).toMatch(/fields [^;]*\bsummary\b/);
   });
 });
 
