@@ -242,10 +242,22 @@ test("shows similar titles last, the same ones whatever is in the Collection, wi
 });
 
 test("a similar title opens its page from the top with nothing left of the last, and Back returns", async ({ page }) => {
-  await addGameWithStatus(page, "Stats Refresh Game", "backlog");
-  await page.goto("/?status=backlog");
-  await cover(page, "Stats Refresh Game").click();
+  await addGameWithStatus(page, "Stats Refresh Game", "playing");
+  await seedGames(page, 9);
   await page.setViewportSize({ width: 375, height: 740 });
+  const view = "/?status=playing&sort=title-asc";
+  await page.goto(view);
+  await cover(page, "Stats Refresh Game").scrollIntoViewIfNeeded();
+  const scrolled = await page.evaluate(() => window.scrollY);
+  expect(scrolled).toBeGreaterThan(100);
+  await cover(page, "Stats Refresh Game").click();
+  // Held, so its answer can't be what clears the last title's row.
+  let answer = () => {};
+  const held = new Promise<void>((resolve) => (answer = resolve));
+  await page.route("**/api/igdb/titles/1002/similar", async (route) => {
+    await held;
+    await route.continue();
+  });
 
   const link = similar(page).getByRole("link", { name: "Backlog Game" });
   await link.focus();
@@ -258,6 +270,7 @@ test("a similar title opens its page from the top with nothing left of the last,
   await expect(page.getByRole("region", { name: "All players" })).toBeVisible();
   await expect(similar(page)).toHaveCount(0);
   await expect(shots(page)).toHaveCount(0);
+  answer();
 
   await page.goBack();
   await expect(heading(page, "Stats Refresh Game")).toBeVisible();
@@ -266,7 +279,8 @@ test("a similar title opens its page from the top with nothing left of the last,
   await expect(heading(page, "Backlog Game")).toBeVisible();
   await page.getByRole("link", { name: "Back to Collection" }).click();
   await expect(cover(page, "Stats Refresh Game")).toBeVisible();
-  expect(path(page)).toBe("/?status=backlog");
+  expect(path(page)).toBe(view);
+  await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(scrolled);
 });
 
 test("the page doesn't wait for similar titles, and leaves them out when they fail or come too late", async ({ page }) => {
@@ -300,6 +314,8 @@ test("the page doesn't wait for similar titles, and leaves them out when they fa
   const late = page.waitForResponse("**/api/igdb/titles/1012/similar");
   answer();
   await (await late).finished();
+  // Time to show it, were it taken.
+  await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
   await expect(similar(page)).toHaveCount(0);
 
   await page.route("**/api/igdb/titles/*/similar", (route) =>
@@ -359,6 +375,34 @@ test("going back keeps the scroll position", async ({ page }) => {
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBe(before);
 });
 
+for (const layout of ["grid", "list"]) {
+  test(`Edit and Remove in the ${layout} hide again after going back, unless the keyboard is in use`, async ({ page }) => {
+    await page.evaluate((saved) => localStorage.setItem("vaulted_layout", saved), layout);
+    await seedGames(page, 1);
+    await page.reload();
+    const shown = (name: string) =>
+      page.getByRole("button", { name: `${name} Game 01` }).evaluate((el) => getComputedStyle(el.closest(".reveal-on-hover")!).opacity);
+    const back = {
+      link: () => page.getByRole("link", { name: "Back to Collection" }).click(),
+      browser: () => page.goBack(),
+    };
+    for (const goBack of Object.values(back)) {
+      await cover(page, "Game 01").click();
+      await expect(heading(page, "Game 01")).toBeVisible();
+      await goBack();
+      await expect(cover(page, "Game 01")).toBeFocused();
+      await page.mouse.move(0, 0);
+      for (const name of ["Edit", "Remove"]) await expect.poll(() => shown(name)).toBe("0");
+    }
+
+    await cover(page, "Game 01").press("Enter");
+    await expect(heading(page, "Game 01")).toBeVisible();
+    await page.goBack();
+    await expect(cover(page, "Game 01")).toBeFocused();
+    for (const name of ["Edit", "Remove"]) await expect.poll(() => shown(name)).toBe("1");
+  });
+}
+
 test("a cover opens in a new tab when asked to", async ({ page, context }) => {
   await seedGames(page, 1);
   await page.reload();
@@ -410,7 +454,8 @@ test("a title added in Add Game while its page is open turns into the player's o
 });
 
 test("says when a title can't be added, or is already there from another tab", async ({ page }) => {
-  await page.goto("/titles/1001");
+  // The Collection loads a moment after the page, and would find the Game added below before it is clicked.
+  await page.goto("/titles/1001", { waitUntil: "networkidle" });
   let failing = true;
   await page.route("**/api/games", (route) =>
     failing ? route.fulfill({ status: 500, json: { error: "The shelf fell over." } }) : route.fallback()

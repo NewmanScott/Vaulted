@@ -133,7 +133,7 @@ describe("GET /api/igdb/titles/:igdbId/similar", () => {
       similar(2),
       similar(3, 0),
       similar(4, 71.5),
-      similar(5, 90),
+      { ...similar(5, 90), coverUrl: "https://covers.test/5.jpg" },
       similar(6, 71.4),
       similar(7, 80),
       similar(8, 95, [2]),
@@ -142,7 +142,7 @@ describe("GET /api/igdb/titles/:igdbId/similar", () => {
     const response = await getFrom(catalog, "/api/igdb/titles/1/similar");
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual(
-      [5, 7, 4, 6, 3, 2].map((igdbId) => ({ igdbId, title: `Title ${igdbId}`, coverUrl: null }))
+      [5, 7, 4, 6, 3, 2].map((igdbId) => ({ igdbId, title: `Title ${igdbId}`, coverUrl: igdbId === 5 ? "https://covers.test/5.jpg" : null }))
     );
   });
 

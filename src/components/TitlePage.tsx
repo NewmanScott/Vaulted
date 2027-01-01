@@ -287,7 +287,8 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
               </section>
             )}
 
-            {similar.length > 0 && <SimilarTitles titles={similar} />}
+            {/* After the totals, which would push it down. */}
+            {totals && similar.length > 0 && <SimilarTitles titles={similar} />}
 
             {!title?.details && (
               <div role="alert" className="space-y-4 text-sm text-muted">
