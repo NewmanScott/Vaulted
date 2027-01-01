@@ -21,6 +21,16 @@ colors:
   rating-high: "#14532d"
   unrated: "#4b5563"
 typography:
+  main-figure:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "44px"
+    fontWeight: 600
+    lineHeight: 1.1
+  title-name:
+    fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "28px"
+    fontWeight: 600
+    lineHeight: 1.25
   headline:
     fontFamily: "Inter Variable, ui-sans-serif, system-ui, sans-serif"
     fontSize: "20px"
@@ -159,7 +169,7 @@ This is a dark product, always. It rejects neon gamer styling (glowing RGB gradi
 - Large 3:4 covers with no box around them; the title and one line of facts sit below.
 - Dark blue-grey surfaces separated by thin hairlines.
 - One blue accent, for primary actions, selected states and focus.
-- One font, four sizes, sentence case everywhere.
+- One font, four sizes plus two for a title's name and a page's main figure, sentence case everywhere.
 - Every control is at least 44px to the finger and shows a visible focus ring.
 
 ## Colors
@@ -179,7 +189,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Muted** (#9aa1ae): Secondary text, field labels, placeholders and icons, 7:1 on Canvas. Nothing dimmer may carry text.
 
 ### Status
-- **Playing** (#4f8cff), **Complete** (#3fbf7f), **Backlog** (#8b93a3), **Dropped** (#e0655f): The dot beside a Status name and the bars by Status, one split bar in Stats and four on a Title page. Playing shares its blue with Accent.
+- **Playing** (#4f8cff), **Complete** (#3fbf7f), **Backlog** (#8b93a3), **Dropped** (#e0655f): The dot beside a Status name and the bars by Status, one split bar in Stats and on a Title page. Playing shares its blue with Accent.
 
 ### Semantic
 - **Danger** (#f87171): Error text, the error banner (10% fill, 30% border), the Remove action, and the fill of destructive buttons with Canvas text on it.
@@ -200,8 +210,10 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 **Font:** Inter, served by the app itself, with the system sans-serif as fallback. There is no second family: hierarchy comes from size, weight and the step from Ink to Muted. Numbers use tabular figures.
 
 ### Hierarchy
-- **Headline** (600, 20px, line-height 1.4): The wordmark, the name on a Title page, the heading of the Stats page and the figures in stat tiles.
-- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the headings of Your Ratings, Your taste, Your year and Your Backlog on the Stats page.
+- **Main Figure** (600, 44px, line-height 1.1): The one figure a page leads with, such as the average Rating on a Title page.
+- **Title Name** (600, 28px, line-height 1.25): The title's name on its Title page.
+- **Headline** (600, 20px, line-height 1.4): The wordmark, the heading of the Stats page and the figures in stat tiles.
+- **Dialog Title** (600, 16px, line-height 1.4): Dialog titles, empty-page headings and the headings of Your Ratings, Your taste, Your year and Your Backlog on the Stats page, and of All players and Similar titles on a Title page.
 - **Title** (600, 14px, line-height 1.45): Game titles and button text. Tabs, choices and menu items use the same size at 500.
 - **Body** (400, 14px, line-height 1.45): Field text and messages.
 - **Secondary** (400, 13px, line-height 1.45): Status, Rating, release year or date, Notes in the list, hints and tables, usually in Muted. A number on a Rating color is 600 in Ink.
@@ -210,7 +222,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 ### Named Rules
 **The Sentence Case Rule.** All text is in sentence case with normal letter spacing. Glossary terms may keep their capital, as in Game and Backlog. The one uppercase letter is the initial in the account button.
 
-**The Four Sizes Rule.** 13, 14, 16 and 20px are the only text sizes. The theme removes Tailwind's others.
+**The Four Sizes Rule.** 13, 14, 16 and 20px are the text sizes. Two more have one use each: 28px for a title's name on its Title page, and 44px for the main figure on a page, at most one. The theme removes Tailwind's others.
 
 ## Layout
 
@@ -220,7 +232,7 @@ A dark blue-grey palette with one blue accent, four Status colors and one Rating
 - **Filter row:** 60px tall on phones and 72px from 768px. Status tabs are on the left; Platform, Genre, Sort, the grid and list switch and the View menu are on the right. What doesn't fit moves into the View menu: Platform and Genre below 1280px, Sort and the layout switch below 768px. On a phone the tabs scroll sideways and fade at the cut edge.
 - **Grid:** 2 columns, then 3 from 640px, 4 from 1024px and 5 from 1280px. Rows are 28px apart; columns are 16px apart on phones and 20px from 640px. Every page size (10, 50 or 100 Games) fills complete rows of 5.
 - **List:** rows divided by hairlines, with 12px of padding above and below.
-- **Title page:** takes the place of the Collection, without the search, filter row and page controls. The cover is 176px wide on phones, 240px from 640px and 288px from 1024px. The details sit beside it from 640px and under it below that, in this order: name, release date and Summary, the Add choices when the title isn't in the Collection, then Developer, Publisher, available platforms and Genres, then the Screenshots, the totals for all players, and the Similar titles.
+- **Title page:** takes the place of the Collection, without the search, filter row and page controls. From 1024px it has three columns: what the title is, what it looks like, and the decision. The left one is 200px wide, and 240px from 1280px, with the cover, then Developer, Publisher, Genres and available platforms. The middle one takes the rest, with the name, release date, Summary, Screenshots and Similar titles. The right one is 260px wide, and 300px from 1280px, with the Add choices, then All players, which is at the top when the title is in the Collection. The columns are 32px apart, and 40px from 1280px. Below 1024px everything but the cover is in one column, in this order: name, release date and Summary, the Add choices, the facts, the Screenshots, All players, and the Similar titles. It sits beside a 240px cover from 640px, and under a 176px one on phones. Tab and screen readers go down each column in turn.
 - **Stats:** takes the place of the Collection in the same way, at the full content width. The four tiles are two to a row, and four from 1024px. Below them is the bar split by Status, then Your Ratings and Your taste, each under a hairline. From 1024px the columns by Rating sit beside the highest- and lowest-rated Game, and the Platforms beside the Genres, with the columns by decade below the Platforms. Your year follows, under a hairline, with its months beside its Top Rated from 1024px, and Your Backlog is last, at the full width; on smaller screens everything is in one column, except the Games waiting longest, three to a row from 640px.
 - **Page controls:** a bar at the end of the page, with the count on the left and page numbers in the center. They stack on a phone.
 - **Breakpoints:** 640, 768, 1024 and 1280px (Tailwind's defaults). In Edit, the two dates sit side by side from 420px.
@@ -278,14 +290,14 @@ One shape: 44px tall, 8px corners, 16px side padding, 14px semibold text.
 ### Title page
 - **Back to Collection:** a quiet link above the cover.
 - **For a Game:** no action, and none of the player's own Status or Rating, since the page says the same to everyone. Edit is on the Game's card.
-- **Add:** for any other title, between two hairlines, the four Statuses as choices and a primary Add to Collection button.
+- **Add:** for any other title, the four Statuses as choices and a primary Add to Collection button. From 1024px the Statuses are two to a row and the button is as wide as the column; below that the section is between two hairlines.
 - **Release date:** 13px Muted text under the name, written in full, such as May 19, 2015. When the Catalog knows less it is May 2015, Q2 2015 or 2015, and it is the year when the Catalog can't be reached.
 - **Summary:** 14px Ink text under the release date, at most 512px wide. A long one is cut to three lines, so the Statuses under it still fit on a phone screen, with a quiet Show more button under it that turns into Show less. A title without one leaves no gap.
 - **Facts:** a field label over 14px Ink text. A fact the Catalog doesn't have is left out, label included.
-- **Screenshots:** under a hairline, up to six 16:9 pictures with 8px corners on Surface, two to a row and three from 1024px, 12px apart. Hover brightens one by 10%, as on a cover. Each holds its space while it loads, and shows the crossed-out picture icon if it can't. A title without any leaves the section out.
+- **Screenshots:** up to six 16:9 pictures with 8px corners on Surface: the first as wide as the column, and the others in a strip of five places below it, 8px apart. With only one there is no strip. They have no visible heading. Hover brightens one by 10%, as on a cover. Each holds its space while it loads, and shows the crossed-out picture icon if it can't. A title without any leaves the section out.
 - **Open Screenshot:** a dialog at most 1024px wide, titled with its place, such as Screenshot 2 of 6. The whole picture fits on the screen, on Surface, with no padding around it. Previous and Next are secondary buttons in the footer, and the left and right arrow keys do the same; after the last comes the first. One that can't be loaded says so in 14px Muted text.
-- **All players:** under a hairline, a bar for each Status and two tiles like those in Stats, at most 448px wide. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
-- **Similar titles:** last, under a hairline, up to six 3:4 covers, three to a row and six from 1024px, 12px apart. Each has its name under it, 14px at 600 on up to two lines, and both are one link to its Title page. Hover brightens the cover by 10%. They come in after the rest of the page, with nothing in their place until then, and the section is left out when there are none or they can't be loaded. Nothing marks the ones in the Collection.
+- **All players:** a 16px heading, the average Rating as a 44px figure with "out of 10" and the number of Ratings beside it in Muted, then one bar split by Status as in Stats, with the four Statuses and their counts two to a row, at most 448px wide. A hairline divides it from what is above it in its column. Too few Ratings for an average, or no player with the title, is said in 14px Muted text.
+- **Similar titles:** last in their column, under a 16px heading, and a hairline below 1024px, up to six 3:4 covers, three to a row and six from 1280px, 12px apart. Each has its name under it, 14px at 600 on up to two lines, and both are one link to its Title page. Hover brightens the cover by 10%. They come in after the rest of the page, with nothing in their place until then, and the section is left out when there are none or they can't be loaded. Nothing marks the ones in the Collection.
 - **Nothing to show:** an unknown title, or a Catalog that can't be reached, gets a 16px heading and a Muted hint like an empty page, with Try again when that could help.
 
 ### Status and Rating

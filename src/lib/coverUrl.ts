@@ -6,7 +6,11 @@ export function getHighResCoverUrl(coverUrl: string | null | undefined): string 
   return coverUrl ? withImageSize(coverUrl, "t_cover_big_2x") : null;
 }
 
-/** A screenshot 569px wide, or up to 1920px when `large`. */
-export function getScreenshotUrl(url: string, large = false): string {
-  return withImageSize(url, large ? "t_1080p" : "t_screenshot_med");
+const SCREENSHOT_SIZES = { small: "t_screenshot_med", medium: "t_720p", large: "t_1080p" };
+
+export type ScreenshotSize = keyof typeof SCREENSHOT_SIZES;
+
+/** A screenshot 569px wide when small, and up to 1280px when medium or 1920px when large. */
+export function getScreenshotUrl(url: string, size: ScreenshotSize): string {
+  return withImageSize(url, SCREENSHOT_SIZES[size]);
 }

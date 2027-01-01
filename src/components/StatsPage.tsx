@@ -27,7 +27,7 @@ interface StatsPageProps {
 
 const statLabelClass = "text-xs font-medium text-muted";
 
-export function formatAverage(value: number | null | undefined): string {
+function formatAverage(value: number | null | undefined): string {
   if (value === null || value === undefined || Number.isNaN(value)) return "—";
   return `${value.toFixed(1)} / 10`;
 }
@@ -70,24 +70,8 @@ function CountBar({ count, max, barClassName }: CountBarProps) {
   );
 }
 
-/** A count for each Status, in its own color, out of `total`. */
-export function StatusBars({ byStatus, total }: { byStatus: Record<GameStatus, number>; total: number }) {
-  return (
-    <dl className="space-y-3">
-      {STATUS_OPTIONS.map(({ value, label }) => (
-        <div key={value} className="grid grid-cols-[5.5rem_1fr] items-center gap-3">
-          <dt className="text-xs text-muted">{label}</dt>
-          <dd>
-            <CountBar count={byStatus[value]} max={total} barClassName={STATUS_COLORS[value]} />
-          </dd>
-        </div>
-      ))}
-    </dl>
-  );
-}
-
-/** The Collection as one bar split by Status, with each Status and its count under it. */
-function StatusSplit({ byStatus }: { byStatus: Record<GameStatus, number> }) {
+/** One bar split by Status, with each Status and its count under it. */
+export function StatusSplit({ byStatus, listClassName }: { byStatus: Record<GameStatus, number>; listClassName?: string }) {
   return (
     <>
       <div className="flex h-2 gap-0.5 overflow-hidden rounded-full" aria-hidden>
@@ -95,9 +79,9 @@ function StatusSplit({ byStatus }: { byStatus: Record<GameStatus, number> }) {
           <div key={value} className={cn("min-w-1 basis-0", STATUS_COLORS[value])} style={{ flexGrow: byStatus[value] }} />
         ))}
       </div>
-      <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs">
+      <dl className={cn("mt-3 flex flex-wrap gap-x-6 gap-y-2 text-xs", listClassName)}>
         {STATUS_OPTIONS.map(({ value, label }) => (
-          <div key={value} className="flex items-center gap-2">
+          <div key={value} className="flex items-center justify-between gap-2">
             <dt className="flex items-center gap-2 text-muted">
               <StatusDot status={value} />
               {label}

@@ -276,6 +276,14 @@
       }
     },
     "typographyMeta": {
+      "main-figure": {
+        "displayName": "Main Figure",
+        "purpose": "The one figure a page leads with, such as the average Rating on a Title page."
+      },
+      "title-name": {
+        "displayName": "Title Name",
+        "purpose": "A title's name on its Title page."
+      },
       "headline": {
         "displayName": "Headline",
         "purpose": "The wordmark and the figures in stat tiles."
@@ -473,7 +481,7 @@
       },
       {
         "name": "The Four Sizes Rule",
-        "body": "13, 14, 16 and 20px are the only text sizes. The theme removes Tailwind's others.",
+        "body": "13, 14, 16 and 20px are the text sizes. Two more have one use each: 28px for a title's name on its Title page, and 44px for the main figure on a page, at most one. The theme removes Tailwind's others.",
         "section": "typography"
       },
       {

@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { formatReleaseDate } from "../lib/gameDates";
 import type { useTitlePage } from "../lib/useTitlePage";
@@ -10,7 +10,7 @@ import { Cover } from "./GameCard";
 import { FormError } from "./Modal";
 import { BackToCollection, PageMessage } from "./PageParts";
 import { Screenshots } from "./Screenshots";
-import { formatAverage, StatTile, StatusBars } from "./StatsPage";
+import { StatusSplit } from "./StatsPage";
 import { StatusSelector } from "./StatusSelector";
 import { TitleLink } from "./TitleLink";
 
@@ -23,6 +23,20 @@ interface TitlePageProps {
   /** Rejects with a user-facing message when the title can't be added. */
   onAdd: (title: TitleDetails, status: GameStatus) => Promise<void>;
 }
+
+/** From 1024px, Tailwind's `lg`. What moves between columns then is rendered in its new place, so Tab and screen readers follow what is seen. */
+const wideScreen = window.matchMedia("(min-width: 64rem)");
+const onWideChange = (onChange: () => void) => {
+  wideScreen.addEventListener("change", onChange);
+  return () => wideScreen.removeEventListener("change", onChange);
+};
+
+const columnsClass =
+  "grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-[15rem_minmax(0,1fr)] sm:gap-8 lg:grid-cols-[12.5rem_minmax(0,1fr)_16.25rem] xl:grid-cols-[15rem_minmax(0,1fr)_18.75rem] xl:gap-10";
+
+const coverBoxClass = "aspect-[3/4] w-44 overflow-hidden rounded-lg bg-surface sm:w-full";
+
+const sectionHeadingClass = "mb-3 text-base font-semibold text-ink";
 
 /** What a Game keeps of its title, for when the Catalog can't say. */
 function detailsFrom({ igdbId, title, coverUrl, releaseYear, genres, availablePlatforms }: Game): TitleDetails {
@@ -83,8 +97,14 @@ function Summary({ text }: { text: string }) {
   );
 }
 
-function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageProps["onAdd"] }) {
-  const [status, setStatus] = useState<GameStatus>("playing");
+interface AddTitleProps {
+  details: TitleDetails;
+  status: GameStatus;
+  onStatusChange: (status: GameStatus) => void;
+  onAdd: TitlePageProps["onAdd"];
+}
+
+function AddTitle({ details, status, onStatusChange, onAdd }: AddTitleProps) {
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -105,9 +125,14 @@ function AddTitle({ details, onAdd }: { details: TitleDetails; onAdd: TitlePageP
     <div className="space-y-4">
       <div>
         <p className={fieldLabelClass}>Status</p>
-        <StatusSelector label={`Status for ${details.title}`} value={status} onChange={setStatus} />
+        <StatusSelector
+          label={`Status for ${details.title}`}
+          value={status}
+          onChange={onStatusChange}
+          className="lg:grid lg:grid-cols-2"
+        />
       </div>
-      <button type="button" aria-disabled={adding} onClick={() => void add()} className={primaryButtonClass}>
+      <button type="button" aria-disabled={adding} onClick={() => void add()} className={cn(primaryButtonClass, "lg:w-full")}>
         {adding ? "Adding…" : "Add to Collection"}
       </button>
       {error && <FormError>{error}</FormError>}
@@ -119,28 +144,26 @@ function Totals({ playerCount, byStatus, ratedCount, averageRating }: TitleTotal
   if (playerCount === 0) return <p className="text-sm text-muted">No player has this title yet.</p>;
   return (
     <div className="max-w-md space-y-4">
-      <StatusBars byStatus={byStatus} total={playerCount} />
-      <dl className="grid grid-cols-2 gap-3">
-        <StatTile label="Average Rating">
-          {averageRating === null ? (
-            <span className="text-sm font-normal text-muted">Not enough Ratings yet</span>
-          ) : (
-            formatAverage(averageRating)
-          )}
-        </StatTile>
-        <StatTile label="Ratings">{ratedCount}</StatTile>
-      </dl>
+      {averageRating === null ? (
+        <p className="text-sm text-muted">Not enough Ratings for an average yet: {ratedCount} so far.</p>
+      ) : (
+        <p className="text-xs text-muted">
+          <span className="sr-only">Average Rating </span>
+          <span className="text-5xl font-semibold text-ink">{averageRating.toFixed(1)}</span> out of 10, from {ratedCount} Ratings
+        </p>
+      )}
+      <StatusSplit byStatus={byStatus} listClassName="grid grid-cols-2" />
     </div>
   );
 }
 
 function SimilarTitles({ titles }: { titles: TitlePreview[] }) {
   return (
-    <section aria-labelledby="similar-titles" className="border-t border-line pt-4">
-      <h3 id="similar-titles" className="mb-3 text-xs font-medium text-muted">
+    <section aria-labelledby="similar-titles" className="border-t border-line pt-6 lg:border-0 lg:pt-0">
+      <h3 id="similar-titles" className={sectionHeadingClass}>
         Similar titles
       </h3>
-      <ul className="grid grid-cols-3 gap-3 lg:grid-cols-6">
+      <ul className="grid grid-cols-3 gap-3 xl:grid-cols-6">
         {titles.map(({ igdbId, title, coverUrl }) => (
           <li key={igdbId} className="min-w-0">
             <TitleLink igdbId={igdbId} className="group block rounded-lg">
@@ -166,6 +189,9 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
   const loading = isLoggedIn && (!title || !owned);
   const details = loading ? null : (title?.details ?? (game && detailsFrom(game)));
   const name = details?.title;
+  const isWide = useSyncExternalStore(onWideChange, () => wideScreen.matches);
+  // Kept here, so it stays when the Add choices move to another column.
+  const [status, setStatus] = useState<GameStatus>("playing");
 
   useEffect(() => {
     document.title = name ? `${name} · Vaulted` : "Vaulted";
@@ -193,8 +219,8 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
     ? [
         { label: details.developers.length > 1 ? "Developers" : "Developer", names: details.developers },
         { label: details.publishers.length > 1 ? "Publishers" : "Publisher", names: details.publishers },
-        { label: "Available platforms", names: details.platforms.map(({ name }) => name) },
         { label: "Genres", names: details.genres.map(({ name }) => name) },
+        { label: "Available platforms", names: details.platforms.map(({ name }) => name) },
       ].filter(({ names }) => names.length > 0)
     : [];
 
@@ -202,6 +228,49 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
     <button type="button" onClick={onRetry} className={secondaryButtonClass}>
       Try again
     </button>
+  );
+
+  const factList = facts.length > 0 && (
+    <dl className="space-y-4">
+      {facts.map(({ label, names }) => (
+        <div key={label}>
+          <dt className={fieldLabelClass}>{label}</dt>
+          <dd className="text-sm text-ink wrap-anywhere">{names.join(", ")}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+
+  const addSection = details && !inCollection && (
+    <section aria-label="Your Collection" className="border-y border-line py-4 lg:border-0 lg:py-0">
+      {owned?.error ? (
+        <div className="space-y-4">
+          <FormError>{owned.error}</FormError>
+          {retryButton}
+        </div>
+      ) : game ? (
+        <p className="text-sm text-muted">Removed from your Collection.</p>
+      ) : (
+        <AddTitle details={details} status={status} onStatusChange={setStatus} onAdd={addAndFocus} />
+      )}
+    </section>
+  );
+
+  const totalsSection = totals && (
+    <section aria-labelledby="all-players" className="border-t border-line pt-6 first:border-0 first:pt-0">
+      <h3 id="all-players" className={sectionHeadingClass}>
+        All players
+      </h3>
+      {totals.numbers ? (
+        <Totals {...totals.numbers} />
+      ) : (
+        <div className="space-y-4 text-sm text-muted">
+          {/* Not a FormError, which would scroll the page down to it as the page opens. */}
+          <p role="alert">{totals.error}</p>
+          {retryButton}
+        </div>
+      )}
+    </section>
   );
 
   return (
@@ -214,12 +283,14 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
       {!isLoggedIn ? (
         <PageMessage title="Log in to see this title" hint="Its page opens as soon as you log in." />
       ) : loading ? (
-        <div className="flex animate-pulse flex-col gap-6 sm:flex-row sm:gap-8 lg:gap-10" aria-hidden>
-          <div className="aspect-[3/4] w-44 shrink-0 rounded-lg bg-surface sm:w-60 lg:w-72" />
-          <div className="flex-1">
-            <div className="h-7 w-56 rounded-lg bg-surface" />
-            <div className="mt-6 h-20 rounded-lg bg-surface" />
+        <div className={cn(columnsClass, "animate-pulse")} aria-hidden>
+          <div className={cn(coverBoxClass, "self-start")} />
+          <div>
+            <div className="h-9 w-56 max-w-full rounded-lg bg-surface" />
+            <div className="mt-6 h-16 max-w-lg rounded-lg bg-surface" />
+            <div className="mt-6 aspect-video rounded-lg bg-surface" />
           </div>
+          <div className="hidden h-64 rounded-lg bg-surface lg:block" />
         </div>
       ) : !details ? (
         title?.unknown ? (
@@ -230,64 +301,27 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
           </PageMessage>
         )
       ) : (
-        <article className="flex flex-col gap-6 pb-12 sm:flex-row sm:gap-8 lg:gap-10">
-          <div className="aspect-[3/4] w-44 shrink-0 self-start overflow-hidden rounded-lg bg-surface sm:w-60 lg:w-72">
-            <Cover coverUrl={details.coverUrl} width={288} height={384} large />
+        <article className={cn(columnsClass, "pb-12")}>
+          <div className="min-w-0 space-y-6">
+            <div className={coverBoxClass}>
+              <Cover coverUrl={details.coverUrl} width={240} height={320} large />
+            </div>
+            {isWide && factList}
           </div>
 
-          <div className="min-w-0 flex-1 space-y-6">
+          <div className="min-w-0 space-y-6">
             <div>
-              <h2 className="text-xl font-semibold text-ink wrap-anywhere">{details.title}</h2>
+              <h2 className="text-2xl font-semibold text-ink wrap-anywhere">{details.title}</h2>
               {released && <p className="mt-1 text-xs text-muted">{released}</p>}
               {details.summary && <Summary key={details.igdbId} text={details.summary} />}
             </div>
 
-            {!inCollection && (
-              <section aria-label="Your Collection" className="border-y border-line py-4">
-                {owned?.error ? (
-                  <div className="space-y-4">
-                    <FormError>{owned.error}</FormError>
-                    {retryButton}
-                  </div>
-                ) : game ? (
-                  <p className="text-sm text-muted">Removed from your Collection.</p>
-                ) : (
-                  <AddTitle details={details} onAdd={addAndFocus} />
-                )}
-              </section>
-            )}
-
-            {facts.length > 0 && (
-              <dl className="space-y-4">
-                {facts.map(({ label, names }) => (
-                  <div key={label}>
-                    <dt className={fieldLabelClass}>{label}</dt>
-                    <dd className="text-sm text-ink wrap-anywhere">{names.join(", ")}</dd>
-                  </div>
-                ))}
-              </dl>
-            )}
-
+            {!isWide && addSection}
+            {!isWide && factList}
             {details.screenshots.length > 0 && <Screenshots key={details.igdbId} urls={details.screenshots} />}
+            {!isWide && totalsSection}
 
-            {totals && (
-              <section aria-labelledby="all-players" className="border-t border-line pt-4">
-                <h3 id="all-players" className="mb-3 text-xs font-medium text-muted">
-                  All players
-                </h3>
-                {totals.numbers ? (
-                  <Totals {...totals.numbers} />
-                ) : (
-                  <div className="space-y-4 text-sm text-muted">
-                    {/* Not a FormError, which would scroll the page down to it as the page opens. */}
-                    <p role="alert">{totals.error}</p>
-                    {retryButton}
-                  </div>
-                )}
-              </section>
-            )}
-
-            {/* After the totals, which would push it down. */}
+            {/* After the totals, which would push it down on a narrow screen. */}
             {totals && similar.length > 0 && <SimilarTitles titles={similar} />}
 
             {!title?.details && (
@@ -300,6 +334,13 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
               </div>
             )}
           </div>
+
+          {isWide && (
+            <div className="min-w-0 space-y-6">
+              {addSection}
+              {totalsSection}
+            </div>
+          )}
         </article>
       )}
     </>
