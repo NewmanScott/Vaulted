@@ -455,7 +455,7 @@
       "Large 3:4 covers with no box around them; the title and one line of facts sit below.",
       "Dark blue-grey surfaces separated by thin hairlines.",
       "One blue accent, for primary actions, selected states and focus.",
-      "One font, four sizes, sentence case everywhere.",
+      "One font, four sizes plus two for a title's name and a page's main figure, sentence case everywhere.",
       "Every control is at least 44px to the finger and shows a visible focus ring."
     ],
     "rules": [

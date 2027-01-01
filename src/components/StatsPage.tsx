@@ -53,17 +53,15 @@ export function StatTile({ label, note, children }: StatTileProps) {
 interface CountBarProps {
   count: number;
   max: number;
-  /** The bar's fill. */
-  barClassName: string;
 }
 
 /** A count with a bar showing its share of `max`. */
-function CountBar({ count, max, barClassName }: CountBarProps) {
+function CountBar({ count, max }: CountBarProps) {
   const pct = max > 0 ? (count / max) * 100 : 0;
   return (
     <div className="flex items-center gap-3">
       <div className="h-1 flex-1 overflow-hidden rounded-full bg-line" aria-hidden>
-        <div className={cn("h-full rounded-full", barClassName)} style={{ width: `${pct}%` }} />
+        <div className="h-full rounded-full bg-control" style={{ width: `${pct}%` }} />
       </div>
       <span className="w-8 text-right text-xs font-semibold text-ink">{count}</span>
     </div>
@@ -175,7 +173,7 @@ function Breakdown({ name, rows, note }: BreakdownProps) {
             <tr key={row.id}>
               <th scope="row" className="break-words py-2 text-left font-normal text-muted">{row.name}</th>
               <td className="py-2 pl-3">
-                <CountBar count={row.count} max={max} barClassName="bg-control" />
+                <CountBar count={row.count} max={max} />
               </td>
               <td className="whitespace-nowrap py-2 text-right">
                 {row.averageRating !== null && (

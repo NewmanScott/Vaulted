@@ -97,18 +97,13 @@ function Summary({ text }: { text: string }) {
   );
 }
 
-interface AddTitleProps {
-  details: TitleDetails;
-  status: GameStatus;
-  onStatusChange: (status: GameStatus) => void;
-  onAdd: TitlePageProps["onAdd"];
-}
-
-function AddTitle({ details, status, onStatusChange, onAdd }: AddTitleProps) {
+/** An Add, from the Status chosen to its answer. The page holds it, so it stays when the choices move to another column. */
+function useAddTitle(onAdd: TitlePageProps["onAdd"]) {
+  const [status, setStatus] = useState<GameStatus>("playing");
   const [adding, setAdding] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const add = async () => {
+  const add = async (details: TitleDetails) => {
     if (adding) return;
     setAdding(true);
     setError(null);
@@ -121,6 +116,12 @@ function AddTitle({ details, status, onStatusChange, onAdd }: AddTitleProps) {
     }
   };
 
+  return { status, setStatus, adding, error, add };
+}
+
+type AddTitleProps = ReturnType<typeof useAddTitle> & { details: TitleDetails };
+
+function AddTitle({ details, status, setStatus, adding, error, add }: AddTitleProps) {
   return (
     <div className="space-y-4">
       <div>
@@ -128,11 +129,11 @@ function AddTitle({ details, status, onStatusChange, onAdd }: AddTitleProps) {
         <StatusSelector
           label={`Status for ${details.title}`}
           value={status}
-          onChange={onStatusChange}
+          onChange={setStatus}
           className="lg:grid lg:grid-cols-2"
         />
       </div>
-      <button type="button" aria-disabled={adding} onClick={() => void add()} className={cn(primaryButtonClass, "lg:w-full")}>
+      <button type="button" aria-disabled={adding} onClick={() => void add(details)} className={cn(primaryButtonClass, "lg:w-full")}>
         {adding ? "Adding…" : "Add to Collection"}
       </button>
       {error && <FormError>{error}</FormError>}
@@ -190,8 +191,6 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
   const details = loading ? null : (title?.details ?? (game && detailsFrom(game)));
   const name = details?.title;
   const isWide = useSyncExternalStore(onWideChange, () => wideScreen.matches);
-  // Kept here, so it stays when the Add choices move to another column.
-  const [status, setStatus] = useState<GameStatus>("playing");
 
   useEffect(() => {
     document.title = name ? `${name} · Vaulted` : "Vaulted";
@@ -206,6 +205,7 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
     adding.current = true;
     await onAdd(added, status);
   };
+  const addTitle = useAddTitle(addAndFocus);
   useEffect(() => {
     if (!adding.current || !inCollection) return;
     adding.current = false;
@@ -251,7 +251,7 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
       ) : game ? (
         <p className="text-sm text-muted">Removed from your Collection.</p>
       ) : (
-        <AddTitle details={details} status={status} onStatusChange={setStatus} onAdd={addAndFocus} />
+        <AddTitle details={details} {...addTitle} />
       )}
     </section>
   );
@@ -284,11 +284,16 @@ export function TitlePage({ page, isLoggedIn, isRemoved, onRetry, onAdd }: Title
         <PageMessage title="Log in to see this title" hint="Its page opens as soon as you log in." />
       ) : loading ? (
         <div className={cn(columnsClass, "animate-pulse")} aria-hidden>
-          <div className={cn(coverBoxClass, "self-start")} />
           <div>
+            <div className={coverBoxClass} />
+            <div className="mt-6 hidden h-48 rounded-lg bg-surface lg:block" />
+          </div>
+          <div className="space-y-6">
             <div className="h-9 w-56 max-w-full rounded-lg bg-surface" />
-            <div className="mt-6 h-16 max-w-lg rounded-lg bg-surface" />
-            <div className="mt-6 aspect-video rounded-lg bg-surface" />
+            <div className="h-16 max-w-lg rounded-lg bg-surface" />
+            {/* The Add choices, which come before the Screenshots only when narrow. */}
+            <div className="h-32 rounded-lg bg-surface lg:hidden" />
+            <div className="hidden aspect-video rounded-lg bg-surface lg:block" />
           </div>
           <div className="hidden h-64 rounded-lg bg-surface lg:block" />
         </div>
