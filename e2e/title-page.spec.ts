@@ -16,6 +16,7 @@ import {
 const TITLE = "Playwright Test Game";
 const main = (page: Page) => page.locator("main");
 const heading = (page: Page, title = TITLE) => main(page).getByRole("heading", { name: title, level: 2 });
+const underName = (page: Page, title = TITLE) => heading(page, title).locator("xpath=following-sibling::*[1]");
 const own = (page: Page) => page.getByRole("region", { name: "Your Collection" });
 const fact = (page: Page, label: string) =>
   main(page).getByRole("term").filter({ hasText: new RegExp(`^${label}$`) }).locator("xpath=following-sibling::dd[1]");
@@ -37,17 +38,34 @@ test("shows what the Catalog has of a title, and leaves out the rest", async ({ 
   await page.goto("/titles/1001");
   await expect(heading(page)).toBeVisible();
   await expect(page).toHaveTitle(`${TITLE} · Vaulted`);
-  await expect(main(page).getByText("2024", { exact: true })).toBeVisible();
+  await expect(underName(page)).toHaveText("March 1, 2024");
+  await expect(fact(page, "Developers")).toHaveText("Test Studio, Test Publisher");
   await expect(fact(page, "Publisher")).toHaveText("Test Publisher");
   await expect(fact(page, "Available platforms")).toHaveText("PC (Microsoft Windows), Nintendo Switch, PlayStation 5");
   await expect(fact(page, "Genres")).toHaveText("Role-playing (RPG), Adventure");
 
   await page.goto("/titles/1002");
   await expect(heading(page, "Backlog Game")).toBeVisible();
-  // Only the release year is under the name: no summary, and nothing in its place.
+  // The Catalog knows only its year, which is all that is under the name: no summary, and nothing in its place.
   await expect(heading(page, "Backlog Game").locator("xpath=following-sibling::*")).toHaveText(["2020"]);
-  for (const label of ["Publisher", "Available platforms", "Genres"]) await expect(fact(page, label)).toHaveCount(0);
+  for (const label of ["Developers?", "Publishers?", "Available platforms", "Genres"]) {
+    await expect(fact(page, label)).toHaveCount(0);
+  }
+
+  await page.goto("/titles/1012");
+  await expect(underName(page, "Stats Refresh Game")).toHaveText("Q2 2024");
+  await expect(fact(page, "Developer")).toHaveText("Window Works");
 });
+
+for (const timezoneId of ["Pacific/Pago_Pago", "Pacific/Kiritimati"]) {
+  test.describe(`in ${timezoneId}`, () => {
+    test.use({ timezoneId });
+    test("the release date is the same day", async ({ page }) => {
+      await page.goto("/titles/1001");
+      await expect(underName(page)).toHaveText("March 1, 2024");
+    });
+  });
+}
 
 test("shows a title's summary, cutting a long one until asked for the rest", async ({ page }) => {
   const summary = (text: string) => main(page).getByText(text);
@@ -228,11 +246,14 @@ test("says when the Catalog can't be reached, and still shows what the Collectio
   await page.goto("/titles/1001");
   await expect(main(page).getByRole("alert")).toContainText(message);
   await expect(fact(page, "Genres")).toHaveText("Role-playing (RPG), Adventure");
+  await expect(underName(page)).toHaveText("2024");
+  await expect(fact(page, "Developers?")).toHaveCount(0);
   await expect(main(page).getByText("A lighthouse keeper")).toHaveCount(0);
 
   down = false;
   await page.getByRole("button", { name: "Try again" }).click();
   await expect(fact(page, "Publisher")).toHaveText("Test Publisher");
+  await expect(underName(page)).toHaveText("March 1, 2024");
   await expect(main(page).getByText("A lighthouse keeper")).toBeVisible();
   await expect(main(page).getByRole("alert")).toHaveCount(0);
 });
@@ -264,7 +285,8 @@ test("fits a 375px screen, with Add right under the cover, title and summary", a
   expect(await main(page).evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
   const top = async (locator: ReturnType<typeof own>) => (await locator.boundingBox())!.y;
   expect(await top(heading(page))).toBeLessThan(await top(own(page)));
-  expect(await top(own(page))).toBeLessThan(await top(fact(page, "Publisher")));
+  expect(await top(own(page))).toBeLessThan(await top(fact(page, "Developers")));
+  expect(await top(fact(page, "Developers"))).toBeLessThan(await top(fact(page, "Publisher")));
 });
 
 test("Back to Collection keeps the view after going from title to title and refreshing", async ({ page }) => {
@@ -356,7 +378,7 @@ for (const closes of ["during", "before"]) {
 test("shows what all players made of a title, following the player's own changes", async ({ page }) => {
   // A title of this test's own: the other tests add the fixtures' titles at the same time.
   const igdbId = 1_000_000_000 + Math.floor(Math.random() * 1_000_000_000);
-  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], publishers: [] };
+  const details = { igdbId, title: "Shared Game", coverUrl: null, releaseYear: null, genres: [], platforms: [], developers: [], publishers: [] };
   await page.route(`**/api/igdb/titles/${igdbId}`, (route) => route.fulfill({ json: details }));
   const all = page.getByRole("region", { name: "All players" });
   const total = (label: string) =>

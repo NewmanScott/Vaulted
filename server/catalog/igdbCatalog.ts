@@ -31,7 +31,7 @@ const TOKEN_EXPIRY_MARGIN_MS = 60_000;
 const REQUEST_INTERVAL_MS = 250;
 const FIELD_NAMES = "name, cover.url, first_release_date, genres.name, platforms.name";
 const GAME_FIELDS = `fields ${FIELD_NAMES};`;
-const DETAIL_FIELDS = `fields ${FIELD_NAMES}, involved_companies.publisher, involved_companies.company.name, summary;`;
+const DETAIL_FIELDS = `fields ${FIELD_NAMES}, release_dates.date, release_dates.date_format.format, involved_companies.developer, involved_companies.publisher, involved_companies.company.name, summary;`;
 const RATED_FIELDS = `fields ${FIELD_NAMES}, total_rating, total_rating_count;`;
 
 interface IgdbGame {
@@ -45,7 +45,8 @@ interface IgdbGame {
   total_rating_count?: number;
   similar_games?: number[];
   summary?: string;
-  involved_companies?: (number | { publisher?: boolean; company?: IgdbTag })[];
+  release_dates?: (number | { date?: number; date_format?: number | { format?: string } })[];
+  involved_companies?: (number | { developer?: boolean; publisher?: boolean; company?: IgdbTag })[];
 }
 
 /** A bare id when IGDB can't expand the reference. */
@@ -73,11 +74,26 @@ function toCatalogResult(game: IgdbGame): CatalogResult {
   };
 }
 
-function toPublishers(companies: IgdbGame["involved_companies"] = []): string[] {
-  const publishing = companies.flatMap((involved) =>
-    typeof involved === "object" && involved.publisher && involved.company ? [involved.company] : []
+/** IGDB gives a full timestamp even when it knows only the month, quarter or year, and says which in the date's format. */
+function toReleaseDate({ first_release_date: first, release_dates = [] }: IgdbGame): string | null {
+  if (!first) return null;
+  const formats = release_dates.flatMap((release) =>
+    typeof release === "object" && release.date === first && typeof release.date_format === "object"
+      ? [release.date_format.format]
+      : []
   );
-  return [...new Set(toTags(publishing).map(({ name }) => name))];
+  const day = new Date(first * 1000).toISOString().slice(0, 10);
+  if (formats.includes("YYYYMMMMDD")) return day;
+  if (formats.includes("YYYYMMMM")) return day.slice(0, 7);
+  const quarter = formats.find((format) => /^YYYYQ[1-4]$/.test(format ?? ""));
+  return quarter ? `${day.slice(0, 4)}-${quarter.slice(4)}` : null;
+}
+
+function companyNames(companies: IgdbGame["involved_companies"] = [], role: "developer" | "publisher"): string[] {
+  const inRole = companies.flatMap((involved) =>
+    typeof involved === "object" && involved[role] && involved.company ? [involved.company] : []
+  );
+  return [...new Set(toTags(inRole).map(({ name }) => name))];
 }
 
 function toRatedTitle(game: IgdbGame): RatedTitle {
@@ -152,7 +168,9 @@ export function createIgdbCatalog({
       return game
         ? {
             ...toCatalogResult(game),
-            publishers: toPublishers(game.involved_companies),
+            releaseDate: toReleaseDate(game),
+            developers: companyNames(game.involved_companies, "developer"),
+            publishers: companyNames(game.involved_companies, "publisher"),
             summary: game.summary?.trim() || null,
           }
         : null;

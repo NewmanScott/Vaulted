@@ -64,13 +64,24 @@ describe("fake Catalog ratings", () => {
 });
 
 describe("default fake Catalog fixtures", () => {
-  it("give a title's publishers with its details only, and null for an unknown id", async () => {
+  it("give a title's companies and release date with its details only, and null for an unknown id", async () => {
     const catalog = createFakeCatalog();
 
-    expect(await catalog.details(1001)).toMatchObject({ title: "Playwright Test Game", publishers: ["Test Publisher"] });
-    expect(await catalog.details(1002)).toMatchObject({ title: "Backlog Game", publishers: [] });
+    expect(await catalog.details(1001)).toMatchObject({
+      title: "Playwright Test Game",
+      releaseDate: "2024-03-01",
+      developers: ["Test Studio", "Test Publisher"],
+      publishers: ["Test Publisher"],
+    });
+    expect(await catalog.details(1002)).toMatchObject({
+      title: "Backlog Game",
+      releaseDate: null,
+      developers: [],
+      publishers: [],
+    });
     expect(await catalog.details(9999)).toBeNull();
-    expect((await catalog.search("Playwright"))[0]).not.toHaveProperty("publishers");
+    const [found] = await catalog.search("Playwright");
+    for (const key of ["releaseDate", "developers", "publishers"]) expect(found).not.toHaveProperty(key);
   });
 
   it("have titles with a long summary, a short one and none, and give it with the details only", async () => {
