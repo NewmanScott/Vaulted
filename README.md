@@ -13,14 +13,14 @@ A personal game tracker: keep your own record of the games you're playing, have 
 - **Collection**: search the Catalog (currently [IGDB](https://www.igdb.com/)) for a game and add it, then keep its Status (Playing, Complete, Backlog or Dropped), Rating from 0 to 10, Platform, Started and Finished dates, and Notes. Change Status and Rating straight from the grid.
 - **Title pages**: open any cover, or a search result, for a page with its Publisher, available platforms and Genres, and how many players have it at each Status with their average Rating. Each has its own URL to share or come back to.
 - **Find your place**: filter by Status, Platform and Genre, search, sort, and switch between grid and list. Search, filters, sort and page live in the URL, so refresh, Back and Forward work; the browser remembers the layout and page size.
-- **Stats and Year in review**: your Completion rate, counts by Status, counts and average Ratings by Platform and Genre, the decades your Games come from, how your Ratings are spread, what you finished each year, month by month and how long it took, whether you finish Games as fast as you add them, and which have waited longest in your Backlog.
+- **Stats and Year in review**: one page with your Completion rate, counts by Status, counts and average Ratings by Platform and Genre, the decades your Games come from, how your Ratings are spread, what you finished each year, month by month and how long it took, whether you finish Games as fast as you add them, and which have waited longest in your Backlog.
 - **Suggestions and Recommendations**: pick something to start from your Backlog, or get three new titles that fit your taste, each with the reason it was picked.
 - **Import and export**: take the whole Collection out as CSV or JSON, or bring Games in from a CSV file.
 - **Private accounts**: each player sees only their own Collection. Title pages count Games across players, but never say whose, and hold the average Rating back until three players have rated. You can delete your account and everything in it.
 
 | Edit a Game | Stats | On a phone |
 |---|---|---|
-| <img src="docs/screenshots/edit-game.jpg" width="340" alt="The Edit dialog for Elden Ring, with its cover beside the Rating scale, Status buttons, Started and Finished dates, Platform, Genres and Notes"> | <img src="docs/screenshots/stats.jpg" width="340" alt="The Stats dialog, with total Games and average Rating above bars for each Status and a table of Platforms"> | <img src="docs/screenshots/phone.jpg" width="150" alt="The Collection on a phone: covers two to a row, with the search box and Status tabs above them"> |
+| <img src="docs/screenshots/edit-game.jpg" width="340" alt="The Edit dialog for Elden Ring, with its cover beside the Rating scale, Status buttons, Started and Finished dates, Platform, Genres and Notes"> | <img src="docs/screenshots/stats.jpg" width="240" alt="The Stats page: four headline figures and a bar split by Status, then graphs of Ratings, Platforms, Genres and release decades, the Games finished in 2026 by month, and Games added and finished by month above the covers of the three Games waiting longest"> | <img src="docs/screenshots/phone.jpg" width="150" alt="The Collection on a phone: covers two to a row, with the search box and Status tabs above them"> |
 
 ## Engineering
 
@@ -109,7 +109,7 @@ CI runs all of it, and the production build, on every pull request and push to `
 │   └── recommendation/   # Taste and Recommendations
 ├── src/
 │   ├── App.tsx           # App state and data loading
-│   ├── components/       # Dialogs, cover grid, header and filters
+│   ├── components/       # Stats and Title pages, dialogs, cover grid, header and filters
 │   ├── lib/              # API client, URL state, CSV import and export
 │   └── types.ts          # Types shared by the server and the frontend
 ├── config/               # Environment variables and their checks

@@ -13,8 +13,8 @@ Every route except register, login and the health check requires a valid `Author
 | `POST` | `/api/igdb/search` | Search IGDB by title |
 | `POST` | `/api/igdb/lookup` | Find titles by IGDB id, up to 500 at a time |
 | `GET` | `/api/igdb/titles/:igdbId` | One title with its Publishers; 404 if IGDB doesn't have it, 502 if IGDB can't be reached |
-| `GET` | `/api/games/stats` | Stats for the signed-in user; `?timeZone=Europe/Paris` says where the months begin, UTC without it, and `?exclude=` takes comma-separated Game ids to leave out of those waiting longest |
-| `GET` | `/api/games/year-in-review` | Complete Games summed up by the year they were Finished, for the signed-in user |
+| `GET` | `/api/games/stats` | Stats for the signed-in user: total Games, Completion rate, average Rating, highest- and lowest-rated Game, Games finished this year, counts by Status, Rating and release decade, counts and average Ratings by Platform and Genre, Games added and finished in each of the last 12 months, and up to three Backlog Games waiting longest. `?timeZone=Europe/Paris` says where the months begin, UTC without it, and `?exclude=` takes comma-separated Game ids to leave out of those waiting longest |
+| `GET` | `/api/games/year-in-review` | Complete Games summed up by the year they were Finished, for the signed-in user: how many, by month, up to five of the highest-rated, the average days to finish, and the fastest and slowest |
 | `GET` | `/api/games/suggestion` | Suggestion: one Backlog Game to play next, at random or by longest wait |
 | `POST` | `/api/games/recommendations` | Recommendations: three Catalog titles to add, based on the signed-in user's Ratings and Genres |
 | `GET` | `/api/games/filter-choices` | Platforms and Genres in use in the signed-in user's Collection |
